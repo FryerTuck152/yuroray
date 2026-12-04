@@ -95,4 +95,17 @@ export const YurorayView = {
 
     return rendered;
   },
+
+  async handleSaveApply(
+    this: { super: (name: string, args: unknown[]) => Promise<unknown> },
+    ev: Event,
+    mode: string,
+  ) {
+    await this.super('handleSaveApply', [ev, mode]);
+    try {
+      await fs.exec('/usr/bin/yuroray', ['restart']);
+    } catch {
+      // Ignore if restart fails
+    }
+  },
 };

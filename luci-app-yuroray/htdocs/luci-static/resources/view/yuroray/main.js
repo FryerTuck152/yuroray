@@ -16475,6 +16475,13 @@ var YurorayView = {
     const rendered = await yurorayMap.render();
     coreService();
     return rendered;
+  },
+  async handleSaveApply(ev, mode) {
+    await this.super("handleSaveApply", [ev, mode]);
+    try {
+      await fs.exec("/usr/bin/yuroray", ["restart"]);
+    } catch {
+    }
   }
 };
 return baseclass.extend({
