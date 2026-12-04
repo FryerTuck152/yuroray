@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.uc text eol=lf
+*.nft text eol=lf
+*.yml text eol=lf
+Makefile text eol=lf
+yuroray/files/etc/init.d/* text eol=lf
+yuroray/files/usr/bin/* text eol=lf
