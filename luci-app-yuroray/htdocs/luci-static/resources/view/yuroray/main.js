@@ -196,11 +196,21 @@ async function callUbusOnce({
   alignLuciRpcTimeout(timeoutMs);
   try {
     const names = Object.keys(params);
-    const request = rpc2.declare({ object, method, params: names, nobatch });
+    const request = rpc2.declare({
+      object,
+      method,
+      params: names,
+      nobatch,
+      raise: true
+    });
     const call = request(...names.map((name) => params[name]));
     const data = await withTimeout(call, timeoutMs, `${object}.${method}`);
-    if (data === null || data === void 0) {
-      return { success: false, message: "empty reply", unavailable: false };
+    if (data === null || data === void 0 || typeof data !== "object") {
+      return {
+        success: false,
+        message: typeof data === "number" ? `ubus error code ${data}` : "empty reply",
+        unavailable: typeof data === "number" && UNAVAILABLE_STATUS.has(data)
+      };
     }
     return { success: true, data };
   } catch (error) {

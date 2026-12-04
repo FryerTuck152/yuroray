@@ -16,6 +16,7 @@ function rpcModule() {
           method: string;
           params?: string[];
           nobatch?: boolean;
+          raise?: boolean;
         }) => (...args: unknown[]) => Promise<unknown>;
       }
     | undefined;
@@ -96,12 +97,25 @@ async function callUbusOnce<T>({
 
   try {
     const names = Object.keys(params);
-    const request = rpc.declare({ object, method, params: names, nobatch });
+    const request = rpc.declare({
+      object,
+      method,
+      params: names,
+      nobatch,
+      raise: true,
+    });
     const call = request(...names.map((name) => params[name])) as Promise<T>;
     const data = await withTimeout(call, timeoutMs, `${object}.${method}`);
 
-    if (data === null || data === undefined) {
-      return { success: false, message: 'empty reply', unavailable: false };
+    if (data === null || data === undefined || typeof data !== 'object') {
+      return {
+        success: false,
+        message:
+          typeof data === 'number'
+            ? `ubus error code ${data}`
+            : 'empty reply',
+        unavailable: typeof data === 'number' && UNAVAILABLE_STATUS.has(data),
+      };
     }
 
     return { success: true, data };
