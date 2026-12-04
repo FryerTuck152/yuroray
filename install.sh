@@ -43,11 +43,26 @@ done
 log() { printf '[yuroray] %s\n' "$*"; }
 warn() { printf '[yuroray] WARNING: %s\n' "$*" >&2; }
 
+progress_bar() {
+    cur="$1"
+    tot="$2"
+    label="$3"
+    pct=$((cur * 100 / tot))
+    filled=$((cur * 20 / tot))
+    empty=$((20 - filled))
+    bar=""
+    i=0
+    while [ "$i" -lt "$filled" ]; do bar="${bar}#"; i=$((i + 1)); done
+    i=0
+    while [ "$i" -lt "$empty" ]; do bar="${bar}-"; i=$((i + 1)); done
+    printf '\n[yuroray] [%s] %3d%% (%d/%d) %s...\n' "$bar" "$pct" "$cur" "$tot" "$label"
+}
+
 step() {
     STEP_NUM=$((STEP_NUM + 1))
     CURRENT_STEP="$*"
     CURRENT_CMD=""
-    printf '\n[yuroray] [%d/%d] %s...\n' "$STEP_NUM" "$TOTAL_STEPS" "$*"
+    progress_bar "$STEP_NUM" "$TOTAL_STEPS" "$*"
 }
 
 err() {
@@ -244,10 +259,9 @@ for url in $URLS; do
     name=$(basename "$url")
     log "Downloading (${IDX}/${PKG_COUNT}): ${name}"
     CURRENT_CMD="uclient-fetch -T 45 -O ${WORK_DIR}/${name} ${url}"
-    if ! uclient-fetch -T 45 -O "${WORK_DIR}/${name}" "$url" 2>"$FETCH_LOG"; then
+    if ! uclient-fetch -T 45 -O "${WORK_DIR}/${name}" "$url"; then
         err "Failed to download ${name} from ${url}"
     fi
-    rm -f "$FETCH_LOG"
     CURRENT_CMD=""
     SIZE_KB=$(( $(wc -c < "${WORK_DIR}/${name}") / 1024 ))
     log "Downloaded ${name} (${SIZE_KB} KB)"
