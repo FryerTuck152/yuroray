@@ -14,7 +14,7 @@ async function builtinListsOption() {
     action: 'connection',
     enabled: '1',
     label: 'Probe',
-    community_lists: ['ru_only'],
+    community_lists: ['russia_inside'],
   });
   const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'section');
@@ -25,23 +25,22 @@ async function builtinListsOption() {
 }
 
 describe('the built-in lists field', () => {
-  it('offers the lists by name in their order, the blocked ones first', async () => {
+  it('offers all tachyon-lists categories in order', async () => {
     const option = await builtinListsOption();
 
-    expect(option.keylist.slice(0, 6)).toEqual([
+    expect(option.keylist.slice(0, 5)).toEqual([
+      'russia_inside',
+      'geoblock',
+      'block',
+      'ru_blocked',
       'ru_blocked_all',
-      'ru_blocked_rkn',
-      'ru_blocked_geo',
-      'ru_only',
-      'ua_blocked',
-      'ai',
     ]);
-    expect(option.keylist.at(-1)).toBe('ads');
-    expect(option.vallist.slice(0, 4)).toEqual([
-      'RU Blocked (All)',
-      'RU Blocked (RKN)',
-      'RU Blocked (Geo)',
-      'RU Only',
+    expect(option.keylist.at(-1)).toBe('geoip_cn');
+    expect(option.keylist.length).toBe(155);
+    expect(option.vallist.slice(0, 3)).toEqual([
+      'Россия (внутри)',
+      'Геоблок',
+      'Базовый региональный список (block)',
     ]);
   });
 });

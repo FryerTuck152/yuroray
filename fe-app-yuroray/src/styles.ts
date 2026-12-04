@@ -54,6 +54,12 @@ ${PartialStyles}
     }
 }
 
+/* Prevent label clipping in LuCI section/settings modals */
+.cbi-modal .cbi-value-title {
+    overflow: visible;
+    padding-right: 4px;
+}
+
 /* Hide extra H3 for settings tab */
 #cbi-${YURORAY_CBI_PREFIX}-settings > h3 {
     display: none;

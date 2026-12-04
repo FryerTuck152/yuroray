@@ -24,6 +24,25 @@ function read_selected_nodes() {
     return type(data) == "object" ? data : {};
 }
 
+function read_node_overrides() {
+    let data = common.read_json_file(xray_constants.NODE_OVERRIDES_PATH);
+    return type(data) == "object" ? data : {};
+}
+
+function apply_node_override(ob, overrides) {
+    let ov = overrides?.[ob.tag];
+    if (type(ov) != "object" || type(ov.protocol) != "string" || ov.protocol == "")
+        return ob;
+    let merged = { ...ov, tag: ob.tag };
+    if (type(merged.streamSettings) != "object")
+        merged.streamSettings = {};
+    if (type(merged.streamSettings.sockopt) != "object")
+        merged.streamSettings.sockopt = {};
+    if (merged.streamSettings.sockopt.mark == null)
+        merged.streamSettings.sockopt.mark = xray_constants.OUTBOUND_MARK;
+    return merged;
+}
+
 function has_ipv6_loopback() {
     let ifaces = nft_state.ipv6_interfaces() ?? [];
     return index(ifaces, "lo") >= 0;
@@ -172,12 +191,60 @@ function make_inbounds(settings, use_fakedns, dns_fallback_ip) {
     return inbounds;
 }
 
-function build_section_outbounds(sec, settings, outbounds, selected_map, bootstrap_hosts) {
+function match_regex_safe(text, pattern) {
+    if (!pattern || pattern == "")
+        return false;
+    try {
+        return match(text, regexp(pattern)) != null;
+    }
+    catch (e) {
+        return false;
+    }
+}
+
+function match_fallback_level_tags(fg_id, lvl, section_nodes, used_tags) {
+    let lvl_id = lvl[".name"];
+    let mode = connections.fallback_level_mode(fg_id, lvl_id);
+    if (mode == "direct")
+        return [ xray_constants.DIRECT_OUTBOUND_TAG ];
+
+    let inc_names = connections.fallback_level_include_outbounds(fg_id, lvl_id);
+    let inc_re = connections.fallback_level_include_regex(fg_id, lvl_id);
+    let exc_names = connections.fallback_level_exclude_outbounds(fg_id, lvl_id);
+    let exc_re = connections.fallback_level_exclude_regex(fg_id, lvl_id);
+    let exc_types = map(connections.fallback_level_exclude_types(fg_id, lvl_id), (t) => lc(as_string(t)));
+
+    let inc_set = {};
+    for (let n in inc_names) inc_set[n] = true;
+    let exc_set = {};
+    for (let n in exc_names) exc_set[n] = true;
+
+    let result = [];
+    for (let node in section_nodes) {
+        if (exc_set[node.name] || index(exc_types, lc(node.protocol)) >= 0 || match_regex_safe(node.name, exc_re))
+            continue;
+        if (mode == "include") {
+            if (!inc_set[node.name] && !match_regex_safe(node.name, inc_re))
+                continue;
+        }
+        else if (mode == "all") {
+            if (used_tags[node.tag])
+                continue;
+        }
+        push(result, node.tag);
+        used_tags[node.tag] = true;
+    }
+    return result;
+}
+
+function build_section_outbounds(sec, settings, outbounds, selected_map, bootstrap_hosts, overrides, balancers, observatory_subjects) {
     let sec_id = sec[".name"];
     let sec_name = connections.section_display_name(sec);
     let sec_tag = xray_constants.outbound_tag(sec_name);
     let groups = [];
     let all_section_tags = [];
+    let section_nodes = [];
+    let balancer_tags = {};
 
     // 1. Per-subscription groups (strictly separated, never mixed!)
     let subs = connections.subscription_urls(sec);
@@ -202,7 +269,7 @@ function build_section_outbounds(sec, settings, outbounds, selected_map, bootstr
             for (let n_idx = 0; n_idx < length(cached.nodes); n_idx++) {
                 let item = cached.nodes[n_idx];
                 let node_tag = sec_tag + "::sub" + s_idx + "::n" + n_idx;
-                let ob = { ...item.outbound, tag: node_tag };
+                let ob = apply_node_override({ ...item.outbound, tag: node_tag }, overrides);
                 push(outbounds, ob);
                 push(all_section_tags, node_tag);
                 if (bootstrap_hosts) {
@@ -210,12 +277,14 @@ function build_section_outbounds(sec, settings, outbounds, selected_map, bootstr
                     if (h != "" && !core_ip.valid_ip(h))
                         push(bootstrap_hosts, h);
                 }
-                push(group_nodes, {
+                let meta_node = {
                     tag: node_tag,
                     name: item.name,
-                    protocol: item.protocol,
+                    protocol: ob.protocol || item.protocol,
                     link: item.link
-                });
+                };
+                push(group_nodes, meta_node);
+                push(section_nodes, meta_node);
             }
         }
 
@@ -243,19 +312,22 @@ function build_section_outbounds(sec, settings, outbounds, selected_map, bootstr
         if (parsed == null || parsed.unsupported)
             continue;
         let custom_name = trim(option(item, "name", ""));
-        push(outbounds, parsed.outbound);
+        let ob = apply_node_override(parsed.outbound, overrides);
+        push(outbounds, ob);
         push(all_section_tags, node_tag);
         if (bootstrap_hosts) {
-            let h = outbound_host(parsed.outbound);
+            let h = outbound_host(ob);
             if (h != "" && !core_ip.valid_ip(h))
                 push(bootstrap_hosts, h);
         }
-        push(manual_nodes, {
+        let meta_node = {
             tag: node_tag,
             name: custom_name != "" ? custom_name : parsed.name,
-            protocol: parsed.protocol,
+            protocol: ob.protocol || parsed.protocol,
             link: parsed.link
-        });
+        };
+        push(manual_nodes, meta_node);
+        push(section_nodes, meta_node);
     }
 
     // Custom JSON outbounds
@@ -274,6 +346,7 @@ function build_section_outbounds(sec, settings, outbounds, selected_map, bootstr
         if (type(obj.streamSettings.sockopt) != "object")
             obj.streamSettings.sockopt = {};
         obj.streamSettings.sockopt.mark = xray_constants.OUTBOUND_MARK;
+        obj = apply_node_override(obj, overrides);
 
         push(outbounds, obj);
         push(all_section_tags, node_tag);
@@ -282,12 +355,14 @@ function build_section_outbounds(sec, settings, outbounds, selected_map, bootstr
             if (h != "" && !core_ip.valid_ip(h))
                 push(bootstrap_hosts, h);
         }
-        push(manual_nodes, {
+        let meta_node = {
             tag: node_tag,
             name: display,
             protocol: obj.protocol,
             link: ""
-        });
+        };
+        push(manual_nodes, meta_node);
+        push(section_nodes, meta_node);
     }
 
     if (length(manual_nodes) > 0) {
@@ -298,6 +373,61 @@ function build_section_outbounds(sec, settings, outbounds, selected_map, bootstr
             updated_at: 0,
             userinfo: {},
             nodes: manual_nodes
+        });
+    }
+
+    // 3. Fallback groups (Xray balancers)
+    let fallback_nodes = [];
+    for (let fg_id in connections.fallback_groups(sec)) {
+        let fg_name = connections.fallback_group_display_name(sec, fg_id);
+        let fg_tag = sec_tag + "::fallback::" + fg_id;
+        let levels = connections.fallback_level_items(fg_id);
+        let used_tags = {};
+        let level_tag_lists = [];
+        for (let lvl in levels) {
+            let tags = match_fallback_level_tags(fg_id, lvl, section_nodes, used_tags);
+            if (length(tags) > 0)
+                push(level_tag_lists, tags);
+        }
+        if (length(level_tag_lists) == 0)
+            continue;
+
+        let primary_tags = level_tag_lists[0];
+        let fallback_tag = length(level_tag_lists) > 1 ? level_tag_lists[1][0] : "";
+        let balancer = {
+            tag: fg_tag,
+            selector: primary_tags,
+            strategy: { type: "leastPing" }
+        };
+        if (fallback_tag != "")
+            balancer.fallbackTag = fallback_tag;
+        if (balancers)
+            push(balancers, balancer);
+        if (observatory_subjects) {
+            for (let t_list in level_tag_lists)
+                for (let t in t_list)
+                    if (t != xray_constants.DIRECT_OUTBOUND_TAG && index(observatory_subjects, t) < 0)
+                        push(observatory_subjects, t);
+        }
+        balancer_tags[fg_tag] = true;
+        push(all_section_tags, fg_tag);
+        push(fallback_nodes, {
+            tag: fg_tag,
+            name: fg_name,
+            protocol: "fallback",
+            link: "",
+            is_balancer: true
+        });
+    }
+
+    if (length(fallback_nodes) > 0) {
+        push(groups, {
+            id: sec_id + "_fallback",
+            kind: "manual",
+            name: "Fallback",
+            updated_at: 0,
+            userinfo: {},
+            nodes: fallback_nodes
         });
     }
 
@@ -314,6 +444,7 @@ function build_section_outbounds(sec, settings, outbounds, selected_map, bootstr
         action: option(sec, "action", "connection"),
         selected_tag: selected,
         all_tags: all_section_tags,
+        balancer_tags,
         groups
     };
 }
@@ -354,6 +485,9 @@ function generate() {
     let settings = uci_core.get_all(CONFIG_NAME, "settings") ?? {};
     let sections = uci_core.section_objects(CONFIG_NAME, "section");
     let selected_map = read_selected_nodes();
+    let overrides = read_node_overrides();
+    let balancers = [];
+    let observatory_subjects = [];
 
     // Core system outbounds FIRST so default outbound is ALWAYS direct (with OUTBOUND_MARK to avoid TPROXY loop)
     let outbounds = [
@@ -425,11 +559,12 @@ function generate() {
         if (!bool_option(sec, "enabled", true))
             continue;
 
-        let info = build_section_outbounds(sec, settings, outbounds, selected_map, bootstrap_hosts);
+        let info = build_section_outbounds(sec, settings, outbounds, selected_map, bootstrap_hosts, overrides, balancers, observatory_subjects);
         push(meta_sections, info);
 
         let target_tag = xray_constants.DIRECT_OUTBOUND_TAG;
         let is_capture = true;
+        let is_balancer = false;
         if (info.action == "block") {
             target_tag = xray_constants.BLOCK_OUTBOUND_TAG;
         }
@@ -439,12 +574,16 @@ function generate() {
         }
         else if (info.selected_tag != "") {
             target_tag = info.selected_tag;
+            is_balancer = !!info.balancer_tags?.[target_tag];
         }
         else {
             // Section has no valid proxy node configured — never blackhole traffic, leave direct
             target_tag = xray_constants.DIRECT_OUTBOUND_TAG;
             is_capture = false;
         }
+        let target_rule_field = is_balancer
+            ? { balancerTag: target_tag }
+            : { outboundTag: target_tag };
 
         let collected = rulesets.collect_section_rules(sec);
         let sources = connections.device_matchers(sec, "source_ip_cidr");
@@ -475,7 +614,7 @@ function generate() {
                     type: "field",
                     network: "tcp,udp",
                     source: fully.ips,
-                    outboundTag: target_tag
+                    ...target_rule_field
                 });
             }
             if (fully.system) {
@@ -483,7 +622,7 @@ function generate() {
                     type: "field",
                     network: "tcp,udp",
                     inboundTag: [ xray_constants.SYSTEM_TPROXY_INBOUND_TAG, xray_constants.SYSTEM_TPROXY_INBOUND6_TAG ],
-                    outboundTag: target_tag
+                    ...target_rule_field
                 });
             }
         }
@@ -493,7 +632,7 @@ function generate() {
             add_scoped_rule(routing_rules, {
                 type: "field",
                 domain: collected.domains,
-                outboundTag: target_tag
+                ...target_rule_field
             }, sources, dst_ports);
         }
 
@@ -502,7 +641,7 @@ function generate() {
             add_scoped_rule(routing_rules, {
                 type: "field",
                 ip: collected.ips,
-                outboundTag: target_tag
+                ...target_rule_field
             }, sources, dst_ports);
         }
 
@@ -515,7 +654,7 @@ function generate() {
             add_scoped_rule(routing_rules, {
                 type: "field",
                 network: "tcp,udp",
-                outboundTag: target_tag
+                ...target_rule_field
             }, sources, dst_ports);
         }
     }
@@ -559,9 +698,19 @@ function generate() {
         outbounds,
         routing: {
             domainStrategy: "IPIfNonMatch",
+            ...(length(balancers) > 0 ? { balancers } : {}),
             rules: routing_rules
         }
     };
+
+    if (length(observatory_subjects) > 0) {
+        config.observatory = {
+            subjectSelector: observatory_subjects,
+            probeURL: option(settings, "latency_test_url", "https://www.gstatic.com/generate_204"),
+            probeInterval: "3m",
+            enableConcurrency: true
+        };
+    }
 
     if (use_fakedns) {
         config.fakedns = [
@@ -592,18 +741,35 @@ function build_preview_meta() {
     let settings = uci_core.get_all(CONFIG_NAME, "settings") ?? {};
     let sections = uci_core.section_objects(CONFIG_NAME, "section");
     let selected_map = read_selected_nodes();
+    let overrides = read_node_overrides();
     let meta_sections = [];
     for (let sec in sections) {
         if (!bool_option(sec, "enabled", true))
             continue;
         let dummy_out = [];
-        push(meta_sections, build_section_outbounds(sec, settings, dummy_out, selected_map, null));
+        push(meta_sections, build_section_outbounds(sec, settings, dummy_out, selected_map, null, overrides, null, null));
     }
     return { generated_at: time(), sections: meta_sections };
+}
+
+function build_preview_outbounds() {
+    connections.load();
+    let settings = uci_core.get_all(CONFIG_NAME, "settings") ?? {};
+    let sections = uci_core.section_objects(CONFIG_NAME, "section");
+    let selected_map = read_selected_nodes();
+    let overrides = read_node_overrides();
+    let outbounds = [];
+    for (let sec in sections) {
+        if (!bool_option(sec, "enabled", true))
+            continue;
+        build_section_outbounds(sec, settings, outbounds, selected_map, null, overrides, null, null);
+    }
+    return outbounds;
 }
 
 return {
     generate,
     read_selected_nodes,
-    build_preview_meta
+    build_preview_meta,
+    build_preview_outbounds
 };

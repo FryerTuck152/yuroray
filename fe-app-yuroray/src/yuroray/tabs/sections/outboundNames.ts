@@ -1,4 +1,5 @@
 import { YURORAY_UCI_PACKAGE } from '../../../constants';
+import { callUbus } from '../../../helpers/callUbus';
 import { getProxyUrlName } from '../../../helpers/getProxyUrlName';
 import { nextNumberedName } from '../../../helpers/nextNumberedName';
 import { message } from '../../../validators/messages';
@@ -32,6 +33,8 @@ interface ProviderServerNames {
 type ProviderServerNameKind = keyof ProviderServerNames;
 
 let providerServerNames: Map<string, ProviderServerNames> | null = null;
+let dashboardSectionServerNames = new Map<string, string[]>();
+let allDashboardServerNames: string[] = [];
 let providerServerNamesAt = 0;
 let providerServerNamesInflight: Promise<void> | null = null;
 
@@ -41,6 +44,8 @@ const PROVIDER_SERVER_NAMES_RETRY_MS = 5000;
 // Each dialog asks again: a subscription that updated meanwhile delivers other servers.
 export function forgetOutboundNameChoices() {
   providerServerNames = null;
+  dashboardSectionServerNames = new Map();
+  allDashboardServerNames = [];
   providerServerNamesAt = 0;
 }
 
@@ -88,18 +93,121 @@ export function providerServerNameMap(value: unknown) {
   return result;
 }
 
+interface DashboardGroupPayload {
+  id?: string;
+  kind?: string;
+  name?: string;
+  nodes?: Array<{
+    name?: string;
+    protocol?: string;
+    is_balancer?: boolean;
+  }>;
+}
+
+interface DashboardSectionPayload {
+  id?: string;
+  name?: string;
+  groups?: DashboardGroupPayload[];
+}
+
+interface DashboardResponsePayload {
+  sections?: DashboardSectionPayload[];
+}
+
+function populateFromDashboardPayload(data: DashboardResponsePayload | null | undefined) {
+  const result = new Map<string, ProviderServerNames>();
+  const perSection = new Map<string, string[]>();
+  const allNames: string[] = [];
+  const loaded = uci.state?.values?.[YURORAY_UCI_PACKAGE] || {};
+
+  for (const sec of data?.sections || []) {
+    const secId = `${sec.id || ''}`.trim();
+    const secName = `${sec.name || ''}`.trim();
+    const secNodes: string[] = [];
+
+    for (const grp of sec.groups || []) {
+      const nodeNames = (grp.nodes || [])
+        .filter((n) => !n.is_balancer && n.protocol !== 'fallback')
+        .map((n) => `${n.name || ''}`.trim())
+        .filter(Boolean);
+      secNodes.push(...nodeNames);
+      allNames.push(...nodeNames);
+
+      if (grp.kind === 'subscription') {
+        const entry = { imported: nodeNames, filterCandidates: nodeNames };
+        const grpId = `${grp.id || ''}`.trim();
+        const grpName = `${grp.name || ''}`.trim();
+        if (grpId) {
+          result.set(grpId, entry);
+          const uciTag = `${loaded[grpId]?.tag || ''}`.trim();
+          if (uciTag && secName) {
+            result.set(`${secName}/${uciTag}`, entry);
+          }
+        }
+        if (secName && grpName) {
+          result.set(`${secName}/${grpName}`, entry);
+        }
+      }
+    }
+
+    if (secId) {
+      perSection.set(secId, secNodes);
+    }
+  }
+
+  dashboardSectionServerNames = perSection;
+  allDashboardServerNames = allNames;
+  return result;
+}
+
+async function fetchDashboardServerNames(): Promise<Map<string, ProviderServerNames>> {
+  try {
+    const ubusRes = await callUbus<DashboardResponsePayload>({
+      object: 'yuroray',
+      method: 'dashboard',
+      timeoutMs: 4000,
+    });
+    if (ubusRes.success && ubusRes.data) {
+      return populateFromDashboardPayload(ubusRes.data);
+    }
+  } catch {
+    // Fall through to CLI
+  }
+
+  try {
+    if (typeof fs !== 'undefined' && typeof fs.exec === 'function') {
+      const res = await fs.exec('/usr/bin/yuroray', ['dashboard']);
+      if (res.code === 0 && res.stdout) {
+        return populateFromDashboardPayload(
+          JSON.parse(res.stdout) as DashboardResponsePayload,
+        );
+      }
+    }
+  } catch {
+    // Ignore when dashboard is unavailable
+  }
+
+  return new Map<string, ProviderServerNames>();
+}
+
 export function loadProviderServerNames(): Promise<void> {
   if (providerServerNamesInflight) {
     return providerServerNamesInflight;
   }
 
-  providerServerNamesInflight = getClashApiProxyProviders()
-    .then((response) =>
-      response.success
+  providerServerNamesInflight = fetchDashboardServerNames()
+    .then(async (dashNames) => {
+      if (dashNames.size > 0 || allDashboardServerNames.length > 0) {
+        return dashNames;
+      }
+      const response = await getClashApiProxyProviders().catch(() => ({
+        success: false as const,
+        error: 'unavailable',
+      }));
+      return response.success
         ? providerServerNameMap(response.data)
-        : new Map<string, ProviderServerNames>(),
-    )
-    .catch(() => new Map<string, ProviderServerNames>())
+        : new Map<string, ProviderServerNames>();
+    })
     .then((names) => {
       providerServerNames = names;
       providerServerNamesAt = Date.now();
@@ -132,20 +240,26 @@ function subscriptionServerNames(
   itemIds: string[],
   kind: ProviderServerNameKind,
 ) {
-  const providerTags = itemIds
-    .map((itemId) => subscriptionProviderTag(section_id, itemId))
-    .filter(Boolean);
+  const lookups = itemIds
+    .map((itemId) => ({
+      itemId,
+      tag: subscriptionProviderTag(section_id, itemId),
+    }))
+    .filter((entry) => Boolean(entry.itemId || entry.tag));
+
+  const getNames = (entry: { itemId: string; tag: string }) =>
+    providerServerNames?.get(entry.itemId)?.[kind] ||
+    (entry.tag ? providerServerNames?.get(entry.tag)?.[kind] : undefined) ||
+    [];
 
   if (
-    providerTags.some((tag) => !providerServerNames?.get(tag)?.[kind].length) &&
+    lookups.some((entry) => getNames(entry).length === 0) &&
     Date.now() - providerServerNamesAt >= PROVIDER_SERVER_NAMES_RETRY_MS
   ) {
     void loadProviderServerNames();
   }
 
-  return providerTags.flatMap(
-    (tag) => providerServerNames?.get(tag)?.[kind] || [],
-  );
+  return lookups.flatMap((entry) => getNames(entry));
 }
 
 export function configureLiveDynamicListChoices(
@@ -237,14 +351,18 @@ export function outboundNameChoiceItems(names: string[]) {
 
 // As the dashboard lists them: the section's own servers, then each subscription's in turn.
 export function currentOutboundNameChoices(section_id: string) {
-  return outboundNameChoiceItems([
-    ...currentDraftOutboundNames(section_id),
-    ...subscriptionServerNames(
-      section_id,
-      currentSourceOptionValues(section_id, 'subscription_url'),
-      'imported',
-    ),
-  ]);
+  const draft = currentDraftOutboundNames(section_id);
+  const subs = subscriptionServerNames(
+    section_id,
+    currentSourceOptionValues(section_id, 'subscription_url'),
+    'imported',
+  );
+  const dashSection = dashboardSectionServerNames.get(section_id) || [];
+  const combined = [...draft, ...subs, ...dashSection];
+  if (combined.length === 0 && allDashboardServerNames.length > 0) {
+    return outboundNameChoiceItems(allDashboardServerNames);
+  }
+  return outboundNameChoiceItems(combined);
 }
 
 export function currentSubscriptionOutboundNameChoices(

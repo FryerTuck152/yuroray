@@ -1,5 +1,5 @@
 // Dashboard tab: Yuroray-style native LuCI layout with per-subscription groups and working latency ping.
-import { YURORAY_UCI_PACKAGE } from '../../../constants';
+import { MONOSPACE_FONT, YURORAY_UCI_PACKAGE } from '../../../constants';
 import { callUbus } from '../../../helpers/callUbus';
 import { E } from '../../../helpers/element';
 import { copyToClipboard } from '../../../helpers/copyToClipboard';
@@ -16,6 +16,7 @@ interface DashboardNode {
   name: string;
   protocol: string;
   link: string;
+  is_balancer?: boolean;
   selected: boolean;
   delay: number | null;
   alive: boolean | null;
@@ -47,13 +48,76 @@ interface DashboardSection {
 
 interface DashboardPayload {
   sections: DashboardSection[];
+  high_latency_threshold?: number;
   traffic: { up: number; down: number };
 }
 
+interface LatencyEntry {
+  alive?: boolean;
+  delay?: number;
+}
+
 const DASHBOARD_POLL_MS = 10000;
+const PING_CONCURRENCY = 5;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let lastData: DashboardPayload | null = null;
 let busyAction = false;
+let pingSweepActive = false;
+const pendingPingTags = new Set<string>();
+
+function getHighLatencyThreshold(data: DashboardPayload | null): number {
+  const fromPayload = Number(data?.high_latency_threshold);
+  if (Number.isFinite(fromPayload) && fromPayload > 0) {
+    return fromPayload;
+  }
+  const fromUci = Number(
+    uci.get(YURORAY_UCI_PACKAGE, 'settings', 'high_latency_threshold'),
+  );
+  return Number.isFinite(fromUci) && fromUci > 0 ? fromUci : 100;
+}
+
+function nodeLatencyRank(delay: number | null): [number, number] {
+  if (typeof delay === 'number' && delay > 0) {
+    return [0, delay];
+  }
+  if (delay === null || delay === undefined) {
+    return [1, 0];
+  }
+  return [2, 0];
+}
+
+function sortNodesByPing(nodes: DashboardNode[]): DashboardNode[] {
+  return nodes
+    .map((node, index) => ({ node, index }))
+    .sort((left, right) => {
+      const [rankL, valL] = nodeLatencyRank(left.node.delay);
+      const [rankR, valR] = nodeLatencyRank(right.node.delay);
+      if (rankL !== rankR) return rankL - rankR;
+      if (valL !== valR) return valL - valR;
+      return left.index - right.index;
+    })
+    .map((entry) => entry.node);
+}
+
+function applyLatencyUpdate(
+  data: DashboardPayload | null,
+  tag: string,
+  entry: LatencyEntry | undefined,
+) {
+  if (!data || !entry) return;
+  const delay = typeof entry.delay === 'number' ? entry.delay : -1;
+  const alive = typeof entry.alive === 'boolean' ? entry.alive : delay > 0;
+  for (const sec of data.sections || []) {
+    for (const grp of sec.groups || []) {
+      for (const node of grp.nodes || []) {
+        if (node.tag === tag) {
+          node.delay = delay;
+          node.alive = alive;
+        }
+      }
+    }
+  }
+}
 
 async function fetchDashboard(): Promise<DashboardPayload> {
   const ubusRes = await callUbus<DashboardPayload>({
@@ -96,33 +160,41 @@ function renderGroupMeta(group: DashboardGroup): HTMLElement | null {
 function renderNodeRow(
   sectionId: string,
   node: DashboardNode,
+  highThreshold: number,
   onSelect: (sectionId: string, tag: string) => void,
-  onPingNode: (tag: string, btn: HTMLElement) => void,
+  onPingNode: (tag: string) => void,
+  onEditNode: (node: DashboardNode) => void,
 ): HTMLElement {
-  const delayText =
-    node.delay === null
+  const isBalancer = Boolean(node.is_balancer) || node.protocol === 'fallback';
+  const delayText = isBalancer
+    ? 'AUTO'
+    : node.delay === null
       ? '—'
       : node.delay < 0
         ? _('Timeout')
         : `${node.delay} ms`;
-  const delayClass =
-    node.delay === null
-      ? 'fkp_dash__latency fkp_dashboard-page__outbound-grid__item__latency--empty'
-      : `fkp_dash__latency ${latencyClassName(node.delay < 0 ? 0 : node.delay)}`;
+  const delayClass = isBalancer
+    ? 'fkp_dash__latency fkp_dashboard-page__outbound-grid__item__latency--empty'
+    : `fkp_dash__latency ${latencyClassName(node.delay, highThreshold)}`;
 
-  const pingBtn = E(
-    'button',
-    {
-      type: 'button',
-      class: 'btn cbi-button cbi-button-neutral fkp_dash__btn',
-      title: _('Ping server'),
-    },
-    _('Ping'),
-  );
-  pingBtn.addEventListener('click', (ev) => {
-    ev.stopPropagation();
-    onPingNode(node.tag, pingBtn);
-  });
+  const pingBtn = !isBalancer
+    ? E(
+        'button',
+        {
+          type: 'button',
+          class: 'btn cbi-button cbi-button-neutral fkp_dash__btn',
+          title: _('Ping server'),
+          disabled: pendingPingTags.has(node.tag) ? 'disabled' : null,
+        },
+        pendingPingTags.has(node.tag) ? '…' : _('Ping'),
+      )
+    : null;
+  if (pingBtn) {
+    pingBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      onPingNode(node.tag);
+    });
+  }
 
   const copyBtn = node.link
     ? E(
@@ -144,6 +216,25 @@ function renderNodeRow(
     });
   }
 
+  const editBtn = !isBalancer
+    ? E(
+        'button',
+        {
+          type: 'button',
+          class: 'btn cbi-button cbi-button-neutral fkp_dash__btn',
+          title: _('Edit JSON config'),
+        },
+        _('Edit'),
+      )
+    : null;
+
+  if (editBtn) {
+    editBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      onEditNode(node);
+    });
+  }
+
   const row = E(
     'tr',
     {
@@ -157,8 +248,9 @@ function renderNodeRow(
       ]),
       E('td', { class: `td fkp_dash__cell-lat ${delayClass}` }, delayText),
       E('td', { class: 'td fkp_dash__cell-act' }, [
-        pingBtn,
+        ...(pingBtn ? [pingBtn] : []),
         ...(copyBtn ? [copyBtn] : []),
+        ...(editBtn ? [editBtn] : []),
       ]),
     ],
   );
@@ -176,8 +268,10 @@ function renderDashboardContent(
   root: HTMLElement,
   data: DashboardPayload,
   onSelect: (sectionId: string, tag: string) => void,
-  onPingNode: (tag: string, btn: HTMLElement) => void,
+  onPingNode: (tag: string) => void,
+  onEditNode: (node: DashboardNode) => void,
 ) {
+  const highThreshold = getHighLatencyThreshold(data);
   const upEl = root.querySelector('#yr-dash-up');
   const downEl = root.querySelector('#yr-dash-down');
   const secCountEl = root.querySelector('#yr-dash-sections-count');
@@ -207,13 +301,23 @@ function renderDashboardContent(
         ...(metaEl ? [metaEl] : []),
       ]);
 
+      const sortedNodes = sortNodesByPing(grp.nodes || []);
       const table =
-        grp.nodes.length > 0
+        sortedNodes.length > 0
           ? E('table', { class: 'table fkp_dash__table' }, [
               E(
                 'tbody',
                 {},
-                grp.nodes.map((n) => renderNodeRow(sec.id, n, onSelect, onPingNode)),
+                sortedNodes.map((n) =>
+                  renderNodeRow(
+                    sec.id,
+                    n,
+                    highThreshold,
+                    onSelect,
+                    onPingNode,
+                    onEditNode,
+                  ),
+                ),
               ),
             ])
           : E('div', { class: 'fkp_dash__empty-sub' }, _('No servers in this subscription'));
@@ -222,7 +326,7 @@ function renderDashboardContent(
     });
 
     return E('div', { class: 'cbi-section fkp_dash__section' }, [
-      E('h3', { class: 'fkp_dash__section-title' }, `${sec.name} (${sec.action.toUpperCase()})`),
+      E('h3', { class: 'fkp_dash__section-title' }, sec.name),
       E(
         'div',
         { class: 'cbi-section-node' },
@@ -268,6 +372,10 @@ export const styles = `
 .fkp_dashboard-page__outbound-grid__item__latency--red { color: var(--error-color-medium, #cf222e); }
 .fkp_dashboard-page__outbound-grid__item__latency--empty { opacity: 0.6; }
 .fkp_dash__empty, .fkp_dash__empty-sub { padding: 12px; text-align: center; opacity: 0.7; }
+.fkp_dash__json-editor { width: 100%; min-height: 320px; font-family: ${MONOSPACE_FONT}; font-size: 12.5px; line-height: 1.45; resize: vertical; tab-size: 2; }
+.fkp_dash__json-error { color: var(--error-color-medium, #cf222e); margin-top: 8px; font-size: 0.9em; min-height: 1.2em; }
+.fkp_dash__modal-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; }
+.fkp_dash__modal-actions-reset { margin-right: auto; }
 `;
 
 export function render(): HTMLElement {
@@ -304,10 +412,22 @@ export function initController() {
     if (root.dataset.bound === '1') return;
     root.dataset.bound = '1';
 
+    const renderCurrent = () => {
+      if (lastData && document.body.contains(root)) {
+        renderDashboardContent(
+          root,
+          lastData,
+          handleSelect,
+          handlePingNode,
+          handleEditNode,
+        );
+      }
+    };
+
     const refresh = async () => {
       try {
         lastData = await fetchDashboard();
-        renderDashboardContent(root, lastData, handleSelect, handlePingNode);
+        renderCurrent();
       } catch {
         const container = root.querySelector('#yr-dash-sections');
         if (container && !lastData) {
@@ -333,16 +453,178 @@ export function initController() {
       }
     };
 
-    const handlePingNode = async (tag: string, btn: HTMLElement) => {
-      btn.setAttribute('disabled', 'disabled');
+    const pingSingleTag = async (tag: string) => {
+      const res = await fs.exec('/usr/bin/yuroray', ['test_latency', tag]);
+      if (res.code !== 0) {
+        throw new Error(res.stderr || _('Ping failed'));
+      }
+      if (res.stdout) {
+        const parsed = JSON.parse(res.stdout) as {
+          ok?: boolean;
+          latencies?: Record<string, LatencyEntry>;
+        };
+        if (parsed.latencies && parsed.latencies[tag]) {
+          applyLatencyUpdate(lastData, tag, parsed.latencies[tag]);
+        }
+      }
+    };
+
+    const handlePingNode = async (tag: string) => {
+      if (pendingPingTags.has(tag)) return;
+      pendingPingTags.add(tag);
+      renderCurrent();
       try {
-        const res = await fs.exec('/usr/bin/yuroray', ['test_latency', tag]);
-        if (res.code !== 0) throw new Error(res.stderr || _('Ping failed'));
-        await refresh();
+        await pingSingleTag(tag);
+        if (!lastData) {
+          await refresh();
+        }
       } catch (err) {
         showToast(err instanceof Error ? err.message : _('Ping failed'), 'error');
       } finally {
-        btn.removeAttribute('disabled');
+        pendingPingTags.delete(tag);
+        renderCurrent();
+      }
+    };
+
+    const handleEditNode = async (node: DashboardNode) => {
+      try {
+        const res = await fs.exec('/usr/bin/yuroray', ['get_node_json', node.tag]);
+        if (res.code !== 0 || !res.stdout) {
+          throw new Error(res.stderr || _('Failed to load server config'));
+        }
+        const payload = JSON.parse(res.stdout) as {
+          ok?: boolean;
+          error?: string;
+          config?: Record<string, unknown>;
+          has_override?: boolean;
+        };
+        if (!payload.ok || !payload.config) {
+          throw new Error(payload.error || _('Failed to load server config'));
+        }
+
+        const textarea = E('textarea', {
+          class: 'cbi-input-textarea fkp_dash__json-editor',
+          spellcheck: 'false',
+        }) as HTMLTextAreaElement;
+        textarea.value = JSON.stringify(payload.config, null, 2);
+
+        const errorEl = E('div', { class: 'fkp_dash__json-error' });
+        const saveBtn = E(
+          'button',
+          {
+            type: 'button',
+            class: 'btn cbi-button cbi-button-positive important',
+          },
+          _('Save'),
+        ) as HTMLButtonElement;
+        const cancelBtn = E(
+          'button',
+          {
+            type: 'button',
+            class: 'btn cbi-button cbi-button-neutral',
+          },
+          _('Cancel'),
+        ) as HTMLButtonElement;
+        const resetBtn = payload.has_override
+          ? (E(
+              'button',
+              {
+                type: 'button',
+                class: 'btn cbi-button cbi-button-reset fkp_dash__modal-actions-reset',
+              },
+              _('Reset'),
+            ) as HTMLButtonElement)
+          : null;
+
+        cancelBtn.addEventListener('click', () => ui.hideModal());
+
+        if (resetBtn) {
+          resetBtn.addEventListener('click', async () => {
+            resetBtn.disabled = true;
+            saveBtn.disabled = true;
+            errorEl.textContent = '';
+            try {
+              const r = await fs.exec('/usr/bin/yuroray', ['reset_node_json', node.tag]);
+              if (r.code !== 0 || !r.stdout) {
+                throw new Error(r.stderr || _('Failed to reset server config'));
+              }
+              const rp = JSON.parse(r.stdout) as { ok?: boolean; error?: string };
+              if (!rp.ok) {
+                throw new Error(rp.error || _('Failed to reset server config'));
+              }
+              ui.hideModal();
+              showToast(_('Server config reset'), 'success');
+              await refresh();
+            } catch (err) {
+              errorEl.textContent =
+                err instanceof Error ? err.message : _('Failed to reset server config');
+              resetBtn.disabled = false;
+              saveBtn.disabled = false;
+            }
+          });
+        }
+
+        saveBtn.addEventListener('click', async () => {
+          errorEl.textContent = '';
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(textarea.value);
+          } catch (err) {
+            errorEl.textContent =
+              err instanceof Error ? err.message : _('Invalid JSON');
+            return;
+          }
+          if (
+            !parsed ||
+            typeof parsed !== 'object' ||
+            Array.isArray(parsed) ||
+            typeof (parsed as { protocol?: unknown }).protocol !== 'string' ||
+            !(parsed as { protocol: string }).protocol.trim()
+          ) {
+            errorEl.textContent = _('Outbound JSON must have a non-empty "protocol" field');
+            return;
+          }
+
+          saveBtn.disabled = true;
+          if (resetBtn) resetBtn.disabled = true;
+          try {
+            const r = await fs.exec('/usr/bin/yuroray', [
+              'set_node_json',
+              node.tag,
+              JSON.stringify(parsed),
+            ]);
+            if (r.code !== 0 || !r.stdout) {
+              throw new Error(r.stderr || _('Failed to save server config'));
+            }
+            const sp = JSON.parse(r.stdout) as { ok?: boolean; error?: string };
+            if (!sp.ok) {
+              throw new Error(sp.error || _('Failed to save server config'));
+            }
+            ui.hideModal();
+            showToast(_('Server config updated'), 'success');
+            await refresh();
+          } catch (err) {
+            errorEl.textContent =
+              err instanceof Error ? err.message : _('Failed to save server config');
+            saveBtn.disabled = false;
+            if (resetBtn) resetBtn.disabled = false;
+          }
+        });
+
+        ui.showModal(_('Edit server: %s').format(node.name), [
+          textarea,
+          errorEl,
+          E('div', { class: 'fkp_dash__modal-actions' }, [
+            ...(resetBtn ? [resetBtn] : []),
+            cancelBtn,
+            saveBtn,
+          ]),
+        ]);
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : _('Failed to load server config'),
+          'error',
+        );
       }
     };
 
@@ -364,9 +646,79 @@ export function initController() {
       }
     };
 
-    root.querySelector('#yr-dash-ping')?.addEventListener('click', () =>
-      runAction('test_latency', _('Server latency updated'), 'yr-dash-ping'),
-    );
+    const handlePingAll = async () => {
+      if (pingSweepActive || busyAction) return;
+      if (!lastData) {
+        await runAction('test_latency', _('Server latency updated'), 'yr-dash-ping');
+        return;
+      }
+
+      const tags: string[] = [];
+      const seen = new Set<string>();
+      for (const sec of lastData.sections || []) {
+        for (const grp of sec.groups || []) {
+          for (const node of grp.nodes || []) {
+            if (node.is_balancer || node.protocol === 'fallback') continue;
+            if (!seen.has(node.tag)) {
+              seen.add(node.tag);
+              tags.push(node.tag);
+            }
+          }
+        }
+      }
+
+      if (tags.length === 0) {
+        await runAction('test_latency', _('Server latency updated'), 'yr-dash-ping');
+        return;
+      }
+
+      pingSweepActive = true;
+      const btn = root.querySelector('#yr-dash-ping') as HTMLButtonElement | null;
+      const origText = btn?.textContent || _('Test Latency');
+      btn?.setAttribute('disabled', 'disabled');
+      tags.forEach((t) => pendingPingTags.add(t));
+      renderCurrent();
+
+      let nextIndex = 0;
+      let doneCount = 0;
+      const total = tags.length;
+      if (btn) btn.textContent = `${origText} (0/${total})`;
+
+      const worker = async () => {
+        while (nextIndex < total) {
+          const idx = nextIndex++;
+          const tag = tags[idx];
+          try {
+            await pingSingleTag(tag);
+          } catch {
+            // Keep prior/timeout state if an individual ping fails
+          } finally {
+            pendingPingTags.delete(tag);
+            doneCount++;
+            if (btn) btn.textContent = `${origText} (${doneCount}/${total})`;
+            renderCurrent();
+          }
+        }
+      };
+
+      try {
+        const workerCount = Math.min(PING_CONCURRENCY, total);
+        await Promise.all(Array.from({ length: workerCount }, () => worker()));
+        showToast(_('Server latency updated'), 'success');
+      } finally {
+        pingSweepActive = false;
+        tags.forEach((t) => pendingPingTags.delete(t));
+        if (btn) {
+          btn.textContent = origText;
+          btn.removeAttribute('disabled');
+        }
+        renderCurrent();
+      }
+    };
+
+    root.querySelector('#yr-dash-ping')?.addEventListener('click', () => {
+      void handlePingAll();
+    });
     root.querySelector('#yr-dash-upd-subs')?.addEventListener('click', () =>
       runAction('update_subscriptions', _('Subscriptions updated'), 'yr-dash-upd-subs'),
     );
@@ -390,7 +742,13 @@ export function initController() {
         pollTimer = null;
         return;
       }
-      if (isDocumentVisible() && isActiveLuciTab('dashboard')) {
+      if (
+        !pingSweepActive &&
+        !busyAction &&
+        pendingPingTags.size === 0 &&
+        isDocumentVisible() &&
+        isActiveLuciTab('dashboard')
+      ) {
         refresh();
       }
     }, DASHBOARD_POLL_MS);

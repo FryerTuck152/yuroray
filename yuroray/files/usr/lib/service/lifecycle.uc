@@ -11,6 +11,7 @@ let xray_generator = require("xray.generator");
 let xray_constants = require("xray.constants");
 let xray_features = require("xray.features");
 let nft_apply = require("nft.apply");
+let nft_ruleset_sync = require("nft.ruleset_sync");
 let health = require("service.health");
 
 const PID_FILE = "/var/run/yuroray/xray.pid";
@@ -114,6 +115,8 @@ function start_service() {
         if (type(nft_apply.build) == "function" && type(nft_apply.apply) == "function") {
             let built = nft_apply.build();
             nft_apply.apply(built);
+            if (type(nft_ruleset_sync.sync_once) == "function")
+                nft_ruleset_sync.sync_once();
         }
     }
     catch (e) {

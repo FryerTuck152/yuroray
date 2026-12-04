@@ -48,7 +48,7 @@ export function configureSectionSection(sectionRef: CBISection) {
     const editedSectionId = modalMap?.section as unknown as string;
     const missing = missingConnectionOutbound(modalMap, editedSectionId)
       ? _(
-          'Add a connection URI, subscription, interface, tunnel or JSON outbound',
+          'Add a connection URL, subscription, interface, tunnel or JSON outbound',
         )
       : missingDnsMatcher(modalMap, editedSectionId)
         ? _('Add a domain, built-in list, rule set or device')

@@ -112,7 +112,7 @@ export function showConnectionLinkSettingsModal(
         );
       });
 
-      o = itemSection.option(form.Value, 'uri', _('Connection URI'));
+      o = itemSection.option(form.Value, 'uri', _('Connection URL'));
       // A link carries the credentials of its server.
       o.password = true;
       o.write = writeTrimmed;

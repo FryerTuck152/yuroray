@@ -1,15 +1,15 @@
 # RU translations for YURORAY package.
 # Copyright (C) 2026 THE YURORAY COPYRIGHT HOLDER
 # This file is distributed under the same license as the YURORAY package.
-# ushan0v, 2026.
+# FryerTuck152, 2026.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: YURORAY\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-31 14:20+0300\n"
-"PO-Revision-Date: 2026-10-31 14:20+0300\n"
-"Last-Translator: ushan0v\n"
+"POT-Creation-Date: 2026-12-04 23:23+0300\n"
+"PO-Revision-Date: 2026-12-04 23:23+0300\n"
+"Last-Translator: FryerTuck152\n"
 "Language-Team: none\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -32,14 +32,8 @@ msgstr "%d д"
 msgid "%d h"
 msgstr "%d ч"
 
-msgid "%d MB"
-msgstr "%d МБ"
-
 msgid "%d min"
 msgstr "%d мин"
-
-msgid "%d ms"
-msgstr "%d мс"
 
 msgid "%d s"
 msgstr "%d с"
@@ -47,29 +41,8 @@ msgstr "%d с"
 msgid "%s (section is unavailable)"
 msgstr "%s (секция недоступна)"
 
-msgid "%s answers with %s"
-msgstr "%s отвечает ошибкой %s"
-
 msgid "%s are already in %s: remove them first"
 msgstr "%s уже входят в %s. Сначала уберите их"
-
-msgid "%s cannot find %s"
-msgstr "%s не находит %s"
-
-msgid "%s does not answer"
-msgstr "%s не отвечает"
-
-msgid "%s does not resolve"
-msgstr "%s не резолвится"
-
-msgid "%s holds a configuration of Yuroray %s, which is brought to %s as an update would bring it."
-msgstr "В файле %s — конфигурация Yuroray %s. Её переведут на %s, как при обновлении."
-
-msgid "%s holds a configuration of Yuroray %s."
-msgstr "В файле %s — конфигурация Yuroray %s."
-
-msgid "%s intercepts traffic"
-msgstr "%s перехватывает трафик"
 
 msgid "%s is already in %s"
 msgstr "%s уже входит в %s"
@@ -77,38 +50,14 @@ msgstr "%s уже входит в %s"
 msgid "%s is already in %s: remove it first"
 msgstr "%s уже входит в %s. Сначала уберите его"
 
-msgid "%s is closed in the firewall"
-msgstr "%s закрыт в файерволе"
-
 msgid "%s is empty"
 msgstr "%s: пусто"
-
-msgid "%s is not a public address"
-msgstr "%s — не публичный адрес"
 
 msgid "%s is PKCS#12: export it as PEM with openssl pkcs12 -in %s -out client.pem -nodes"
 msgstr "%s — контейнер PKCS#12, экспортируйте его в PEM: openssl pkcs12 -in %s -out client.pem -nodes"
 
 msgid "%s is set by the cascade connection"
 msgstr "%s задаётся каскадным подключением"
-
-msgid "%s leads to %s, the router has %s"
-msgstr "%s ведёт на %s, а у роутера %s"
-
-msgid "%s of %s free"
-msgstr "свободно %s из %s"
-
-msgid "%s takes DNS queries before Yuroray"
-msgstr "%s забирает DNS-запросы раньше Yuroray"
-
-msgid "%s waiting for approval in the console"
-msgstr "%s ждёт одобрения в консоли"
-
-msgid "%s, direct %s"
-msgstr "%s, напрямую %s"
-
-msgid "%s, the same as direct"
-msgstr "%s, как и напрямую"
 
 msgid "%s: invalid port %s"
 msgstr "%s: неверный порт %s"
@@ -121,9 +70,6 @@ msgstr "%s: нужно целое число"
 
 msgid "%s: unsupported protocol %s"
 msgstr "%s: протокол %s не поддерживается"
-
-msgid "+ Add client"
-msgstr "+ Добавить клиента"
 
 msgid "+ Add fallback"
 msgstr "+ Добавить Fallback"
@@ -164,14 +110,8 @@ msgstr "Пользовательский объект sing-box outbound"
 msgid "A JSON object merged into every server. Parameters a server does not support are skipped, matching parameters are overwritten"
 msgstr "JSON-объект, добавляемый к каждому серверу. Неподдерживаемые параметры пропускаются, совпадающие перезаписываются"
 
-msgid "A link cannot be built from these settings."
-msgstr "Из этих настроек ссылку собрать нельзя."
-
 msgid "A path only with https:// and h3://"
 msgstr "Путь допустим только с https:// и h3://"
-
-msgid "A routing mode of this client's own instead of the server's"
-msgstr "Свой режим маршрутизации для этого клиента вместо режима сервера"
 
 msgid "A session signed in elsewhere, such as after a browser sign-in. When the server refuses it, the login above is used"
 msgstr "Сессия, в которую вошли в другом месте, например после входа через браузер. Если сервер её не примет, используется логин выше"
@@ -191,9 +131,6 @@ msgstr "URL или абсолютный путь к файлу на роутер
 msgid "A WireGuard, OpenVPN or OpenConnect configuration, or a wireguard://, vpn:// or anyconnect:// link"
 msgstr "Конфигурация WireGuard, OpenVPN или OpenConnect либо ссылка wireguard://, vpn:// или anyconnect://"
 
-msgid "About the address on ipinfo.io"
-msgstr "Об адресе на ipinfo.io"
-
 msgid "Absent Interface"
 msgstr "Отсутствующий интерфейс"
 
@@ -203,26 +140,26 @@ msgstr "Принимать маршруты"
 msgid "Accept server DNS"
 msgstr "Принимать DNS сервера"
 
-msgid "Access to YACD from the internet. The port has to be opened in the firewall"
-msgstr "Доступ к YACD из интернета. Порт нужно открыть в файрволе"
-
-msgid "Accurate latency measurement"
-msgstr "Точное измерение задержки"
-
 msgid "Action"
 msgstr "Действие"
+
+msgid "Action failed"
+msgstr "Ошибка выполнения действия"
 
 msgid "Active"
 msgstr "Активные"
 
+msgid "Active Sections"
+msgstr "Активные секции"
+
+msgid "Active server updated"
+msgstr "Активный сервер обновлён"
+
 msgid "Add"
 msgstr "Добавить"
 
-msgid "Add a client to this server to get a link."
-msgstr "Добавьте клиента, чтобы получить ссылку."
-
-msgid "Add a connection URI, subscription, interface, tunnel or JSON outbound"
-msgstr "Добавьте URI подключения, подписку, интерфейс, туннель или JSON outbound"
+msgid "Add a connection URL, subscription, interface, tunnel or JSON outbound"
+msgstr "Добавьте URL подключения, подписку, интерфейс, туннель или JSON outbound"
 
 msgid "Add a domain, built-in list, rule set or device"
 msgstr "Добавьте домен, встроенный список, набор правил или устройство"
@@ -232,9 +169,6 @@ msgstr "Добавить секцию"
 
 msgid "Add a section to configure routing"
 msgstr "Добавьте секцию чтобы настроить маршрутизацию"
-
-msgid "Add a server inbound"
-msgstr "Добавить серверный inbound"
 
 msgid "Add a username, a client certificate or a session cookie"
 msgstr "Добавьте имя пользователя, сертификат клиента или cookie сессии"
@@ -257,29 +191,23 @@ msgstr "Добавляется после имени каждого сервер
 msgid "Added in front of every server name"
 msgstr "Добавляется перед именем каждого сервера"
 
+msgid "Additional Subscription Headers"
+msgstr "Дополнительные заголовки подписок"
+
 msgid "Address %s is not allowed"
 msgstr "Адрес %s недопустим"
-
-msgid "Addresses"
-msgstr "Адреса"
 
 msgid "Advanced settings"
 msgstr "Дополнительные параметры"
 
-msgid "Advertise routes"
-msgstr "Раздавать маршруты"
-
 msgid "All device traffic"
 msgstr "Весь трафик устройств"
-
-msgid "All devices"
-msgstr "Все устройства"
 
 msgid "All except selected"
 msgstr "Кроме выбранных"
 
-msgid "All of the clients' traffic goes to the selected routing mode"
-msgstr "Весь трафик клиентов уходит в выбранный режим маршрутизации"
+msgid "All levels"
+msgstr "Все уровни"
 
 msgid "All remaining"
 msgstr "Все оставшиеся"
@@ -290,35 +218,23 @@ msgstr "Все маршруты"
 msgid "All servers"
 msgstr "Все серверы"
 
+msgid "All subscription headers are empty by default. Click Auto to generate router HWID, OS, model and User-Agent, or fill in your own values"
+msgstr "Все заголовки подписок пусты по умолчанию. Нажмите «Авто», чтобы заполнить HWID, ОС, модель и User-Agent роутера, или укажите свои значения"
+
 msgid "All traffic from the device is forced through the section"
 msgstr "Весь трафик устройства принудительно пойдёт через секцию"
-
-msgid "All traffic through the server"
-msgstr "Весь трафик через сервер"
 
 msgid "Allowed IPs"
 msgstr "Разрешённые IP-адреса"
 
-msgid "ALPN"
-msgstr "ALPN"
-
 msgid "Also deflate"
 msgstr "Также deflate"
-
-msgid "An even number of hex digits, up to 16"
-msgstr "Чётное число hex-цифр, не больше 16"
 
 msgid "An OpenWrt uplink or tunnel interface"
 msgstr "Интерфейс провайдера или туннеля OpenWrt"
 
-msgid "another sing-box is running (PID %s)"
-msgstr "запущен посторонний sing-box (PID %s)"
-
 msgid "Answers to the login form"
 msgstr "Ответы для формы входа"
-
-msgid "Any"
-msgstr "Любой"
 
 msgid "Anyone on the way can pose as the server. Add the CA certificate or a fingerprint instead"
 msgstr "Любой на пути до сервера сможет выдать себя за него. Лучше добавьте сертификат CA или отпечаток"
@@ -329,20 +245,8 @@ msgstr "Применяет WARP+ к аккаунту профиля"
 msgid "applying..."
 msgstr "применяет настройки..."
 
-msgid "Applying..."
-msgstr "Применение..."
-
-msgid "Approved"
-msgstr "Одобрено"
-
 msgid "At most %d KB, this is %d KB"
 msgstr "Не больше %d КБ, здесь %d КБ"
-
-msgid "At most one IPv4 subnet"
-msgstr "Не больше одной подсети IPv4"
-
-msgid "At most one IPv6 subnet"
-msgstr "Не больше одной подсети IPv6"
 
 msgid "auth in the profile"
 msgstr "auth в профиле"
@@ -350,20 +254,32 @@ msgstr "auth в профиле"
 msgid "Auth token"
 msgstr "Токен авторизации"
 
-msgid "Authentication"
-msgstr "Аутентификация"
-
 msgid "Authorization key"
 msgstr "Ключ авторизации"
 
-msgid "Auto refresh"
-msgstr "Автообновление"
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Auto-refresh: OFF"
+msgstr "Автообновление: ВЫКЛ"
+
+msgid "Auto-refresh: ON"
+msgstr "Автообновление: ВКЛ"
+
+msgid "Autostart"
+msgstr "Автозапуск"
+
+msgid "Autostart disabled"
+msgstr "Автозапуск отключён"
+
+msgid "Autostart enabled"
+msgstr "Автозапуск включён"
 
 msgid "Availability check for every server"
 msgstr "Проверка доступности каждого сервера"
 
-msgid "Available actions"
-msgstr "Доступные действия"
+msgid "Available"
+msgstr "Доступно"
 
 msgid "Available: %s"
 msgstr "Доступны: %s"
@@ -371,14 +287,11 @@ msgstr "Доступны: %s"
 msgid "Back"
 msgstr "Назад"
 
-msgid "BBR profile"
-msgstr "Профиль BBR"
-
 msgid "Before a letter, write ${1} instead of $1"
 msgstr "Перед буквой пишите ${1} вместо $1"
 
-msgid "behind the provider's NAT (%s), unreachable from the internet"
-msgstr "за NAT провайдера (%s), из интернета недоступен"
+msgid "Blocks UDP/443 QUIC traffic for better compatibility and video streaming"
+msgstr "Блокирует трафик UDP/443 QUIC для лучшей совместимости и воспроизведения видео"
 
 msgid "Bootstrap DNS"
 msgstr "Bootstrap DNS"
@@ -407,9 +320,6 @@ msgstr "По умолчанию его выбирают маршруты роу�
 msgid "CA certificate"
 msgstr "Сертификат центра сертификации"
 
-msgid "Cache File Path"
-msgstr "Путь к файлу кэша"
-
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -431,26 +341,20 @@ msgstr "Сертификат"
 msgid "Certificate profile"
 msgstr "Профиль сертификатов"
 
-msgid "Change the build"
-msgstr "Сменить сборку"
-
 msgid "Change the HTTP headers of the request"
 msgstr "Изменить HTTP-заголовки запроса"
 
 msgid "Change the parameters of the servers this subscription adds"
 msgstr "Изменить параметры серверов, которые добавляются из этой подписки"
 
-msgid "Check again"
-msgstr "Проверить снова"
-
 msgid "Check interval"
 msgstr "Интервал проверки"
 
-msgid "Check IP"
-msgstr "Проверить IP"
-
 msgid "Check timeout"
 msgstr "Таймаут проверки"
+
+msgid "Check Updates"
+msgstr "Проверить обновления"
 
 msgid "Check URL"
 msgstr "URL проверки"
@@ -458,26 +362,11 @@ msgstr "URL проверки"
 msgid "Checked from top to bottom until the first working server"
 msgstr "Проверяются сверху вниз до первого рабочего сервера"
 
-msgid "Checking, please wait"
-msgstr "Проверяем, пожалуйста, подождите"
-
-msgid "Checks"
-msgstr "Проверки"
-
-msgid "Checks failed"
-msgstr "Проверки не пройдены"
-
-msgid "Checks passed"
-msgstr "Проверки пройдены"
-
 msgid "Cipher"
 msgstr "Шифр"
 
 msgid "Cipher suites up to TLS 1.2, separated by colons (tls-cipher in the profile)"
 msgstr "Наборы шифров до TLS 1.2 через двоеточие (tls-cipher в профиле)"
-
-msgid "Clash API key"
-msgstr "Ключ Clash API"
 
 msgid "Clash API request timed out after it was sent"
 msgstr "Запрос к Clash API был отправлен, но истекло время ожидания ответа"
@@ -485,17 +374,17 @@ msgstr "Запрос к Clash API был отправлен, но истекло
 msgid "Clash API response was lost after the request was sent"
 msgstr "Запрос к Clash API был отправлен, но ответ потерян"
 
-msgid "Click a node to pin it, and click it again to unpin it."
-msgstr "Нажмите на узел, чтобы закрепить его, и ещё раз, чтобы открепить."
+msgid "Clear"
+msgstr "Очистить"
 
-msgid "Client"
-msgstr "Клиент"
+msgid "Click \"Check Updates\" to query GitHub releases"
+msgstr "Нажмите «Проверить обновления», чтобы проверить релизы на GitHub"
+
+msgid "Click \"Run Diagnostics\" to check service, DNS, traffic, and provider availability"
+msgstr "Нажмите «Запустить диагностику» для проверки сервиса, DNS, трафика и доступности провайдеров"
 
 msgid "Client certificate"
 msgstr "Сертификат клиента"
-
-msgid "Client fingerprint"
-msgstr "Отпечаток клиента"
 
 msgid "Client key"
 msgstr "Ключ клиента"
@@ -503,44 +392,20 @@ msgstr "Ключ клиента"
 msgid "Client version"
 msgstr "Версия клиента"
 
-msgid "Client: %s"
-msgstr "Клиент: %s"
-
-msgid "Clients"
-msgstr "Клиенты"
-
 msgid "Close"
 msgstr "Закрыть"
-
-msgid "Close all"
-msgstr "Закрыть все"
-
-msgid "Close all connections"
-msgstr "Закрыть все подключения"
-
-msgid "Close connection"
-msgstr "Закрыть подключение"
-
-msgid "Close matching"
-msgstr "Закрыть найденные"
-
-msgid "Close the connections that match the filters"
-msgstr "Закрыть подключения, подходящие под фильтры"
 
 msgid "Closed"
 msgstr "Закрытые"
 
-msgid "Collapse section"
-msgstr "Свернуть секцию"
+msgid "Command failed"
+msgstr "Ошибка выполнения команды"
 
 msgid "Common name (name)"
 msgstr "Имя CN (name)"
 
 msgid "comp-lzo: unsupported mode %s"
 msgstr "comp-lzo: режим %s не поддерживается"
-
-msgid "Components"
-msgstr "Компоненты"
 
 msgid "compress: unsupported algorithm %s"
 msgstr "compress: алгоритм %s не поддерживается"
@@ -554,17 +419,11 @@ msgstr "Сжатие ослабляет шифрование, если злоу�
 msgid "Conditions"
 msgstr "Условия"
 
-msgid "Config File Path"
-msgstr "Путь к файлу конфигурации"
-
 msgid "Configuration"
 msgstr "Конфигурация"
 
 msgid "Conflicts"
 msgstr "Конфликты"
-
-msgid "Congestion control"
-msgstr "Управление перегрузкой"
 
 msgid "Connect through"
 msgstr "Подключаться через"
@@ -578,20 +437,11 @@ msgstr "Подключаться к серверу через другую се�
 msgid "Connect to the tunnel server through another section"
 msgstr "Подключаться к серверу туннеля через другую секцию"
 
-msgid "connection failed"
-msgstr "соединение не установлено"
-
 msgid "Connection timeout"
 msgstr "Таймаут подключения"
 
-msgid "Connection URI"
-msgstr "URI подключения"
-
-msgid "Connections"
-msgstr "Соединения"
-
-msgid "Connections are unavailable"
-msgstr "Подключения недоступны"
+msgid "Connection URL"
+msgstr "URL подключения"
 
 msgid "Control channel key"
 msgstr "Ключ управляющего канала"
@@ -617,53 +467,14 @@ msgstr "Скопировано"
 msgid "Copy"
 msgstr "Копировать"
 
-msgid "Copy address"
-msgstr "Скопировать адрес"
-
-msgid "Copy matching"
-msgstr "Копировать найденное"
-
-msgid "Copy proxy link"
-msgstr "Скопировать ссылку прокси"
-
-msgid "Copy the output"
-msgstr "Копировать вывод"
-
-msgid "Copy the profile"
-msgstr "Скопировать профиль"
-
-msgid "Core"
-msgstr "Ядро"
-
-msgid "Could not disable autostart"
-msgstr "Не удалось отключить автостарт"
-
-msgid "Could not enable autostart"
-msgstr "Не удалось включить автостарт"
-
-msgid "Could not generate a Reality key pair"
-msgstr "Не удалось сгенерировать пару ключей Reality"
-
-msgid "Could not generate a VLESS Encryption key pair"
-msgstr "Не удалось сгенерировать пару ключей VLESS Encryption"
-
-msgid "Could not get the check results"
-msgstr "Не удалось получить результаты проверки"
-
-msgid "Country"
-msgstr "Страна"
-
-msgid "CPU"
-msgstr "Процессор"
-
-msgid "Create and fetch Cloudflare WARP profiles through the selected section. The tunnels' own traffic does not go through it"
-msgstr "Создавать и получать профили Cloudflare WARP через выбранную секцию. Трафик самих туннелей через неё не идёт"
+msgid "Copy link"
+msgstr "Копировать ссылку"
 
 msgid "Created in the Tailscale console under Settings → Keys"
 msgstr "Создаётся в консоли Tailscale: Settings → Keys"
 
-msgid "Currently unavailable"
-msgstr "Временно недоступно"
+msgid "Current Exit IP"
+msgstr "Текущий внешний IP"
 
 msgid "Dashboard"
 msgstr "Дашборд"
@@ -679,9 +490,6 @@ msgstr "data-ciphers в профиле"
 
 msgid "Dead peer detection, seconds"
 msgstr "Проверка связи (DPD), секунд"
-
-msgid "Default"
-msgstr "По умолчанию"
 
 msgid "Default (1.2)"
 msgstr "По умолчанию (1.2)"
@@ -701,8 +509,8 @@ msgstr "По умолчанию (SHA1)"
 msgid "Delay in milliseconds before reloading Yuroray after interface UP"
 msgstr "Задержка в миллисекундах перед перезапуском Yuroray после поднятия интерфейса"
 
-msgid "Delete"
-msgstr "Удалить"
+msgid "Destination"
+msgstr "Назначение"
 
 msgid "Device"
 msgstr "Устройство"
@@ -710,32 +518,32 @@ msgstr "Устройство"
 msgid "Device ID"
 msgstr "ID устройства"
 
+msgid "Device locale sent in subscription requests (e.g. ru-RU, en-US). Empty by default"
+msgstr "Локаль устройства в запросах подписок (например, ru-RU, en-US). Пусто по умолчанию"
+
 msgid "Device name"
 msgstr "Имя устройства"
 
 msgid "Device or IP"
 msgstr "Устройство или IP"
 
-msgid "device waiting for approval in the console"
-msgstr "устройство ждёт одобрения в консоли"
-
-msgid "Devices"
-msgstr "Устройства"
-
-msgid "Diagnostic report"
-msgstr "Отчёт диагностики"
+msgid "Diagnostics failed"
+msgstr "Ошибка диагностики"
 
 msgid "Direct"
 msgstr "Напрямую"
 
-msgid "Disable autostart"
-msgstr "Отключить автостарт"
+msgid "Disable Autostart"
+msgstr "Отключить автозапуск"
 
 msgid "Disable QUIC"
 msgstr "Отключить QUIC"
 
-msgid "Disables QUIC for compatibility and to fix video streaming"
-msgstr "Отключает QUIC для совместимости и исправления видеостриминга"
+msgid "Disabled"
+msgstr "Отключено"
+
+msgid "DNS"
+msgstr "DNS"
 
 msgid "DNS outside the rules"
 msgstr "DNS вне правил"
@@ -761,23 +569,11 @@ msgstr "DNS через секцию"
 msgid "DNS timeout"
 msgstr "Тайм-аут DNS"
 
-msgid "dnsmasq does not answer"
-msgstr "dnsmasq не отвечает"
-
 msgid "Do not check"
 msgstr "Не проверять"
 
 msgid "Do not verify the server certificate"
 msgstr "Не проверять сертификат сервера"
-
-msgid "Does not expire"
-msgstr "Без срока"
-
-msgid "does not listen on %s"
-msgstr "не слушает %s"
-
-msgid "does not use the router's DNS"
-msgstr "не использует DNS роутера"
 
 msgid "Domain Resolver"
 msgstr "Резолвер доменов"
@@ -791,12 +587,6 @@ msgstr "Домены и IP-адреса"
 msgid "Domains only"
 msgstr "Только домены"
 
-msgid "done"
-msgstr "готово"
-
-msgid "Downlink"
-msgstr "Входящий"
-
 msgid "Download"
 msgstr "Скачать"
 
@@ -806,20 +596,14 @@ msgstr "Скачивать списки через"
 msgid "Download lists through a section"
 msgstr "Скачивать списки через секцию"
 
-msgid "Download matching"
-msgstr "Скачать найденное"
-
-msgid "Download the built-in lists and remote rule sets through the selected section"
-msgstr "Скачивать встроенные списки и удалённые наборы правил через выбранную секцию"
-
-msgid "Download the profile"
-msgstr "Скачать профиль"
+msgid "Download remote lists through the selected section"
+msgstr "Скачивать удалённые списки через выбранную секцию"
 
 msgid "Download the subscription through another section instead of directly"
 msgstr "Загружать подписку через другую секцию, а не напрямую"
 
-msgid "Downloaded"
-msgstr "Загружено"
+msgid "Download Traffic"
+msgstr "Входящий трафик"
 
 msgid "Drop every active connection when the selected server changes"
 msgstr "Сбрасывать все активные соединения при переключении сервера"
@@ -830,17 +614,20 @@ msgstr "Значение повторяется"
 msgid "Edit"
 msgstr "Редактировать"
 
+msgid "Edit JSON config"
+msgstr "Редактировать JSON-конфиг"
+
 msgid "Edit rule action"
 msgstr "Изменить"
 
-msgid "empty"
-msgstr "пусто"
+msgid "Edit server: %s"
+msgstr "Редактирование сервера: %s"
 
 msgid "Enable"
 msgstr "Включить"
 
-msgid "Enable autostart"
-msgstr "Включить автостарт"
+msgid "Enable Autostart"
+msgstr "Включить автозапуск"
 
 msgid "Enable built-in DNS resolver for domains handled by this section"
 msgstr "Включить встроенный DNS-резолвер для доменов, обрабатываемых этой секцией"
@@ -848,14 +635,14 @@ msgstr "Включить встроенный DNS-резолвер для дом
 msgid "Enable Output Network Interface"
 msgstr "Включить выходной сетевой интерфейс"
 
-msgid "Enable YACD"
-msgstr "Включить YACD"
+msgid "Enable SOCKS5 Proxy (port 8080)"
+msgstr "Включить SOCKS5-прокси (порт 8080)"
 
-msgid "Enable YACD WAN Access"
-msgstr "Включить доступ YACD WAN"
+msgid "Enabled"
+msgstr "Включено"
 
-msgid "Ephemeral node"
-msgstr "Временный узел"
+msgid "Error"
+msgstr "Ошибка"
 
 msgid "Exclude by pattern"
 msgstr "Исключить по шаблону"
@@ -869,47 +656,26 @@ msgstr "Исключить серверы"
 msgid "Exclude types"
 msgstr "Исключить типы"
 
-msgid "excluded from routing"
-msgstr "исключён из маршрутизации"
-
-msgid "Exit IP"
-msgstr "IP выхода"
+msgid "Excluded (@system)"
+msgstr "Исключено (@system)"
 
 msgid "Exit node"
 msgstr "Выходной узел"
 
-msgid "exit node waiting for approval in the console"
-msgstr "выходной узел ждёт одобрения в консоли"
-
-msgid "Exit through"
-msgstr "Выход через"
-
-msgid "Exit via \"%s\""
-msgstr "Выход через «%s»"
-
-msgid "Expand section"
-msgstr "Развернуть секцию"
-
 msgid "Expected status"
 msgstr "Ожидаемый статус"
-
-msgid "Expired %s"
-msgstr "Истёк %s"
 
 msgid "Expires"
 msgstr "Истекает"
 
-msgid "Expires %s"
-msgstr "Истекает %s"
+msgid "Expose a local SOCKS5 proxy (TCP+UDP) on port 8080 through Xray-core. Disabled by default"
+msgstr "Открыть локальный SOCKS5-прокси (TCP+UDP) на порту 8080 через Xray-core. По умолчанию отключено"
 
-msgid "failed"
-msgstr "ошибка"
+msgid "Failed"
+msgstr "Ошибка"
 
-msgid "Failed to close connection"
-msgstr "Не удалось закрыть подключение"
-
-msgid "Failed to close connections"
-msgstr "Не удалось закрыть подключения"
+msgid "Failed to check updates"
+msgstr "Не удалось проверить обновления"
 
 msgid "Failed to copy!"
 msgstr "Не удалось скопировать!"
@@ -917,8 +683,11 @@ msgstr "Не удалось скопировать!"
 msgid "Failed to execute"
 msgstr "Не удалось выполнить"
 
-msgid "Failed to get the Tailscale state: %s"
-msgstr "Не удалось получить состояние Tailscale: %s"
+msgid "Failed to generate headers"
+msgstr "Не удалось сгенерировать заголовки"
+
+msgid "Failed to load dashboard"
+msgstr "Не удалось загрузить панель"
 
 msgid "Failed to load default subscription headers"
 msgstr "Не удалось загрузить заголовки подписки по умолчанию"
@@ -926,35 +695,23 @@ msgstr "Не удалось загрузить заголовки подписк
 msgid "Failed to load diagnostics"
 msgstr "Не удалось загрузить диагностику"
 
-msgid "Failed to load logs"
-msgstr "Не удалось загрузить логи"
+msgid "Failed to load server config"
+msgstr "Не удалось загрузить конфиг сервера"
 
-msgid "Failed to load the configuration: %s"
-msgstr "Не удалось загрузить конфигурацию: %s"
+msgid "Failed to reset server config"
+msgstr "Не удалось сбросить конфиг сервера"
 
-msgid "Failed to pin the server"
-msgstr "Не удалось закрепить сервер"
+msgid "Failed to save server config"
+msgstr "Не удалось сохранить конфиг сервера"
 
-msgid "Failed to restart the service"
-msgstr "Не удалось перезапустить сервис"
-
-msgid "Failed to start the service"
-msgstr "Не удалось запустить сервис"
-
-msgid "Failed to stop the service"
-msgstr "Не удалось остановить сервис"
-
-msgid "Failed to switch the server"
+msgid "Failed to switch server"
 msgstr "Не удалось переключить сервер"
 
-msgid "Failed to update lists"
-msgstr "Ошибка обновления списков"
+msgid "FakeIP Check"
+msgstr "Проверка FakeIP"
 
-msgid "Failed to update subscriptions"
-msgstr "Ошибка обновления подписок"
-
-msgid "Failed to upload the file: %s"
-msgstr "Не удалось загрузить файл на роутер: %s"
+msgid "FakeIP leaked"
+msgstr "Утечка FakeIP"
 
 msgid "Fallback"
 msgstr "Fallback"
@@ -962,32 +719,20 @@ msgstr "Fallback"
 msgid "Fallback cipher"
 msgstr "Резервный шифр"
 
-msgid "Fallback details"
-msgstr "Детали Fallback"
-
-msgid "Fallback details are unavailable"
-msgstr "Детали Fallback недоступны"
-
 msgid "Fallback settings"
 msgstr "Настройки Fallback"
 
 msgid "Fallback: %s"
 msgstr "Fallback: %s"
 
-msgid "Fill in the credentials of this client to get a link."
-msgstr "Заполните учётные данные клиента, чтобы получить ссылку."
-
-msgid "Finding the exit…"
-msgstr "Определяем выход…"
+msgid "Filter logs..."
+msgstr "Фильтр логов..."
 
 msgid "Fix the settings"
 msgstr "Исправьте настройки"
 
 msgid "Fixed addresses for domains in the hosts format"
 msgstr "Постоянные адреса для доменов в формате hosts"
-
-msgid "Flow"
-msgstr "Flow"
 
 msgid "For a field the server asks besides the login, as openconnect --form-entry takes it: FORM:NAME=VALUE"
 msgstr "Для поля, которое сервер спрашивает помимо логина, в формате openconnect --form-entry: ФОРМА:ИМЯ=ЗНАЧЕНИЕ"
@@ -1003,30 +748,6 @@ msgstr "Для сервера, который пускает только нек
 
 msgid "For example 30m, 12h or 1d"
 msgstr "Например: 30m, 12h или 1d"
-
-msgid "Yuroray configuration"
-msgstr "Конфигурация Yuroray"
-
-msgid "Yuroray diagnostic report"
-msgstr "Отчёт диагностики Yuroray"
-
-msgid "Yuroray DNS"
-msgstr "DNS Yuroray"
-
-msgid "Yuroray Error"
-msgstr "Ошибка Yuroray"
-
-msgid "Yuroray ignores these devices entirely: their traffic is not routed and their DNS is not captured"
-msgstr "Yuroray полностью игнорирует эти устройства, их трафик не маршрутизируется, а DNS не перехватывается"
-
-msgid "Yuroray service proxy"
-msgstr "служебный прокси Yuroray"
-
-msgid "Yuroray system logs"
-msgstr "Системные логи Yuroray"
-
-msgid "Yuroray transparent proxy"
-msgstr "прозрачный прокси Yuroray"
 
 msgid "form-entry: format FORM:NAME=VALUE"
 msgstr "form-entry: формат ФОРМА:ИМЯ=ЗНАЧЕНИЕ"
@@ -1048,9 +769,6 @@ msgstr "Формат: 30m, 12h, 1d"
 
 msgid "Format: 80 or 1000-2000"
 msgstr "Формат: 80 или 1000-2000"
-
-msgid "Format: file:///www"
-msgstr "Формат: file:///www"
 
 msgid "Format: FORM:NAME=VALUE"
 msgstr "Формат: ФОРМА:ИМЯ=ЗНАЧЕНИЕ"
@@ -1076,38 +794,23 @@ msgstr "Размер фрагмента"
 msgid "From a file…"
 msgstr "Из файла…"
 
-msgid "Generate"
-msgstr "Сгенерировать"
-
-msgid "Generate a key pair"
-msgstr "Сгенерировать пару ключей"
-
 msgid "Generate parameters"
 msgstr "Сгенерировать параметры"
 
 msgid "Generate profile"
 msgstr "Сгенерировать профиль"
 
-msgid "Get report"
-msgstr "Получить отчёт"
-
-msgid "goes past Yuroray"
-msgstr "идёт мимо Yuroray"
-
-msgid "goes through Yuroray"
-msgstr "идёт через Yuroray"
-
-msgid "going to the LuCI home page"
-msgstr "переход на главную LuCI"
+msgid "GitHub owner/repo used to check and install Yuroray updates in the Status tab"
+msgstr "Репозиторий GitHub (owner/repo) для проверки и установки обновлений Yuroray во вкладке «Статус»"
 
 msgid "Group name"
 msgstr "Имя группы"
 
-msgid "gRPC service"
-msgstr "gRPC-сервис"
-
 msgid "H1-H4 must not overlap"
 msgstr "H1-H4 не должны пересекаться"
+
+msgid "Hardware ID sent when fetching subscriptions. Empty by default"
+msgstr "Идентификатор оборудования в запросах подписок. Пусто по умолчанию"
 
 msgid "Header name"
 msgstr "Название заголовка"
@@ -1121,14 +824,11 @@ msgstr "Для HeaderProtectionKey нужны S1-S4 от 12"
 msgid "Headers"
 msgstr "Заголовки"
 
-msgid "Hide details"
-msgstr "Скрыть подробности"
-
 msgid "Hide values"
 msgstr "Скрывать значения"
 
-msgid "Host"
-msgstr "Хост"
+msgid "High latency threshold (ms)"
+msgstr "Порог высокого пинга (мс)"
 
 msgid "Host and port. Put tcp:// or udp:// before a server on the other transport"
 msgstr "Хост и порт. Перед сервером на другом транспорте укажите tcp:// или udp://"
@@ -1150,9 +850,6 @@ msgstr "Через сколько остановить проверки, есл�
 
 msgid "How often every server of the group is checked"
 msgstr "Как часто проверяются все серверы группы"
-
-msgid "HTTP"
-msgstr "HTTP"
 
 msgid "HTTP error"
 msgstr "Ошибка HTTP"
@@ -1184,9 +881,6 @@ msgstr "Импортирован первый сервер. В профиле е
 msgid "Imported. Not carried over: %s"
 msgstr "Импортировано. Не перенесено: %s"
 
-msgid "in progress"
-msgstr "выполняется"
-
 msgid "Include by pattern"
 msgstr "Включить по шаблону"
 
@@ -1196,26 +890,17 @@ msgstr "Учитывать IP-адреса и подсети"
 msgid "Include servers"
 msgstr "Включить серверы"
 
-msgid "Includes connection setup and the TLS handshake"
-msgstr "Учитывает установку соединения и TLS-рукопожатие"
+msgid "Info"
+msgstr "Информация"
 
 msgid "insecure: also MD5 and short keys"
 msgstr "insecure: ещё MD5 и короткие ключи"
 
-msgid "Installed versions"
-msgstr "Установленные версии"
-
-msgid "Installer log"
-msgstr "Журнал установщика"
-
-msgid "Installer output"
-msgstr "Вывод установщика"
+msgid "Installed"
+msgstr "Установлено"
 
 msgid "installer running..."
 msgstr "работает установщик..."
-
-msgid "interface is up, no internet through it"
-msgstr "интерфейс работает, выхода в интернет через него нет"
 
 msgid "Interface Monitoring"
 msgstr "Мониторинг интерфейса"
@@ -1231,12 +916,6 @@ msgstr "Имя интерфейса"
 
 msgid "Interrupt connections"
 msgstr "Прерывать соединения"
-
-msgid "Interrupt the installer"
-msgstr "Прервать установщик"
-
-msgid "interrupted"
-msgstr "прервано"
 
 msgid "Invalid %s"
 msgstr "Неверный %s"
@@ -1343,11 +1022,8 @@ msgstr "Только IPv4"
 msgid "IPv6 only"
 msgstr "Только IPv6"
 
-msgid "Issues detected"
-msgstr "Обнаружены проблемы"
-
-msgid "It replaces the current one through unsaved changes, as if you made them by hand. Yuroray runs it once you apply them."
-msgstr "Она заменит текущую через непринятые изменения, будто вы внесли их сами. Yuroray заработает с ней, когда вы их примените."
+msgid "ISP Direct Internet"
+msgstr "Прямой интернет провайдера"
 
 msgid "Jmin is greater than Jmax"
 msgstr "Jmin больше Jmax"
@@ -1355,20 +1031,11 @@ msgstr "Jmin больше Jmax"
 msgid "JSON endpoint"
 msgstr "JSON endpoint"
 
-msgid "JSON inbound"
-msgstr "JSON inbound"
-
-msgid "JSON Inbound"
-msgstr "JSON Inbound"
-
 msgid "JSON outbound"
 msgstr "JSON outbound"
 
 msgid "JSON outbound: %s"
 msgstr "JSON outbound: %s"
-
-msgid "Keep settings"
-msgstr "Сохранить настройки"
 
 msgid "Key"
 msgstr "Ключ"
@@ -1385,11 +1052,8 @@ msgstr "Смена ключей, секунд"
 msgid "key without cert"
 msgstr "key без cert"
 
-msgid "LAN subnets that tailnet devices can reach"
-msgstr "LAN-подсети, доступные устройствам сети"
-
-msgid "Last online %s"
-msgstr "Последний раз в сети %s"
+msgid "Last Error"
+msgstr "Последняя ошибка"
 
 msgid "Latency difference"
 msgstr "Разница задержки"
@@ -1397,17 +1061,11 @@ msgstr "Разница задержки"
 msgid "Latency measurement for every server"
 msgstr "Замер задержки каждого сервера"
 
-msgid "Latency test failed: the Clash API did not answer"
-msgstr "Не удалось проверить задержку: Clash API не ответил"
-
 msgid "Latency test URL"
 msgstr "URL для тестирования задержки"
 
 msgid "Legacy encryption"
 msgstr "Устаревшее шифрование"
-
-msgid "Level"
-msgstr "Уровень"
 
 msgid "License key"
 msgstr "Лицензионный ключ"
@@ -1415,8 +1073,8 @@ msgstr "Лицензионный ключ"
 msgid "Line breaks are not allowed"
 msgstr "Переносы строк недопустимы"
 
-msgid "Link"
-msgstr "Ссылка"
+msgid "Link copied"
+msgstr "Ссылка скопирована"
 
 msgid "Linux, 32-bit"
 msgstr "Linux, 32-бит"
@@ -1427,17 +1085,8 @@ msgstr "Linux, 64-бит"
 msgid "List update interval"
 msgstr "Период обновления списков"
 
-msgid "Listen address"
-msgstr "Адрес прослушивания"
-
-msgid "Listen port"
-msgstr "Порт"
-
-msgid "Lists updated"
-msgstr "Списки успешно обновлены"
-
-msgid "Load"
-msgstr "Нагрузка"
+msgid "Listening port for the SOCKS5 proxy inbound"
+msgstr "Порт прослушивания для SOCKS5-прокси"
 
 msgid "Load from a file"
 msgstr "Загрузить из файла"
@@ -1445,20 +1094,17 @@ msgstr "Загрузить из файла"
 msgid "Loading connections..."
 msgstr "Загрузка подключений..."
 
+msgid "Loading dashboard..."
+msgstr "Загрузка панели..."
+
 msgid "Loading logs..."
 msgstr "Загрузка логов..."
 
-msgid "Loading…"
-msgstr "Загрузка…"
-
-msgid "Local DNS"
-msgstr "Локальный DNS"
+msgid "Local DNS (127.0.0.1)"
+msgstr "Локальный DNS (127.0.0.1)"
 
 msgid "Local port"
 msgstr "Локальный порт"
-
-msgid "Log"
-msgstr "Журнал"
 
 msgid "Log Level"
 msgstr "Уровень логов"
@@ -1469,8 +1115,8 @@ msgstr "Группа входа"
 msgid "Logs"
 msgstr "Логи"
 
-msgid "LuCI web interface"
-msgstr "веб-интерфейс LuCI"
+msgid "Logs copied"
+msgstr "Логи скопированы"
 
 msgid "Main DNS"
 msgstr "Основной DNS"
@@ -1478,8 +1124,8 @@ msgstr "Основной DNS"
 msgid "Main DNS Query Mode"
 msgstr "Режим опроса основного DNS"
 
-msgid "Masquerade"
-msgstr "Маскировка"
+msgid "Manual"
+msgstr "Вручную"
 
 msgid "Match destination domains and addresses"
 msgstr "Совпадение по доменам и адресам назначения"
@@ -1487,23 +1133,8 @@ msgstr "Совпадение по доменам и адресам назнач�
 msgid "Match the domains of DNS queries"
 msgstr "Совпадение по доменам DNS-запросов"
 
-msgid "Max speed from a client, Mbps"
-msgstr "Макс. скорость от клиента, Мбит/с"
-
-msgid "Max speed to a client, Mbps"
-msgstr "Макс. скорость к клиенту, Мбит/с"
-
 msgid "Maximum time to wait for a DNS response"
 msgstr "Максимальное время ожидания ответа DNS"
-
-msgid "Memory"
-msgstr "Память"
-
-msgid "Memory: %s of %s free"
-msgstr "Память: свободно %s из %s"
-
-msgid "Method"
-msgstr "Метод"
 
 msgid "Minimum TLS version"
 msgstr "Минимальная версия TLS"
@@ -1520,29 +1151,14 @@ msgstr "Наблюдаемые интерфейсы"
 msgid "Monitoring"
 msgstr "Мониторинг"
 
-msgid "More details"
-msgstr "Подробнее"
-
 msgid "MSS clamping"
 msgstr "Ограничение MSS"
 
 msgid "MTU"
 msgstr "MTU"
 
-msgid "Multiplex"
-msgstr "Multiplex"
-
-msgid "N/A"
-msgstr "Н/Д"
-
-msgid "Name"
-msgstr "Имя"
-
 msgid "Name already taken"
 msgstr "Имя уже занято"
-
-msgid "Name in the console"
-msgstr "Имя в консоли"
 
 msgid "Name match"
 msgstr "Сравнение имени"
@@ -1556,15 +1172,6 @@ msgstr "Суффикс имени"
 msgid "Narrows the section's conditions to these ports. Without conditions, takes all traffic to them"
 msgstr "Сужает условия секции до этих портов. Без условий ловит весь трафик на них"
 
-msgid "Needs a base64 key of %d bytes"
-msgstr "Нужен ключ base64 длиной %d байт"
-
-msgid "Needs an IPv4 subnet"
-msgstr "Нужна подсеть IPv4"
-
-msgid "Network"
-msgstr "Сеть"
-
 msgid "Network interface"
 msgstr "Сетевой интерфейс"
 
@@ -1577,41 +1184,20 @@ msgstr "Настройки сетевого интерфейса"
 msgid "Network interface: %s"
 msgstr "Сетевой интерфейс: %s"
 
-msgid "No"
-msgstr "Нет"
-
 msgid "No [Interface] or [Peer] section"
 msgstr "Нет секции [Interface] или [Peer]"
 
-msgid "No active connections"
-msgstr "Нет активных подключений"
+msgid "No active sections configured yet"
+msgstr "Активные секции пока не настроены"
 
 msgid "No Address or PrivateKey"
 msgstr "Нет Address или PrivateKey"
 
-msgid "no answer"
-msgstr "нет ответа"
-
-msgid "no answer from the router"
-msgstr "роутер не отвечает"
-
-msgid "no answer in time"
-msgstr "не ответил вовремя"
-
-msgid "No answer: %s"
-msgstr "Нет ответа: %s"
-
 msgid "No CA certificate (ca)"
 msgstr "Нет сертификата CA (ca)"
 
-msgid "No closed connections"
-msgstr "Нет закрытых подключений"
-
-msgid "no connection to the coordination server"
-msgstr "нет связи с сервером координации"
-
-msgid "No connection to the coordination server"
-msgstr "Нет связи с сервером координации"
+msgid "No connection sources"
+msgstr "Нет источников подключения"
 
 msgid "No device of the tailnet is approved as an exit node"
 msgstr "Ни одно устройство сети не одобрено как выходной узел"
@@ -1619,14 +1205,14 @@ msgstr "Ни одно устройство сети не одобрено как
 msgid "No domain"
 msgstr "Нет домена"
 
-msgid "No Yuroray release wrote configuration version %s"
-msgstr "Конфигурации версии %s нет ни в одном выпуске Yuroray"
-
 msgid "No gateway"
 msgstr "Не указан шлюз"
 
 msgid "No host"
 msgstr "Не указан хост"
+
+msgid "No IP assigned"
+msgstr "IP не назначен"
 
 msgid "No IPv6 in the tunnel"
 msgstr "Без IPv6 в туннеле"
@@ -1634,104 +1220,38 @@ msgstr "Без IPv6 в туннеле"
 msgid "No logs available"
 msgstr "Логи отсутствуют"
 
-msgid "No logs match the current filters"
-msgstr "Нет логов, соответствующих текущим фильтрам"
-
-msgid "No other devices in the tailnet"
-msgstr "В сети нет других устройств"
-
-msgid "no public address"
-msgstr "публичный адрес не указан"
+msgid "No matching connections"
+msgstr "Нет подходящих соединений"
 
 msgid "No remote directive"
 msgstr "Нет директивы remote"
 
-msgid "No sections with a proxy"
-msgstr "Нет секций с прокси"
-
 msgid "No server"
 msgstr "Не указан сервер"
 
-msgid "No servers to check"
-msgstr "Нет серверов для проверки"
+msgid "No servers in this subscription"
+msgstr "В этой подписке нет серверов"
 
 msgid "No tag field"
 msgstr "Нет поля tag"
 
-msgid "Node key"
-msgstr "Ключ узла"
-
-msgid "node key expired"
-msgstr "ключ узла истёк"
-
-msgid "Node list is empty"
-msgstr "Список узлов пуст"
-
-msgid "Nodes"
-msgstr "Узлы"
-
 msgid "None"
 msgstr "Нет"
 
-msgid "none found"
-msgstr "не найдены"
-
-msgid "not checked: no answer"
-msgstr "не проверено: нет ответа"
-
-msgid "not checked: the check service did not answer"
-msgstr "не проверено: сервис проверки не ответил"
-
-msgid "not checked: the Clash API did not answer"
-msgstr "не проверено: Clash API не ответил"
-
-msgid "Not checked: the Clash API did not answer"
-msgstr "Не проверено: Clash API не ответил"
-
-msgid "not in the running configuration"
-msgstr "нет в рабочей конфигурации"
-
-msgid "Not in use"
-msgstr "Не используется"
+msgid "Not detected"
+msgstr "Не обнаружено"
 
 msgid "Not installed"
 msgstr "Не установлено"
 
-msgid "not running"
-msgstr "не запущен"
-
-msgid "Not running"
-msgstr "Не запущено"
-
-msgid "not running: %s"
-msgstr "не запущен: %s"
-
-msgid "Not set"
-msgstr "Не задан"
-
-msgid "not started"
-msgstr "не запущен"
-
-msgid "Not supported by this protocol"
-msgstr "Не поддерживается этим протоколом"
-
 msgid "Nothing after %s"
 msgstr "Пусто после %s"
-
-msgid "Nothing to upload: the file holds the current configuration"
-msgstr "Загружать нечего: в файле текущая конфигурация"
 
 msgid "Number or range from 0 to 4294967295"
 msgstr "Число или диапазон от 0 до 4294967295"
 
-msgid "Obfuscation"
-msgstr "Обфускация"
-
 msgid "Obfuscation parameters"
 msgstr "Параметры обфускации"
-
-msgid "Obfuscation password"
-msgstr "Пароль обфускации"
 
 msgid "Off"
 msgstr "Выключено"
@@ -1742,17 +1262,14 @@ msgstr "Не в сети"
 msgid "OIDC access token"
 msgstr "Токен доступа OIDC"
 
+msgid "OK"
+msgstr "ОК"
+
 msgid "One rule per line: pattern => replacement, applied in order. The pattern is a regular expression, $1 in the replacement keeps a captured group and ${1} keeps it in front of a letter. Example: ^HK-(.*)$ => Hong Kong $1"
 msgstr "По одному правилу в строке: шаблон => замена, применяются по порядку. Шаблон — регулярное выражение, $1 в замене сохраняет найденную группу, а ${1} сохраняет её перед буквой. Пример: ^HK-(.*)$ => Гонконг $1"
 
 msgid "One-time code"
 msgstr "Одноразовый код"
-
-msgid "Online"
-msgstr "В сети"
-
-msgid "online · %s"
-msgstr "в сети · %s"
 
 msgid "Online now"
 msgstr "Онлайн"
@@ -1790,9 +1307,6 @@ msgstr "Только для устройств"
 msgid "Only https:// or no scheme"
 msgstr "Только https:// или без схемы"
 
-msgid "Only https://, http:// or file://"
-msgstr "Только https://, http:// или file://"
-
 msgid "Only if the server uses it too (fragment in the profile)"
 msgstr "Только если сервер тоже его использует (fragment в профиле)"
 
@@ -1802,29 +1316,32 @@ msgstr "Только буквы, цифры и . _ -"
 msgid "Only selected"
 msgstr "Только выбранные"
 
-msgid "Open the port"
-msgstr "Открыть порт"
-
-msgid "Opens the port in the router's firewall to connections from the internet"
-msgstr "Открывает порт в файерволе роутера для подключений из интернета"
+msgid "Operating system name sent in subscription requests. Empty by default"
+msgstr "Имя ОС в запросах подписок. Пусто по умолчанию"
 
 msgid "Operation timed out"
 msgstr "Время ожидания истекло"
 
-msgid "OS"
-msgstr "ОС"
+msgid "Optional extra headers, one per line in \"Header-Name: Value\" format. Empty by default"
+msgstr "Дополнительные заголовки по одному на строку в формате «Header-Name: Value». Пусто по умолчанию"
+
+msgid "Optional password for SOCKS5 authentication"
+msgstr "Необязательный пароль для SOCKS5-авторизации"
+
+msgid "Optional username for SOCKS5 authentication (leave empty for no auth)"
+msgstr "Необязательное имя пользователя для SOCKS5 (оставьте пустым без авторизации)"
+
+msgid "OS version sent in subscription requests. Empty by default"
+msgstr "Версия ОС в запросах подписок. Пусто по умолчанию"
+
+msgid "Outbound JSON must have a non-empty \"protocol\" field"
+msgstr "JSON outbound должен содержать непустое поле \"protocol\""
 
 msgid "Output Network Interface"
 msgstr "Выходной сетевой интерфейс"
 
-msgid "Override routing"
-msgstr "Переопределить маршрутизацию"
-
 msgid "Packet authentication"
 msgstr "Аутентификация пакетов"
-
-msgid "Padding"
-msgstr "Padding"
 
 msgid "Parallel"
 msgstr "Параллельно"
@@ -1844,11 +1361,8 @@ msgstr "MTU пути"
 msgid "Path must end with %s"
 msgstr "Путь должен заканчиваться на %s"
 
-msgid "Path must start with /"
-msgstr "Путь должен начинаться с /"
-
-msgid "Paused while text is selected"
-msgstr "Пауза, пока выделен текст"
+msgid "Pause"
+msgstr "Пауза"
 
 msgid "Peer address"
 msgstr "Адрес другой стороны"
@@ -1862,20 +1376,8 @@ msgstr "peer-fingerprint: только SHA-256"
 msgid "Peers"
 msgstr "Пиры"
 
-msgid "PEM text or the path of a file on the router"
-msgstr "Текст PEM или путь к файлу на роутере"
-
-msgid "Pending"
-msgstr "Ожидает запуска"
-
 msgid "Persistent keepalive"
 msgstr "Постоянный keepalive"
-
-msgid "Pick a domain"
-msgstr "Выбрать домен"
-
-msgid "Pick a free port"
-msgstr "Выбрать свободный порт"
 
 msgid "PIN"
 msgstr "PIN"
@@ -1883,23 +1385,26 @@ msgstr "PIN"
 msgid "pin-sha256:… as openconnect prints it. With one, the CA certificate is not needed"
 msgstr "pin-sha256:… в том виде, как его выводит openconnect. С отпечатком сертификат CA не нужен"
 
+msgid "Ping"
+msgstr "Пинг"
+
+msgid "Ping failed"
+msgstr "Ошибка пинга"
+
 msgid "ping in the profile"
 msgstr "ping в профиле"
 
 msgid "Ping interval, seconds"
 msgstr "Интервал ping, секунд"
 
-msgid "Ping the device"
-msgstr "Пинговать устройство"
+msgid "Ping server"
+msgstr "Проверить пинг сервера"
+
+msgid "Ping values higher than this threshold and timeouts are highlighted in red on the Dashboard"
+msgstr "Значения пинга выше этого порога и таймауты подсвечиваются красным на панели"
 
 msgid "PKCS#12 is not supported: export the certificate and the key as PEM"
 msgstr "PKCS#12 не поддерживается: экспортируйте сертификат и ключ в PEM"
-
-msgid "port %s is taken by %s"
-msgstr "порт %s занят: %s"
-
-msgid "Port taken by %s"
-msgstr "Порт занят: %s"
 
 msgid "Ports"
 msgstr "Порты"
@@ -1928,11 +1433,11 @@ msgstr "Приватный ключ"
 msgid "Probably a subscription URL: paste it into Subscription"
 msgstr "Возможно, это URL подписки: вставьте его в поле «Подписка»"
 
-msgid "Profile"
-msgstr "Профиль"
-
 msgid "Profile ID"
 msgstr "Идентификатор профиля"
+
+msgid "Proto"
+msgstr "Протокол"
 
 msgid "Protocol"
 msgstr "Протокол"
@@ -1940,20 +1445,17 @@ msgstr "Протокол"
 msgid "Protocol %s is not supported"
 msgstr "Протокол %s не поддерживается"
 
-msgid "Proxy link is unavailable"
-msgstr "Ссылка прокси недоступна"
+msgid "Provider Availability"
+msgstr "Доступность провайдера"
+
+msgid "Proxy"
+msgstr "Прокси"
 
 msgid "PSKC token files are not supported: use the base32 secret"
 msgstr "Файлы токенов PSKC не поддерживаются: укажите секрет base32"
 
-msgid "Public address"
-msgstr "Публичный адрес"
-
 msgid "Public key"
 msgstr "Публичный ключ"
-
-msgid "QR code"
-msgstr "QR-код"
 
 msgid "Random server order"
 msgstr "Случайный порядок серверов"
@@ -1964,20 +1466,11 @@ msgstr "Подключаться к серверу координации чер
 msgid "Ready-made lists of domains and subnets from %s"
 msgstr "Готовые списки доменов и подсетей из %s"
 
-msgid "Reality private key"
-msgstr "Приватный ключ Reality"
-
-msgid "Reality public key"
-msgstr "Публичный ключ Reality"
-
-msgid "Reality short ID"
-msgstr "Reality short ID"
-
 msgid "Reconnect after silence, seconds"
 msgstr "Переподключение после тишины, секунд"
 
-msgid "Refill"
-msgstr "Сброс"
+msgid "Refresh"
+msgstr "Обновить"
 
 msgid "Refuse a TLS 1.2 key exchange without forward secrecy"
 msgstr "Отказываться от обмена ключами TLS 1.2 без прямой секретности"
@@ -1985,29 +1478,14 @@ msgstr "Отказываться от обмена ключами TLS 1.2 без
 msgid "remote: no server"
 msgstr "remote: не указан сервер"
 
-msgid "Remove"
-msgstr "Удалить"
-
-msgid "Remove Yuroray"
-msgstr "Удалить Yuroray"
-
-msgid "Remove Yuroray?"
-msgstr "Удалить Yuroray?"
-
 msgid "Remove servers from the selection above"
 msgstr "Убрать серверы из выборки выше"
 
 msgid "Remove servers whose names match the regular expression"
 msgstr "Убрать серверы, чьи имена совпадают с регулярным выражением"
 
-msgid "Remove the device from the tailnet once it goes offline"
-msgstr "Удалять устройство из сети после отключения"
-
 msgid "Remove the key passphrase: openssl pkey -in key.pem -out plain.pem"
 msgstr "Снимите пароль с ключа: openssl pkey -in key.pem -out plain.pem"
-
-msgid "Remove with settings"
-msgstr "Удалить с настройками"
 
 msgid "Rename servers"
 msgstr "Переименование серверов"
@@ -2021,12 +1499,6 @@ msgstr "Запрашивать через"
 msgid "Request through a section"
 msgstr "Запрашивать через секцию"
 
-msgid "Request WARP through"
-msgstr "Запрашивать WARP через"
-
-msgid "Request WARP through a section"
-msgstr "Запрашивать WARP через секцию"
-
 msgid "Required"
 msgstr "Обязательное поле"
 
@@ -2036,14 +1508,14 @@ msgstr "Reserved не поддерживается: добавьте тунне�
 msgid "Reserved name"
 msgstr "Зарезервированное имя"
 
+msgid "Reset"
+msgstr "Сбросить"
+
 msgid "Resolve the addresses of the main DNS servers and proxies. Several servers give automatic failover. The protocol is set by a prefix: %s"
 msgstr "Резолвят адреса основных DNS-серверов и прокси. Несколько серверов дают автоматическое переключение при сбоях. Протокол задаётся префиксом: %s"
 
 msgid "Resolves domains that match the section conditions. Several servers give automatic failover. The protocol is set by a prefix: %s"
 msgstr "Резолвит домены, совпавшие с условиями секции. Несколько серверов дают автоматическое переключение при сбоях. Протокол задаётся префиксом: %s"
-
-msgid "resolves past Yuroray"
-msgstr "резолвит мимо Yuroray"
 
 msgid "Restart"
 msgstr "Перезапустить"
@@ -2051,8 +1523,8 @@ msgstr "Перезапустить"
 msgid "restarting..."
 msgstr "перезапускается..."
 
-msgid "Restarting..."
-msgstr "Перезапуск..."
+msgid "Resume"
+msgstr "Продолжить"
 
 msgid "Route"
 msgstr "Маршрут"
@@ -2066,29 +1538,29 @@ msgstr "Маршрутизировать основные DNS-запросы ч�
 msgid "Route the resolver's DNS requests through a section instead of this network interface"
 msgstr "Маршрутизировать DNS-запросы резолвера через секцию, а не через этот сетевой интерфейс"
 
+msgid "Routed via Yuroray"
+msgstr "Маршрутизируется через Yuroray"
+
 msgid "Router"
 msgstr "Роутер"
 
-msgid "router SSH"
-msgstr "SSH роутера"
+msgid "Router Free / Total RAM"
+msgstr "Свободно / всего ОЗУ роутера"
 
-msgid "Router up for %s"
-msgstr "Роутер работает %s"
+msgid "Router subscription headers generated. Click Save & Apply to persist."
+msgstr "Заголовки подписок роутера сгенерированы. Нажмите «Сохранить и применить»."
 
-msgid "Routes"
-msgstr "Маршруты"
+msgid "Router Traffic"
+msgstr "Трафик роутера"
 
-msgid "Routing mode"
-msgstr "Режим маршрутизации"
-
-msgid "Routing rules"
-msgstr "Правила маршрутизации"
+msgid "Router/device model sent in subscription requests. Empty by default"
+msgstr "Модель роутера/устройства в запросах подписок. Пусто по умолчанию"
 
 msgid "Routing rules are checked from top to bottom"
 msgstr "Правила маршрутизации проверяются сверху вниз"
 
-msgid "Routing section"
-msgstr "Секция маршрутизации"
+msgid "Rule lists updated"
+msgstr "Списки правил обновлены"
 
 msgid "Rule set auto update"
 msgstr "Автообновление наборов правил"
@@ -2102,29 +1574,23 @@ msgstr "Набор правил: %s"
 msgid "Rule sets"
 msgstr "Наборы правил"
 
-msgid "Rules"
-msgstr "Правила"
-
-msgid "Run Diagnostic"
+msgid "Run Diagnostics"
 msgstr "Запустить диагностику"
-
-msgid "Run the installer"
-msgstr "Запустить установщик"
 
 msgid "running"
 msgstr "работает"
 
-msgid "running for %s"
-msgstr "работает %s"
+msgid "Running"
+msgstr "Запущен"
 
-msgid "Same file as the certificate"
-msgstr "Тот же файл, что и сертификат"
+msgid "Running diagnostics..."
+msgstr "Выполнение диагностики..."
 
 msgid "Save"
 msgstr "Сохранить"
 
-msgid "Search"
-msgstr "Поиск"
+msgid "Search device, IP, MAC, port..."
+msgstr "Поиск устройства, IP, MAC, порта..."
 
 msgid "Seconds, or a range such as 25-35"
 msgstr "Секунды или диапазон, например 25-35"
@@ -2141,9 +1607,6 @@ msgstr "Секция недоступна"
 msgid "Sections"
 msgstr "Секции"
 
-msgid "Security"
-msgstr "Защита"
-
 msgid "Select a .ovpn, .conf, .xml or .nmconnection file"
 msgstr "Выберите файл .ovpn, .conf, .xml или .nmconnection"
 
@@ -2156,17 +1619,11 @@ msgstr "Выберите интерфейс"
 msgid "Select the WAN interfaces to be monitored"
 msgstr "Выберите WAN интерфейсы для мониторинга"
 
-msgid "Selected"
-msgstr "Выбран"
-
 msgid "Selects the first available node by priority"
 msgstr "Выбирает первый доступный узел по приоритету"
 
 msgid "Selects the node with the lowest latency"
 msgstr "Выбирает узел с наименьшей задержкой"
-
-msgid "Self-signed"
-msgstr "Самоподписанный"
 
 msgid "Send BitTorrent traffic past the proxy"
 msgstr "Пропускать торрент-трафик мимо прокси"
@@ -2177,14 +1634,8 @@ msgstr "Последовательно"
 msgid "Server"
 msgstr "Сервер"
 
-msgid "server %s"
-msgstr "сервер %s"
-
 msgid "Server address"
 msgstr "Адрес сервера"
-
-msgid "Server certificate"
-msgstr "Сертификат сервера"
 
 msgid "Server certificate fingerprints"
 msgstr "Отпечатки сертификата сервера"
@@ -2195,11 +1646,11 @@ msgstr "Имя в сертификате сервера"
 msgid "Server certificate purpose"
 msgstr "Назначение сертификата сервера"
 
-msgid "Server details"
-msgstr "Детали сервера"
+msgid "Server config reset"
+msgstr "Конфиг сервера сброшен"
 
-msgid "Server details: %s"
-msgstr "Детали сервера: %s"
+msgid "Server config updated"
+msgstr "Конфиг сервера обновлён"
 
 msgid "Server filter"
 msgstr "Фильтр серверов"
@@ -2213,8 +1664,8 @@ msgstr "Группа серверов: %s"
 msgid "Server groups"
 msgstr "Группы серверов"
 
-msgid "Server key"
-msgstr "Ключ сервера"
+msgid "Server latency updated"
+msgstr "Задержка серверов обновлена"
 
 msgid "Server name"
 msgstr "Имя сервера"
@@ -2255,14 +1706,11 @@ msgstr "Действие сервиса не выполнено"
 msgid "Service list"
 msgstr "Список сервисов"
 
+msgid "Service Status"
+msgstr "Статус сервиса"
+
 msgid "Session cookie"
 msgstr "Cookie сессии"
-
-msgid "Set the public host and the port to get a link."
-msgstr "Укажите публичный адрес и порт, чтобы получить ссылку."
-
-msgid "Set the public host and the port to get a profile."
-msgstr "Укажите публичный адрес и порт, чтобы получить профиль."
 
 msgid "Set the User-Agent under Headers"
 msgstr "User-Agent задаётся в «Заголовках»"
@@ -2279,62 +1727,26 @@ msgstr "Несколько серверов дают автоматическо�
 msgid "Shorter than the check interval"
 msgstr "Меньше интервала проверки"
 
-msgid "Show a QR code"
-msgstr "Показать QR-код"
-
-msgid "Show details"
-msgstr "Показать подробности"
-
 msgid "Show metadata"
 msgstr "Отображать метаданные"
 
 msgid "Show the metadata block on the dashboard"
 msgstr "Отображать блок метаданных в дашборде"
 
-msgid "Sign in"
-msgstr "Войти"
-
 msgid "Sign in with a certificate, alone or together with the login"
 msgstr "Вход по сертификату, отдельно или вместе с логином"
-
-msgid "sing-box %s, not sing-box-yuroray"
-msgstr "sing-box %s, а не sing-box-yuroray"
-
-msgid "sing-box Clash API"
-msgstr "Clash API sing-box"
 
 msgid "sing-box is built without %s"
 msgstr "sing-box собран без %s"
 
-msgid "sing-box log level"
-msgstr "Уровень логов sing-box"
+msgid "SOCKS5 Password"
+msgstr "Пароль SOCKS5"
 
-msgid "sing-box-yuroray %s"
-msgstr "sing-box-yuroray %s"
+msgid "SOCKS5 Proxy Port"
+msgstr "Порт SOCKS5-прокси"
 
-msgid "sing-box-yuroray %s (%s)"
-msgstr "sing-box-yuroray %s (%s)"
-
-msgid "sing-box-yuroray %s is outdated: %s or newer is needed"
-msgstr "sing-box-yuroray %s устарел: нужен %s или новее"
-
-msgid "sing-box-yuroray is not installed"
-msgstr "sing-box-yuroray не установлен"
-
-msgid "Skipped: Yuroray is not running"
-msgstr "Пропущено: Yuroray не запущен"
-
-msgid "SNI"
-msgstr "SNI"
-
-msgid "SOCKS5"
-msgstr "SOCKS5"
-
-msgid "Sort by latency"
-msgstr "Сортировать по задержке"
-
-msgid "Source"
-msgstr "Источник"
+msgid "SOCKS5 Username"
+msgstr "Логин SOCKS5"
 
 msgid "Source Network Interface"
 msgstr "Сетевой интерфейс источника"
@@ -2348,20 +1760,14 @@ msgstr "SSO и SAML через панель sing-box: туннель будет 
 msgid "Start"
 msgstr "Запустить"
 
-msgid "Start Yuroray: WARP is requested through a section"
-msgstr "Запустите Yuroray: WARP запрашивается через секцию"
-
 msgid "Start of the common name (name-prefix)"
 msgstr "Начало имени CN (name-prefix)"
 
-msgid "Starting"
-msgstr "Запускается"
+msgid "Start Yuroray: WARP is requested through a section"
+msgstr "Запустите Yuroray: WARP запрашивается через секцию"
 
 msgid "starting..."
 msgstr "запускается..."
-
-msgid "Starting..."
-msgstr "Запуск..."
 
 msgid "Stateless (lz4, lzs)"
 msgstr "Без состояния (lz4, lzs)"
@@ -2387,23 +1793,32 @@ msgstr "Остановлен"
 msgid "stopping..."
 msgstr "останавливается..."
 
-msgid "Stopping..."
-msgstr "Остановка..."
-
-msgid "Straight from the router, without a proxy or tunnel"
-msgstr "Прямо с роутера, без прокси и туннелей"
-
-msgid "Subnets"
-msgstr "Подсети"
-
 msgid "Subscription"
 msgstr "Подписка"
 
 msgid "Subscription auto update"
 msgstr "Автообновление подписки"
 
+msgid "Subscription Device Locale (X-Device-Locale)"
+msgstr "Локаль устройства подписки (X-Device-Locale)"
+
+msgid "Subscription Device Model (X-Device-Model)"
+msgstr "Модель устройства подписки (X-Device-Model)"
+
+msgid "Subscription Device OS (X-Device-OS)"
+msgstr "ОС устройства подписки (X-Device-OS)"
+
+msgid "Subscription Headers"
+msgstr "Заголовки подписок"
+
+msgid "Subscription HWID (X-HWID)"
+msgstr "HWID подписки (X-HWID)"
+
 msgid "Subscription name"
 msgstr "Имя подписки"
+
+msgid "Subscription OS Version (X-Ver-OS)"
+msgstr "Версия ОС подписки (X-Ver-OS)"
 
 msgid "Subscription settings"
 msgstr "Настройки подписки"
@@ -2414,14 +1829,14 @@ msgstr "URL подписки"
 msgid "Subscription URL or local path"
 msgstr "URL подписки или локальный путь"
 
+msgid "Subscription User-Agent"
+msgstr "User-Agent подписки"
+
 msgid "Subscription: %s"
 msgstr "Подписка: %s"
 
 msgid "Subscriptions updated"
 msgstr "Подписки успешно обновлены"
-
-msgid "Support"
-msgstr "Поддержка"
 
 msgid "Supported URIs: %s"
 msgstr "Поддерживаются URI: %s"
@@ -2432,38 +1847,17 @@ msgstr "Порог переключения в мс, при которой пе�
 msgid "System"
 msgstr "Система"
 
-msgid "System information"
-msgstr "Системная информация"
-
-msgid "Tailnet"
-msgstr "Сеть"
-
-msgid "Tailscale details"
-msgstr "Детали Tailscale"
-
 msgid "TAP (layer 2) is not supported, only TUN"
 msgstr "TAP (уровень 2) не поддерживается, только TUN"
 
-msgid "TCP and UDP"
-msgstr "TCP и UDP"
-
-msgid "Terminal"
-msgstr "Терминал"
-
-msgid "Test all sections"
-msgstr "Тестировать все секции"
-
-msgid "Test latency"
-msgstr "Тестирование задержки"
+msgid "Test Latency"
+msgstr "Проверить задержку"
 
 msgid "The / character is not allowed"
 msgstr "Символ / недопустим"
 
 msgid "The <%s> block is not closed"
 msgstr "Блок <%s> не закрыт"
-
-msgid "The address links and profiles point at"
-msgstr "Адрес, на который указывают ссылки и профили"
 
 msgid "The AnyConnect version reported to the server"
 msgstr "Версия AnyConnect, которую видит сервер"
@@ -2474,29 +1868,8 @@ msgstr "Протокол Array Networks в sing-box не поддерживае�
 msgid "The authorities the router trusts are not used"
 msgstr "Центры сертификации, которым доверяет роутер, не используются"
 
-msgid "The configuration is from Yuroray %s, and Yuroray loads configurations from %s on"
-msgstr "Конфигурация от Yuroray %s, а загрузить можно конфигурации от %s и новее"
-
-msgid "The configuration is from Yuroray %s, newer than this one: update Yuroray first"
-msgstr "Конфигурация от Yuroray %s, он новее установленного: сначала обновите Yuroray"
-
-msgid "The configuration of Yuroray %s cannot be brought to %s: %s"
-msgstr "Конфигурацию Yuroray %s не удаётся перевести на %s: %s"
-
 msgid "The device internet traffic leaves through. Without one, only tailnet devices and the subnets they share are reachable"
 msgstr "Устройство, через которое трафик выходит в интернет. Без него доступны только устройства сети и подсети, которые они открывают"
-
-msgid "The file is not a Yuroray configuration: it names no version"
-msgstr "Это не конфигурация Yuroray: в ней не указана версия"
-
-msgid "The file is not a Yuroray configuration: its version is not a release number"
-msgstr "Это не конфигурация Yuroray: её версия не номер выпуска"
-
-msgid "The file is not a UCI configuration"
-msgstr "Это не конфигурация UCI"
-
-msgid "The file is over 1 MB, far larger than a Yuroray configuration"
-msgstr "Файл больше 1 МБ, а конфигурация Yuroray намного меньше"
 
 msgid "The group joins as the single node it has selected"
 msgstr "Группа участвует как один выбранный узел"
@@ -2525,9 +1898,6 @@ msgstr "Имя, которое роутер сообщает серверу"
 msgid "The name this device appears under in the Tailscale console"
 msgstr "Под этим именем устройство отобразится в консоли"
 
-msgid "the page reloads"
-msgstr "страница перезагрузится"
-
 msgid "The profile connects over IPsec, which OpenConnect does not speak"
 msgstr "Профиль подключается по IPsec, а OpenConnect его не поддерживает"
 
@@ -2537,21 +1907,6 @@ msgstr "Начало диапазона больше конца"
 msgid "The router answers the request for a code itself"
 msgstr "Роутер сам отвечает на запрос кода"
 
-msgid "The router issues the certificate of this client when the settings are applied. Apply them to get a profile."
-msgstr "Роутер выпускает сертификат клиента при применении настроек. Примените их, чтобы получить профиль."
-
-msgid "The router issues the certificate of this server when the settings are applied. Apply them to get a link."
-msgstr "Роутер выпускает сертификат сервера при применении настроек. Примените их, чтобы получить ссылку."
-
-msgid "The router issues the keys of this client when the settings are applied. Apply them to get a profile."
-msgstr "Роутер выпускает ключи этого клиента при применении настроек. Примените их, чтобы получить профиль."
-
-msgid "The router itself becomes a proxy server for your devices"
-msgstr "Роутер сам становится прокси-сервером для ваших устройств"
-
-msgid "The router itself: its services and programs"
-msgstr "Сам роутер: его службы и программы"
-
 msgid "The second address of ifconfig in the profile"
 msgstr "Второй адрес ifconfig в профиле"
 
@@ -2560,15 +1915,6 @@ msgstr "Второй адрес ifconfig-ipv6 в профиле"
 
 msgid "The section's other conditions apply only to these devices"
 msgstr "Остальные условия секции действуют только для этих устройств"
-
-msgid "The server is disabled."
-msgstr "Сервер выключен."
-
-msgid "The server is not running yet. Apply the settings, or start Yuroray."
-msgstr "Сервер ещё не запущен. Примените настройки или запустите Yuroray."
-
-msgid "The server's address in the subnet, such as %s"
-msgstr "Адрес сервера в подсети, например %s"
 
 msgid "The servers that are imported"
 msgstr "Серверы, которые импортируются"
@@ -2588,14 +1934,8 @@ msgstr "Допустимые алгоритмы подписи и размеры
 msgid "The subnets that go through this peer"
 msgstr "Подсети, которые пойдут через этого пира"
 
-msgid "The tunnel is not running yet. Apply the settings, or start Yuroray."
-msgstr "Туннель ещё не запущен. Примените настройки или запустите Yuroray."
-
 msgid "The username goes in its own field"
 msgstr "Имя пользователя — в отдельном поле"
-
-msgid "This device"
-msgstr "Это устройство"
 
 msgid "This is a server configuration, not a client profile"
 msgstr "Это конфигурация сервера, а не профиль клиента"
@@ -2609,8 +1949,8 @@ msgstr "Это не профиль OpenVPN"
 msgid "This JSON is not an openconnect endpoint"
 msgstr "Этот JSON — не endpoint openconnect"
 
-msgid "Time"
-msgstr "Время"
+msgid "Timeout"
+msgstr "Таймаут"
 
 msgid "TLS (certificates)"
 msgstr "TLS (сертификаты)"
@@ -2636,9 +1976,6 @@ msgstr "Секрет токена: неверный base32"
 msgid "Token secret: invalid hexadecimal"
 msgstr "Секрет токена: неверное шестнадцатеричное число"
 
-msgid "Tolerance"
-msgstr "Допуск"
-
 msgid "Torrents directly"
 msgstr "Торренты напрямую"
 
@@ -2651,17 +1988,8 @@ msgstr "Трафик"
 msgid "Traffic obfuscation"
 msgstr "Обфускация трафика"
 
-msgid "Traffic Total"
-msgstr "Всего трафика"
-
 msgid "Transport"
 msgstr "Транспорт"
-
-msgid "Transport host"
-msgstr "Хост транспорта"
-
-msgid "Transport path"
-msgstr "Путь транспорта"
 
 msgid "Trust only the CA certificate above"
 msgstr "Доверять только сертификату CA выше"
@@ -2681,26 +2009,20 @@ msgstr "Имя туннеля"
 msgid "Tunnel settings"
 msgstr "Настройки туннеля"
 
-msgid "Tunnel subnet"
-msgstr "Подсеть туннеля"
-
 msgid "Tunnel type"
 msgstr "Тип туннеля"
 
 msgid "Tunnel: %s"
 msgstr "Туннель: %s"
 
-msgid "Type"
-msgstr "Тип"
+msgid "Unavailable"
+msgstr "Недоступно"
 
 msgid "unknown"
 msgstr "неизвестно"
 
 msgid "Unknown compression mode %s"
 msgstr "Неизвестный режим сжатия %s"
-
-msgid "unknown error"
-msgstr "неизвестная ошибка"
 
 msgid "Unknown error"
 msgstr "Неизвестная ошибка"
@@ -2723,62 +2045,62 @@ msgstr "Неизвестный параметр %s"
 msgid "Unknown token mode %s"
 msgstr "Неизвестный режим токена %s"
 
-msgid "Unsaved changes to Yuroray made earlier are replaced."
-msgstr "Непринятые изменения Yuroray, сделанные раньше, будут заменены."
+msgid "Unreachable"
+msgstr "Недостижимо"
 
 msgid "Unsupported link"
 msgstr "Ссылка не поддерживается"
 
-msgid "Up to %d characters"
-msgstr "Не длиннее %d символов"
+msgid "Update available"
+msgstr "Доступно обновление"
+
+msgid "Update failed"
+msgstr "Ошибка обновления"
 
 msgid "Update interval"
 msgstr "Интервал обновления"
 
-msgid "Update lists"
+msgid "Update Lists"
 msgstr "Обновить списки"
 
 msgid "Update remote lists and rule sets on a schedule"
 msgstr "Обновлять удалённые списки и наборы правил по расписанию"
 
-msgid "Update subscriptions"
+msgid "Update Repository (GitHub)"
+msgstr "Репозиторий обновлений (GitHub)"
+
+msgid "Update Subscriptions"
 msgstr "Обновить подписки"
 
 msgid "Update the subscription automatically at a set interval"
 msgstr "Автоматически обновлять подписку через заданный интервал"
 
-msgid "Updated %s"
-msgstr "Обновлено %s"
+msgid "Update Xray-core"
+msgstr "Обновить Xray-core"
 
-msgid "Uplink"
-msgstr "Исходящий"
+msgid "Update Yuroray"
+msgstr "Обновить Yuroray"
+
+msgid "Updates (Yuroray & Xray-core)"
+msgstr "Обновления (Yuroray и Xray-core)"
 
 msgid "Upload"
 msgstr "Загрузить"
 
-msgid "Upload the configuration?"
-msgstr "Загрузить конфигурацию?"
-
-msgid "Uploaded"
-msgstr "Отдано"
+msgid "Upload Traffic"
+msgstr "Исходящий трафик"
 
 msgid "Uptime"
 msgstr "Работает"
 
-msgid "URL for the shared latency test of section nodes"
-msgstr "URL для общего тестирования задержки узлов секции"
-
 msgid "URL or absolute path only"
 msgstr "Только URL или абсолютный путь"
 
+msgid "URL used by Xray Observatory to probe section servers"
+msgstr "URL, используемый Xray для проверки задержки серверов"
+
 msgid "URLTest"
 msgstr "URLTest"
-
-msgid "URLTest details"
-msgstr "Детали URLTest"
-
-msgid "URLTest details are unavailable"
-msgstr "Детали URLTest недоступны"
 
 msgid "URLTest settings"
 msgstr "Настройки URLTest"
@@ -2795,11 +2117,11 @@ msgstr "Использовать подсети, анонсированные д
 msgid "Use the tunnel's DNS for the domains its server declares. Add those domains to the section so that devices reach them through the tunnel"
 msgstr "Использовать DNS туннеля для доменов, которые объявляет его сервер. Добавьте эти домены в секцию, чтобы устройства ходили к ним через туннель"
 
-msgid "User name"
-msgstr "Имя пользователя"
-
 msgid "User-Agent"
 msgstr "User-Agent"
+
+msgid "User-Agent header sent when fetching subscriptions. Empty by default"
+msgstr "Заголовок User-Agent в запросах подписок. Пусто по умолчанию"
 
 msgid "Username"
 msgstr "Имя пользователя"
@@ -2807,8 +2129,8 @@ msgstr "Имя пользователя"
 msgid "Username and password"
 msgstr "Имя пользователя и пароль"
 
-msgid "UUID"
-msgstr "UUID"
+msgid "Username and password must both be set or both left empty"
+msgstr "Имя пользователя и пароль должны быть заполнены оба или оба пусты"
 
 msgid "verify-x509-name in the profile"
 msgstr "verify-x509-name в профиле"
@@ -2819,29 +2141,14 @@ msgstr "verify-x509-name: не указано имя"
 msgid "verify-x509-name: unsupported type %s"
 msgstr "verify-x509-name: тип %s не поддерживается"
 
-msgid "VLESS Encryption"
-msgstr "VLESS Encryption"
+msgid "WAN Interface"
+msgstr "Интерфейс WAN"
 
-msgid "VLESS Encryption private key"
-msgstr "Приватный ключ VLESS Encryption"
+msgid "WAN Provider IP"
+msgstr "IP провайдера WAN"
 
-msgid "VLESS Encryption public key"
-msgstr "Публичный ключ VLESS Encryption"
-
-msgid "VPN server"
-msgstr "VPN-сервер"
-
-msgid "Waiting for approval in the console"
-msgstr "Ждёт одобрения в консоли"
-
-msgid "waiting for sign-in"
-msgstr "ждёт входа"
-
-msgid "Waiting for sign-in"
-msgstr "Ждёт входа"
-
-msgid "Warnings"
-msgstr "Предупреждения"
+msgid "Warning"
+msgstr "Предупреждение"
 
 msgid "WARP profile"
 msgstr "Профиль WARP"
@@ -2852,14 +2159,8 @@ msgstr "Адрес сервера WARP"
 msgid "WARP server port"
 msgstr "Порт сервера WARP"
 
-msgid "What the update changes in it:"
-msgstr "Что изменится при переводе:"
-
 msgid "What to do when this section's conditions match"
 msgstr "Что делать при совпадении условий этой секции"
-
-msgid "Where to send the traffic of this server's connections"
-msgstr "Куда направлять трафик подключений этого сервера"
 
 msgid "Which servers end up in the group"
 msgstr "Какие серверы попадут в группу"
@@ -2891,20 +2192,41 @@ msgstr "Пир WireGuard: %s"
 msgid "With fingerprints the CA certificate is not needed (peer-fingerprint in the profile)"
 msgstr "С отпечатками сертификат CA не нужен (peer-fingerprint в профиле)"
 
-msgid "XHTTP mode"
-msgstr "Режим XHTTP"
+msgid "Xray Config File Path"
+msgstr "Путь к файлу конфигурации Xray"
 
-msgid "YACD and other Clash API clients log in with it"
-msgstr "С ним входят YACD и другие клиенты Clash API"
+msgid "Xray Memory (RSS)"
+msgstr "Память Xray (RSS)"
+
+msgid "Xray-core"
+msgstr "Xray-core"
+
+msgid "Xray-core log verbosity"
+msgstr "Уровень логирования Xray-core"
+
+msgid "Xray-core updated"
+msgstr "Xray-core обновлён"
 
 msgid "YAML is not supported"
 msgstr "YAML не поддерживается"
 
-msgid "Yes"
-msgstr "Да"
+msgid "Yuroray App"
+msgstr "Приложение Yuroray"
 
-msgid "yesterday %s"
-msgstr "вчера %s"
+msgid "Yuroray Error"
+msgstr "Ошибка Yuroray"
 
-msgid "Your own certificate"
-msgstr "Свой сертификат"
+msgid "Yuroray ignores these devices entirely: their traffic is not routed and their DNS is not captured"
+msgstr "Yuroray полностью игнорирует эти устройства, их трафик не маршрутизируется, а DNS не перехватывается"
+
+msgid "Yuroray restarted"
+msgstr "Yuroray перезапущен"
+
+msgid "Yuroray started"
+msgstr "Yuroray запущен"
+
+msgid "Yuroray stopped"
+msgstr "Yuroray остановлен"
+
+msgid "Yuroray updated"
+msgstr "Yuroray обновлён"

@@ -125,7 +125,7 @@ describe('saving a section the runtime graph would drop', () => {
     expect(missingLookup).toEqual([modalMap, 'parent']);
     expect(saves).toEqual([]);
     expect(refusals).toEqual([
-      'Add a connection URI, subscription, interface, tunnel or JSON outbound',
+      'Add a connection URL, subscription, interface, tunnel or JSON outbound',
     ]);
   });
 

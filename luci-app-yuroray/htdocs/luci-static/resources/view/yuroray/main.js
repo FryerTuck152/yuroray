@@ -43,63 +43,163 @@ var LATENCY_TEST_URL_OPTIONS = [
   "https://connectivity-check.ubuntu.com"
 ];
 var DOMAIN_LIST_OPTIONS = {
-  ru_blocked_all: "RU Blocked (All)",
-  ru_blocked_rkn: "RU Blocked (RKN)",
-  ru_blocked_geo: "RU Blocked (Geo)",
-  ru_only: "RU Only",
-  ua_blocked: "UA Blocked",
-  ai: "AI",
-  chatgpt: "ChatGPT",
-  claude: "Claude",
-  cloudflare: "Cloudflare",
-  digitalocean: "DigitalOcean",
-  discord: "Discord",
-  facebook: "Facebook",
-  gemini: "Gemini",
-  github: "GitHub",
-  google_play: "Google Play",
-  hetzner: "Hetzner",
-  instagram: "Instagram",
-  ovh: "OVH",
-  roblox: "Roblox",
-  spotify: "Spotify",
-  supercell: "Supercell",
-  telegram: "Telegram",
-  tiktok: "TikTok",
-  twitch: "Twitch",
-  whatsapp: "WhatsApp",
-  x: "X (Twitter)",
+  russia_inside: "\u0420\u043E\u0441\u0441\u0438\u044F (\u0432\u043D\u0443\u0442\u0440\u0438)",
+  geoblock: "\u0413\u0435\u043E\u0431\u043B\u043E\u043A",
+  block: "\u0411\u0430\u0437\u043E\u0432\u044B\u0439 \u0440\u0435\u0433\u0438\u043E\u043D\u0430\u043B\u044C\u043D\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A (block)",
+  ru_blocked: "\u0420\u0435\u0433\u0438\u043E\u043D\u0430\u043B\u044C\u043D\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A RU (\u043E\u0447\u0438\u0449\u0435\u043D\u043D\u044B\u0439)",
+  ru_blocked_all: "\u0420\u0435\u0433\u0438\u043E\u043D\u0430\u043B\u044C\u043D\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A RU (\u043F\u043E\u043B\u043D\u044B\u0439)",
+  antifilter: "Antifilter Community",
+  refilter: "Re:filter",
+  russia_outside: "\u0420\u043E\u0441\u0441\u0438\u044F (\u0441\u043D\u0430\u0440\u0443\u0436\u0438)",
+  ukraine_inside: "\u0423\u043A\u0440\u0430\u0438\u043D\u0430 (\u0432\u043D\u0443\u0442\u0440\u0438)",
+  belarus_inside: "\u0411\u0435\u043B\u0430\u0440\u0443\u0441\u044C (\u0432\u043D\u0443\u0442\u0440\u0438)",
+  ru_whitelist: "\u0411\u0435\u043B\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0420\u0424 (Direct)",
+  ru_domains: "\u0420\u0443\u043D\u0435\u0442 \u0438 \u0421\u041D\u0413 (Direct)",
+  ru_only_inside: "\u0422\u043E\u043B\u044C\u043A\u043E \u0438\u0437 \u0420\u0424 (Direct)",
+  push: "Push-\u0443\u0432\u0435\u0434\u043E\u043C\u043B\u0435\u043D\u0438\u044F (Direct)",
+  steam_cdn: "Steam CDN \u0438 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0438\u0433\u0440 (Direct)",
+  consoles_cdn: "CDN \u0437\u0430\u0433\u0440\u0443\u0437\u043E\u043A \u043F\u0440\u0438\u0441\u0442\u0430\u0432\u043E\u043A (Direct)",
+  captive_ntp_stun: "Captive Portal, NTP \u0438 STUN (Direct)",
+  ai_all: "\u041D\u0435\u0439\u0440\u043E\u0441\u0435\u0442\u0438 \u0438 \u0418\u0418 (\u0432\u0441\u0435)",
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  google_ai: "Google AI",
+  xai: "xAI",
+  openrouter: "OpenRouter, Poe, Groq \u0438 Mistral",
+  cursor: "Cursor, OpenCode, Windsurf \u0438 AI-\u043A\u043E\u0434\u0438\u043D\u0433",
+  perplexity: "Perplexity AI",
+  copilot: "Microsoft & GitHub Copilot",
+  deepseek: "DeepSeek \u0438 Manus",
+  qwen: "Qwen (Alibaba Cloud)",
+  kimi: "Kimi (Moonshot AI)",
+  midjourney: "Midjourney, Flux \u0438 Civitai",
+  elevenlabs: "ElevenLabs, Suno, Udio \u0438 Runway",
+  huggingface: "Hugging Face, Ollama \u0438 Character.AI",
+  ai_video: "\u0413\u0435\u043D\u0435\u0440\u0430\u0446\u0438\u044F \u0418\u0418-\u0432\u0438\u0434\u0435\u043E \u0438 \u0430\u0432\u0430\u0442\u0430\u0440\u043E\u0432",
+  ai_cloud_gpu: "\u041E\u0431\u043B\u0430\u0447\u043D\u044B\u0435 GPU \u0438 \u0418\u0418-\u0438\u043D\u0444\u0435\u0440\u0435\u043D\u0441",
   youtube: "YouTube",
-  ads: "Ads"
+  twitch: "Twitch",
+  twitch_ads: "Twitch (\u0431\u0435\u0437 \u0440\u0435\u043A\u043B\u0430\u043C\u044B \u0438 1080p+)",
+  kick: "Kick",
+  spotify: "Spotify",
+  netflix: "Netflix",
+  tiktok: "TikTok",
+  hdrezka: "HDRezka",
+  anime: "\u0410\u043D\u0438\u043C\u0435",
+  pinterest: "Pinterest",
+  soundcloud_music: "SoundCloud, Deezer, Tidal \u0438 Genius",
+  rutracker_lampa: "RuTracker, Lampa, KinoPub \u0438 Flibusta",
+  patreon_creators: "Patreon, Medium, Substack, DeviantArt \u0438 Pixiv",
+  youtube_images: "YouTube (\u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0440\u0435\u0432\u044C\u044E, \u0430\u0432\u0430\u0442\u0430\u0440\u043A\u0438 \u0438 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441)",
+  tmdb_metadata: "\u041F\u043E\u0441\u0442\u0435\u0440\u044B \u0438 \u0431\u0430\u0437\u044B \u0444\u0438\u043B\u044C\u043C\u043E\u0432 \u0434\u043B\u044F Lampa, Plex, Kodi \u0438 Jellyfin",
+  streaming_west: "\u0417\u0430\u0440\u0443\u0431\u0435\u0436\u043D\u044B\u0435 \u043E\u043D\u043B\u0430\u0439\u043D-\u043A\u0438\u043D\u043E\u0442\u0435\u0430\u0442\u0440\u044B",
+  books_archives: "\u0410\u0440\u0445\u0438\u0432\u044B \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0430 \u0438 \u043D\u0430\u0443\u0447\u043D\u044B\u0435 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0438",
+  podcasts_radio: "\u041F\u043E\u0434\u043A\u0430\u0441\u0442\u044B, \u043E\u043D\u043B\u0430\u0439\u043D-\u0440\u0430\u0434\u0438\u043E \u0438 \u0430\u0443\u0434\u0438\u043E\u043A\u043D\u0438\u0433\u0438",
+  discord: "Discord",
+  telegram: "Telegram",
+  meta: "Meta",
+  twitter: "X (Twitter)",
+  whatsapp: "WhatsApp",
+  messengers: "Signal, Viber, TeamSpeak \u0438 Matrix",
+  reddit: "Reddit",
+  zoom_teams: "Zoom, Google Meet, MS Teams, Webex \u0438 Slack",
+  linkedin: "LinkedIn, Glassdoor \u0438 Indeed",
+  discord_voice: "Discord Voice",
+  games_all: "\u0418\u0433\u0440\u044B \u0438 \u0438\u0433\u0440\u043E\u0432\u044B\u0435 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B (\u0432\u0441\u0435)",
+  steam: "Steam",
+  epicgames: "Epic Games",
+  ubisoft: "Ubisoft Connect (Uplay)",
+  warthunder: "War Thunder \u0438 Gaijin",
+  blizzard: "Battle.net (Activision Blizzard)",
+  callofduty: "Call of Duty \u0438 Demonware",
+  riot: "Riot Games",
+  origin: "EA / Origin",
+  consoles_all: "\u0418\u0433\u0440\u043E\u0432\u044B\u0435 \u043F\u0440\u0438\u0441\u0442\u0430\u0432\u043A\u0438 (\u0432\u0441\u0435)",
+  xbox: "Xbox Live \u0438 Game Pass",
+  playstation: "PlayStation Network (PSN)",
+  nintendo: "Nintendo Switch / Switch 2",
+  handheld_consoles: "\u041F\u043E\u0440\u0442\u0430\u0442\u0438\u0432\u043D\u044B\u0435 \u043F\u0440\u0438\u0441\u0442\u0430\u0432\u043A\u0438 \u0438 \u044D\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u044B",
+  console_homebrew: "\u0420\u0435\u0442\u0440\u043E-\u0441\u0435\u0442\u0438 \u0438 Homebrew \u043F\u0440\u0438\u0441\u0442\u0430\u0432\u043E\u043A",
+  gog: "GOG \u0438 CD Projekt RED",
+  wargaming: "Wargaming",
+  hoyoverse: "HoYoverse \u0438 Kuro Games",
+  minecraft: "Minecraft \u0438 \u043C\u043E\u0434\u0434\u0438\u043D\u0433",
+  rockstar: "Rockstar Games \u0438 2K (Take-Two)",
+  pubg: "PUBG, THE FINALS, DayZ, VRChat, PoE, Warframe \u0438 \u0430\u043D\u0442\u0438\u0447\u0438\u0442\u044B (BattlEye / EasyAntiCheat)",
+  roblox: "Roblox",
+  supercell: "Supercell",
+  escapefromtarkov: "Escape from Tarkov",
+  faceit: "FACEIT",
+  game_backends: "\u0421\u0435\u0442\u0435\u0432\u044B\u0435 \u0434\u0432\u0438\u0436\u043A\u0438 \u0438\u0433\u0440 \u0438 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0439 \u0447\u0430\u0442",
+  cs2_dota2: "Valve Matchmaking",
+  survival_coop: "Dead by Daylight, Rust, Hunt: Showdown, Helldivers 2, Palworld \u0438 \u043A\u043E\u043E\u043F-\u0432\u044B\u0436\u0438\u0432\u0430\u0447\u0438",
+  mmorpg: "MMORPG",
+  netease_tencent_games: "Marvel Rivals, Delta Force, Once Human, Arena Breakout \u0438 Naraka (NetEase \u0438 Level Infinite)",
+  japanese_publishers: "Capcom, Bandai Namco, FromSoftware, SEGA, Square Enix \u0438 Konami",
+  fighting_racing: "\u0424\u0430\u0439\u0442\u0438\u043D\u0433\u0438 \u0438 \u0441\u0438\u043C\u0440\u0435\u0439\u0441\u0438\u043D\u0433",
+  strategy_sim: "\u0421\u0442\u0440\u0430\u0442\u0435\u0433\u0438\u0438 \u0438 \u0430\u0432\u0438\u0430\u0441\u0438\u043C\u0443\u043B\u044F\u0442\u043E\u0440\u044B",
+  meta_quest: "VR-\u0433\u0430\u0440\u043D\u0438\u0442\u0443\u0440\u044B",
+  chess_boardgames: "\u0428\u0430\u0445\u043C\u0430\u0442\u044B, \u043D\u0430\u0441\u0442\u043E\u043B\u043A\u0438 \u0438 \u0432\u0438\u043A\u0442\u043E\u0440\u0438\u043D\u044B",
+  gaming_mods_stats: "\u041C\u0435\u043D\u0435\u0434\u0436\u0435\u0440\u044B \u043C\u043E\u0434\u043E\u0432, \u043E\u0432\u0435\u0440\u043B\u0435\u0438 \u0438 \u0441\u0442\u0430\u0442-\u0442\u0440\u0435\u043A\u0435\u0440\u044B",
+  apple: "Apple",
+  microsoft: "Microsoft",
+  google_play: "Google Play",
+  github: "GitHub",
+  docker: "Docker",
+  hodca: "\u0426\u0435\u043D\u0442\u0440\u044B \u0441\u0435\u0440\u0442\u0438\u0444\u0438\u043A\u0430\u0446\u0438\u0438 (CA)",
+  jetbrains: "JetBrains, Android Studio \u0438 Gradle",
+  gitlab_notion: "GitLab, Atlassian (Jira, Confluence, Trello), Notion, Miro \u0438 Linear",
+  figma_adobe: "Figma, Canva, Adobe Creative Cloud, Framer \u0438 Webflow",
+  pkg_registries: "\u041F\u0430\u043A\u0435\u0442\u043D\u044B\u0435 \u043C\u0435\u043D\u0435\u0434\u0436\u0435\u0440\u044B \u0438 \u0440\u0435\u0435\u0441\u0442\u0440\u044B",
+  paas_db: "PaaS, \u0445\u043E\u0441\u0442\u0438\u043D\u0433-\u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B \u0438 \u043E\u0431\u043B\u0430\u0447\u043D\u044B\u0435 \u0411\u0414",
+  google_services: "\u0421\u0435\u0440\u0432\u0438\u0441\u044B Google (\u041F\u043E\u0447\u0442\u0430, \u0414\u0438\u0441\u043A, \u0414\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u044B, \u041A\u0430\u0440\u0442\u044B, \u041F\u0435\u0440\u0435\u0432\u043E\u0434\u0447\u0438\u043A, \u041A\u0430\u043B\u0435\u043D\u0434\u0430\u0440\u044C)",
+  captcha_auth: "\u041A\u0430\u043F\u0447\u0438 \u0438 \u0435\u0434\u0438\u043D\u044B\u0439 \u0432\u0445\u043E\u0434 (SSO)",
+  cloud_gaming_remote: "\u041E\u0431\u043B\u0430\u0447\u043D\u044B\u0439 \u0433\u0435\u0439\u043C\u0438\u043D\u0433 \u0438 \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u044B\u0439 \u0440\u0430\u0431\u043E\u0447\u0438\u0439 \u0441\u0442\u043E\u043B",
+  cloud_storage: "\u041E\u0431\u043B\u0430\u0447\u043D\u044B\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430 \u0438 \u0444\u0430\u0439\u043B\u043E\u043E\u0431\u043C\u0435\u043D\u043D\u0438\u043A\u0438",
+  gamedev_3d: "3D-\u0433\u0440\u0430\u0444\u0438\u043A\u0430, CAD \u0438 \u0433\u0435\u0439\u043C\u0434\u0435\u0432",
+  security_passwords: "\u041C\u0435\u043D\u0435\u0434\u0436\u0435\u0440\u044B \u043F\u0430\u0440\u043E\u043B\u0435\u0439, \u0437\u0430\u0449\u0438\u0449\u0451\u043D\u043D\u0430\u044F \u043F\u043E\u0447\u0442\u0430 \u0438 \u0430\u043D\u0442\u0438\u0432\u0438\u0440\u0443\u0441\u044B",
+  smarthome_iot: "\u0423\u043C\u043D\u044B\u0439 \u0434\u043E\u043C \u0438 3D-\u043F\u0435\u0447\u0430\u0442\u044C",
+  smarttv_apps: "Smart TV: Samsung Tizen \u0438 LG webOS",
+  tv_boxes: "\u0422\u0412-\u043F\u0440\u0438\u0441\u0442\u0430\u0432\u043A\u0438 \u0438 \u043C\u0435\u0434\u0438\u0430\u043F\u043B\u0435\u0435\u0440\u044B",
+  smart_cars: "\u0423\u043C\u043D\u044B\u0435 \u0430\u0432\u0442\u043E\u043C\u043E\u0431\u0438\u043B\u0438 \u0438 \u044D\u043B\u0435\u043A\u0442\u0440\u043E\u043A\u0430\u0440\u044B",
+  linux_repos: "\u0420\u0435\u043F\u043E\u0437\u0438\u0442\u043E\u0440\u0438\u0438 \u0438 \u043F\u0430\u043A\u0435\u0442\u044B Linux",
+  cloudflare: "Cloudflare",
+  cloudfront: "Amazon CloudFront",
+  fastly: "Fastly CDN",
+  hetzner: "Hetzner",
+  ovh: "OVHcloud",
+  digitalocean: "DigitalOcean",
+  speedtest: "Speedtest \u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0430 IP",
+  doh_dot_dns: "\u041F\u0443\u0431\u043B\u0438\u0447\u043D\u044B\u0435 \u0448\u0438\u0444\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0435 DNS (DoH / DoT)",
+  vps_clouds: "\u041E\u0431\u043B\u0430\u0447\u043D\u044B\u0435 \u0445\u043E\u0441\u0442\u0438\u043D\u0433\u0438 (VPS)",
+  crypto: "\u041A\u0440\u0438\u043F\u0442\u043E\u0432\u0430\u043B\u044E\u0442\u044B \u0438 Web3",
+  paypal_fintech: "PayPal, Wise, Revolut \u0438 Stripe",
+  news: "\u0421\u041C\u0418 \u0438 \u043D\u043E\u0432\u043E\u0441\u0442\u0438",
+  torrent: "\u0422\u043E\u0440\u0440\u0435\u043D\u0442\u044B \u0438 \u0442\u0440\u0435\u043A\u0435\u0440\u044B",
+  tor: "Tor \u0438 \u0430\u043D\u043E\u043D\u0438\u043C\u0430\u0439\u0437\u0435\u0440\u044B",
+  porn: "\u0421\u0430\u0439\u0442\u044B 18+ (Adult)",
+  travel_booking: "\u041F\u0443\u0442\u0435\u0448\u0435\u0441\u0442\u0432\u0438\u044F, \u043E\u0442\u0435\u043B\u0438 \u0438 \u0430\u0432\u0438\u0430\u0431\u0438\u043B\u0435\u0442\u044B",
+  shopping_global: "\u0417\u0430\u0440\u0443\u0431\u0435\u0436\u043D\u044B\u0439 \u0448\u043E\u043F\u0438\u043D\u0433 \u0438 \u043C\u0430\u0440\u043A\u0435\u0442\u043F\u043B\u0435\u0439\u0441\u044B",
+  edtech_learning: "\u041E\u0431\u0443\u0447\u0435\u043D\u0438\u0435, \u043A\u0443\u0440\u0441\u044B \u0438 IT-\u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u044B",
+  freelance_remote: "\u0424\u0440\u0438\u043B\u0430\u043D\u0441 \u0438 \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u0430\u044F \u0440\u0430\u0431\u043E\u0442\u0430 \u0437\u0430 \u0440\u0443\u0431\u0435\u0436\u043E\u043C",
+  sports_fitness: "\u0421\u043F\u043E\u0440\u0442, \u0432\u0435\u043B\u043E\u0442\u0440\u0435\u043A\u0435\u0440\u044B \u0438 \u0444\u0438\u0442\u043D\u0435\u0441",
+  ads_hagezi_pro: "\u0420\u0435\u043A\u043B\u0430\u043C\u0430 \u0438 \u0442\u0440\u0435\u043A\u0435\u0440\u044B (Hagezi Pro)",
+  android_ads_block: "\u0420\u0435\u043A\u043B\u0430\u043C\u0430 \u0432 \u0438\u0433\u0440\u0430\u0445 \u0438 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F\u0445 Android (Block)",
+  win_spy: "\u0422\u0435\u043B\u0435\u043C\u0435\u0442\u0440\u0438\u044F Windows (Block)",
+  xiaomi_smarttv_ads: "\u0420\u0435\u043A\u043B\u0430\u043C\u0430 Xiaomi HyperOS/MIUI \u0438 Smart TV (Block)",
+  gambling_block: "\u041A\u0430\u0437\u0438\u043D\u043E, \u0431\u0443\u043A\u043C\u0435\u043A\u0435\u0440\u044B \u0438 \u0441\u043B\u043E\u0442\u044B (Block)",
+  phishing_malware_block: "\u0424\u0438\u0448\u0438\u043D\u0433, \u0441\u043A\u0430\u043C, \u043A\u0440\u0438\u043F\u0442\u043E-\u0434\u0440\u0435\u0439\u043D\u0435\u0440\u044B \u0438 \u0432\u0440\u0435\u0434\u043E\u043D\u043E\u0441\u043D\u044B\u0435 \u0441\u0430\u0439\u0442\u044B (Block)",
+  telemetry_mobile_block: "\u0422\u0435\u043B\u0435\u043C\u0435\u0442\u0440\u0438\u044F Apple, Android, Huawei/Realme \u0438 \u043C\u043E\u0431\u0438\u043B\u044C\u043D\u044B\u0445 SDK (Block)",
+  et_spamhaus_block: "Emerging Threats, Spamhaus DROP \u0438 FireHOL Level 2 (Block)",
+  hagezi_tif_ip_block: "HaGeZi Threat Intelligence IP \u0438 FireHOL Webclient (Block)",
+  botnet_attackers_ip_block: "IPsum, CINS Army \u0438 Binary Defense (Block)",
+  google_meet: "Google Meet",
+  geosite_ru: "GeoSite RU",
+  geoip_ru: "GeoIP RU",
+  geoip_us: "GeoIP US",
+  geoip_cn: "GeoIP CN"
 };
-var RU_BLOCKED_RKN_LISTS = [
-  "youtube",
-  "discord",
-  "facebook",
-  "instagram",
-  "x",
-  "telegram",
-  "whatsapp",
-  "roblox"
-];
-var RU_BLOCKED_GEO_LISTS = [
-  "chatgpt",
-  "claude",
-  "gemini",
-  "spotify",
-  "supercell",
-  "tiktok"
-];
-var DOMAIN_LIST_INCLUDES = {
-  ru_blocked_all: [
-    "ru_blocked_rkn",
-    "ru_blocked_geo",
-    ...RU_BLOCKED_RKN_LISTS,
-    ...RU_BLOCKED_GEO_LISTS
-  ],
-  ru_blocked_rkn: RU_BLOCKED_RKN_LISTS,
-  ru_blocked_geo: RU_BLOCKED_GEO_LISTS
-};
+var DOMAIN_LIST_INCLUDES = {};
 var COMMAND_TIMEOUT = 1e4;
 var MONOSPACE_FONT = 'ui-monospace, "Cascadia Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
 
@@ -333,17 +433,14 @@ function isActiveLuciTab(tabId) {
 }
 
 // src/yuroray/helpers/latencyClassName.ts
-function latencyClassName(latency) {
-  if (!latency) {
+function latencyClassName(latency, highThreshold = 100) {
+  if (latency === null || latency === void 0 || latency === 0) {
     return "fkp_dashboard-page__outbound-grid__item__latency--empty";
   }
-  if (latency < 800) {
-    return "fkp_dashboard-page__outbound-grid__item__latency--green";
+  if (latency < 0 || latency > highThreshold) {
+    return "fkp_dashboard-page__outbound-grid__item__latency--red";
   }
-  if (latency < 1500) {
-    return "fkp_dashboard-page__outbound-grid__item__latency--yellow";
-  }
-  return "fkp_dashboard-page__outbound-grid__item__latency--red";
+  return "fkp_dashboard-page__outbound-grid__item__latency--green";
 }
 
 // src/yuroray/services/tab.service.ts
@@ -405,9 +502,55 @@ var TabServiceInstance = TabService.getInstance();
 
 // src/yuroray/tabs/dashboard/index.ts
 var DASHBOARD_POLL_MS = 1e4;
+var PING_CONCURRENCY = 5;
 var pollTimer = null;
 var lastData = null;
 var busyAction = false;
+var pingSweepActive = false;
+var pendingPingTags = /* @__PURE__ */ new Set();
+function getHighLatencyThreshold(data) {
+  const fromPayload = Number(data?.high_latency_threshold);
+  if (Number.isFinite(fromPayload) && fromPayload > 0) {
+    return fromPayload;
+  }
+  const fromUci = Number(
+    uci.get(YURORAY_UCI_PACKAGE, "settings", "high_latency_threshold")
+  );
+  return Number.isFinite(fromUci) && fromUci > 0 ? fromUci : 100;
+}
+function nodeLatencyRank(delay) {
+  if (typeof delay === "number" && delay > 0) {
+    return [0, delay];
+  }
+  if (delay === null || delay === void 0) {
+    return [1, 0];
+  }
+  return [2, 0];
+}
+function sortNodesByPing(nodes) {
+  return nodes.map((node, index) => ({ node, index })).sort((left, right) => {
+    const [rankL, valL] = nodeLatencyRank(left.node.delay);
+    const [rankR, valR] = nodeLatencyRank(right.node.delay);
+    if (rankL !== rankR) return rankL - rankR;
+    if (valL !== valR) return valL - valR;
+    return left.index - right.index;
+  }).map((entry) => entry.node);
+}
+function applyLatencyUpdate(data, tag, entry) {
+  if (!data || !entry) return;
+  const delay = typeof entry.delay === "number" ? entry.delay : -1;
+  const alive = typeof entry.alive === "boolean" ? entry.alive : delay > 0;
+  for (const sec of data.sections || []) {
+    for (const grp of sec.groups || []) {
+      for (const node of grp.nodes || []) {
+        if (node.tag === tag) {
+          node.delay = delay;
+          node.alive = alive;
+        }
+      }
+    }
+  }
+}
 async function fetchDashboard() {
   const ubusRes = await callUbus({
     object: "yuroray",
@@ -443,22 +586,26 @@ function renderGroupMeta(group) {
   if (parts.length === 0) return null;
   return textE("span", { class: "fkp_dash__sub-meta" }, parts.join(" \xB7 "));
 }
-function renderNodeRow(sectionId, node, onSelect, onPingNode) {
-  const delayText = node.delay === null ? "\u2014" : node.delay < 0 ? _("Timeout") : `${node.delay} ms`;
-  const delayClass = node.delay === null ? "fkp_dash__latency fkp_dashboard-page__outbound-grid__item__latency--empty" : `fkp_dash__latency ${latencyClassName(node.delay < 0 ? 0 : node.delay)}`;
-  const pingBtn = textE(
+function renderNodeRow(sectionId, node, highThreshold, onSelect, onPingNode, onEditNode) {
+  const isBalancer = Boolean(node.is_balancer) || node.protocol === "fallback";
+  const delayText = isBalancer ? "AUTO" : node.delay === null ? "\u2014" : node.delay < 0 ? _("Timeout") : `${node.delay} ms`;
+  const delayClass = isBalancer ? "fkp_dash__latency fkp_dashboard-page__outbound-grid__item__latency--empty" : `fkp_dash__latency ${latencyClassName(node.delay, highThreshold)}`;
+  const pingBtn = !isBalancer ? textE(
     "button",
     {
       type: "button",
       class: "btn cbi-button cbi-button-neutral fkp_dash__btn",
-      title: _("Ping server")
+      title: _("Ping server"),
+      disabled: pendingPingTags.has(node.tag) ? "disabled" : null
     },
-    _("Ping")
-  );
-  pingBtn.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    onPingNode(node.tag, pingBtn);
-  });
+    pendingPingTags.has(node.tag) ? "\u2026" : _("Ping")
+  ) : null;
+  if (pingBtn) {
+    pingBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      onPingNode(node.tag);
+    });
+  }
   const copyBtn = node.link ? textE(
     "button",
     {
@@ -475,6 +622,21 @@ function renderNodeRow(sectionId, node, onSelect, onPingNode) {
       showToast(_("Link copied"), "success");
     });
   }
+  const editBtn = !isBalancer ? textE(
+    "button",
+    {
+      type: "button",
+      class: "btn cbi-button cbi-button-neutral fkp_dash__btn",
+      title: _("Edit JSON config")
+    },
+    _("Edit")
+  ) : null;
+  if (editBtn) {
+    editBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      onEditNode(node);
+    });
+  }
   const row2 = textE(
     "tr",
     {
@@ -488,8 +650,9 @@ function renderNodeRow(sectionId, node, onSelect, onPingNode) {
       ]),
       textE("td", { class: `td fkp_dash__cell-lat ${delayClass}` }, delayText),
       textE("td", { class: "td fkp_dash__cell-act" }, [
-        pingBtn,
-        ...copyBtn ? [copyBtn] : []
+        ...pingBtn ? [pingBtn] : [],
+        ...copyBtn ? [copyBtn] : [],
+        ...editBtn ? [editBtn] : []
       ])
     ]
   );
@@ -500,7 +663,8 @@ function renderNodeRow(sectionId, node, onSelect, onPingNode) {
   });
   return row2;
 }
-function renderDashboardContent(root, data, onSelect, onPingNode) {
+function renderDashboardContent(root, data, onSelect, onPingNode, onEditNode) {
+  const highThreshold = getHighLatencyThreshold(data);
   const upEl = root.querySelector("#yr-dash-up");
   const downEl = root.querySelector("#yr-dash-down");
   const secCountEl = root.querySelector("#yr-dash-sections-count");
@@ -526,17 +690,27 @@ function renderDashboardContent(root, data, onSelect, onPingNode) {
         ]),
         ...metaEl ? [metaEl] : []
       ]);
-      const table = grp.nodes.length > 0 ? textE("table", { class: "table fkp_dash__table" }, [
+      const sortedNodes = sortNodesByPing(grp.nodes || []);
+      const table = sortedNodes.length > 0 ? textE("table", { class: "table fkp_dash__table" }, [
         textE(
           "tbody",
           {},
-          grp.nodes.map((n) => renderNodeRow(sec.id, n, onSelect, onPingNode))
+          sortedNodes.map(
+            (n) => renderNodeRow(
+              sec.id,
+              n,
+              highThreshold,
+              onSelect,
+              onPingNode,
+              onEditNode
+            )
+          )
         )
       ]) : textE("div", { class: "fkp_dash__empty-sub" }, _("No servers in this subscription"));
       return textE("div", { class: "fkp_dash__sub-group" }, [header, table]);
     });
     return textE("div", { class: "cbi-section fkp_dash__section" }, [
-      textE("h3", { class: "fkp_dash__section-title" }, `${sec.name} (${sec.action.toUpperCase()})`),
+      textE("h3", { class: "fkp_dash__section-title" }, sec.name),
       textE(
         "div",
         { class: "cbi-section-node" },
@@ -578,6 +752,10 @@ var styles = `
 .fkp_dashboard-page__outbound-grid__item__latency--red { color: var(--error-color-medium, #cf222e); }
 .fkp_dashboard-page__outbound-grid__item__latency--empty { opacity: 0.6; }
 .fkp_dash__empty, .fkp_dash__empty-sub { padding: 12px; text-align: center; opacity: 0.7; }
+.fkp_dash__json-editor { width: 100%; min-height: 320px; font-family: ${MONOSPACE_FONT}; font-size: 12.5px; line-height: 1.45; resize: vertical; tab-size: 2; }
+.fkp_dash__json-error { color: var(--error-color-medium, #cf222e); margin-top: 8px; font-size: 0.9em; min-height: 1.2em; }
+.fkp_dash__modal-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; }
+.fkp_dash__modal-actions-reset { margin-right: auto; }
 `;
 function render() {
   return textE("div", { id: "yr-dashboard-root", class: "fkp_dash" }, [
@@ -611,10 +789,21 @@ function initController() {
     if (!root) return;
     if (root.dataset.bound === "1") return;
     root.dataset.bound = "1";
+    const renderCurrent = () => {
+      if (lastData && document.body.contains(root)) {
+        renderDashboardContent(
+          root,
+          lastData,
+          handleSelect,
+          handlePingNode,
+          handleEditNode
+        );
+      }
+    };
     const refresh = async () => {
       try {
         lastData = await fetchDashboard();
-        renderDashboardContent(root, lastData, handleSelect, handlePingNode);
+        renderCurrent();
       } catch {
         const container = root.querySelector("#yr-dash-sections");
         if (container && !lastData) {
@@ -638,16 +827,150 @@ function initController() {
         busyAction = false;
       }
     };
-    const handlePingNode = async (tag, btn) => {
-      btn.setAttribute("disabled", "disabled");
+    const pingSingleTag = async (tag) => {
+      const res = await fs.exec("/usr/bin/yuroray", ["test_latency", tag]);
+      if (res.code !== 0) {
+        throw new Error(res.stderr || _("Ping failed"));
+      }
+      if (res.stdout) {
+        const parsed = JSON.parse(res.stdout);
+        if (parsed.latencies && parsed.latencies[tag]) {
+          applyLatencyUpdate(lastData, tag, parsed.latencies[tag]);
+        }
+      }
+    };
+    const handlePingNode = async (tag) => {
+      if (pendingPingTags.has(tag)) return;
+      pendingPingTags.add(tag);
+      renderCurrent();
       try {
-        const res = await fs.exec("/usr/bin/yuroray", ["test_latency", tag]);
-        if (res.code !== 0) throw new Error(res.stderr || _("Ping failed"));
-        await refresh();
+        await pingSingleTag(tag);
+        if (!lastData) {
+          await refresh();
+        }
       } catch (err) {
         showToast(err instanceof Error ? err.message : _("Ping failed"), "error");
       } finally {
-        btn.removeAttribute("disabled");
+        pendingPingTags.delete(tag);
+        renderCurrent();
+      }
+    };
+    const handleEditNode = async (node) => {
+      try {
+        const res = await fs.exec("/usr/bin/yuroray", ["get_node_json", node.tag]);
+        if (res.code !== 0 || !res.stdout) {
+          throw new Error(res.stderr || _("Failed to load server config"));
+        }
+        const payload = JSON.parse(res.stdout);
+        if (!payload.ok || !payload.config) {
+          throw new Error(payload.error || _("Failed to load server config"));
+        }
+        const textarea = textE("textarea", {
+          class: "cbi-input-textarea fkp_dash__json-editor",
+          spellcheck: "false"
+        });
+        textarea.value = JSON.stringify(payload.config, null, 2);
+        const errorEl = textE("div", { class: "fkp_dash__json-error" });
+        const saveBtn = textE(
+          "button",
+          {
+            type: "button",
+            class: "btn cbi-button cbi-button-positive important"
+          },
+          _("Save")
+        );
+        const cancelBtn = textE(
+          "button",
+          {
+            type: "button",
+            class: "btn cbi-button cbi-button-neutral"
+          },
+          _("Cancel")
+        );
+        const resetBtn = payload.has_override ? textE(
+          "button",
+          {
+            type: "button",
+            class: "btn cbi-button cbi-button-reset fkp_dash__modal-actions-reset"
+          },
+          _("Reset")
+        ) : null;
+        cancelBtn.addEventListener("click", () => ui.hideModal());
+        if (resetBtn) {
+          resetBtn.addEventListener("click", async () => {
+            resetBtn.disabled = true;
+            saveBtn.disabled = true;
+            errorEl.textContent = "";
+            try {
+              const r = await fs.exec("/usr/bin/yuroray", ["reset_node_json", node.tag]);
+              if (r.code !== 0 || !r.stdout) {
+                throw new Error(r.stderr || _("Failed to reset server config"));
+              }
+              const rp = JSON.parse(r.stdout);
+              if (!rp.ok) {
+                throw new Error(rp.error || _("Failed to reset server config"));
+              }
+              ui.hideModal();
+              showToast(_("Server config reset"), "success");
+              await refresh();
+            } catch (err) {
+              errorEl.textContent = err instanceof Error ? err.message : _("Failed to reset server config");
+              resetBtn.disabled = false;
+              saveBtn.disabled = false;
+            }
+          });
+        }
+        saveBtn.addEventListener("click", async () => {
+          errorEl.textContent = "";
+          let parsed;
+          try {
+            parsed = JSON.parse(textarea.value);
+          } catch (err) {
+            errorEl.textContent = err instanceof Error ? err.message : _("Invalid JSON");
+            return;
+          }
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || typeof parsed.protocol !== "string" || !parsed.protocol.trim()) {
+            errorEl.textContent = _('Outbound JSON must have a non-empty "protocol" field');
+            return;
+          }
+          saveBtn.disabled = true;
+          if (resetBtn) resetBtn.disabled = true;
+          try {
+            const r = await fs.exec("/usr/bin/yuroray", [
+              "set_node_json",
+              node.tag,
+              JSON.stringify(parsed)
+            ]);
+            if (r.code !== 0 || !r.stdout) {
+              throw new Error(r.stderr || _("Failed to save server config"));
+            }
+            const sp = JSON.parse(r.stdout);
+            if (!sp.ok) {
+              throw new Error(sp.error || _("Failed to save server config"));
+            }
+            ui.hideModal();
+            showToast(_("Server config updated"), "success");
+            await refresh();
+          } catch (err) {
+            errorEl.textContent = err instanceof Error ? err.message : _("Failed to save server config");
+            saveBtn.disabled = false;
+            if (resetBtn) resetBtn.disabled = false;
+          }
+        });
+        ui.showModal(_("Edit server: %s").format(node.name), [
+          textarea,
+          errorEl,
+          textE("div", { class: "fkp_dash__modal-actions" }, [
+            ...resetBtn ? [resetBtn] : [],
+            cancelBtn,
+            saveBtn
+          ])
+        ]);
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : _("Failed to load server config"),
+          "error"
+        );
       }
     };
     const runAction = async (cmd, okMsg, btnId) => {
@@ -667,10 +990,71 @@ function initController() {
         busyAction = false;
       }
     };
-    root.querySelector("#yr-dash-ping")?.addEventListener(
-      "click",
-      () => runAction("test_latency", _("Server latency updated"), "yr-dash-ping")
-    );
+    const handlePingAll = async () => {
+      if (pingSweepActive || busyAction) return;
+      if (!lastData) {
+        await runAction("test_latency", _("Server latency updated"), "yr-dash-ping");
+        return;
+      }
+      const tags = [];
+      const seen = /* @__PURE__ */ new Set();
+      for (const sec of lastData.sections || []) {
+        for (const grp of sec.groups || []) {
+          for (const node of grp.nodes || []) {
+            if (node.is_balancer || node.protocol === "fallback") continue;
+            if (!seen.has(node.tag)) {
+              seen.add(node.tag);
+              tags.push(node.tag);
+            }
+          }
+        }
+      }
+      if (tags.length === 0) {
+        await runAction("test_latency", _("Server latency updated"), "yr-dash-ping");
+        return;
+      }
+      pingSweepActive = true;
+      const btn = root.querySelector("#yr-dash-ping");
+      const origText = btn?.textContent || _("Test Latency");
+      btn?.setAttribute("disabled", "disabled");
+      tags.forEach((t) => pendingPingTags.add(t));
+      renderCurrent();
+      let nextIndex = 0;
+      let doneCount = 0;
+      const total = tags.length;
+      if (btn) btn.textContent = `${origText} (0/${total})`;
+      const worker = async () => {
+        while (nextIndex < total) {
+          const idx = nextIndex++;
+          const tag = tags[idx];
+          try {
+            await pingSingleTag(tag);
+          } catch {
+          } finally {
+            pendingPingTags.delete(tag);
+            doneCount++;
+            if (btn) btn.textContent = `${origText} (${doneCount}/${total})`;
+            renderCurrent();
+          }
+        }
+      };
+      try {
+        const workerCount = Math.min(PING_CONCURRENCY, total);
+        await Promise.all(Array.from({ length: workerCount }, () => worker()));
+        showToast(_("Server latency updated"), "success");
+      } finally {
+        pingSweepActive = false;
+        tags.forEach((t) => pendingPingTags.delete(t));
+        if (btn) {
+          btn.textContent = origText;
+          btn.removeAttribute("disabled");
+        }
+        renderCurrent();
+      }
+    };
+    root.querySelector("#yr-dash-ping")?.addEventListener("click", () => {
+      void handlePingAll();
+    });
     root.querySelector("#yr-dash-upd-subs")?.addEventListener(
       "click",
       () => runAction("update_subscriptions", _("Subscriptions updated"), "yr-dash-upd-subs")
@@ -693,7 +1077,7 @@ function initController() {
         pollTimer = null;
         return;
       }
-      if (isDocumentVisible() && isActiveLuciTab("dashboard")) {
+      if (!pingSweepActive && !busyAction && pendingPingTags.size === 0 && isDocumentVisible() && isActiveLuciTab("dashboard")) {
         refresh();
       }
     }, DASHBOARD_POLL_MS);
@@ -1827,6 +2211,12 @@ ${PartialStyles}
     50% {
         opacity: 0.3;
     }
+}
+
+/* Prevent label clipping in LuCI section/settings modals */
+.cbi-modal .cbi-value-title {
+    overflow: visible;
+    padding-right: 4px;
 }
 
 /* Hide extra H3 for settings tab */
@@ -8496,11 +8886,15 @@ function closeAllClashApiConnections() {
 
 // src/yuroray/tabs/sections/outboundNames.ts
 var providerServerNames = null;
+var dashboardSectionServerNames = /* @__PURE__ */ new Map();
+var allDashboardServerNames = [];
 var providerServerNamesAt = 0;
 var providerServerNamesInflight = null;
 var PROVIDER_SERVER_NAMES_RETRY_MS = 5e3;
 function forgetOutboundNameChoices() {
   providerServerNames = null;
+  dashboardSectionServerNames = /* @__PURE__ */ new Map();
+  allDashboardServerNames = [];
   providerServerNamesAt = 0;
 }
 var outboundNameSourceOptions = /* @__PURE__ */ new Map();
@@ -8534,13 +8928,82 @@ function providerServerNameMap(value) {
   );
   return result;
 }
+function populateFromDashboardPayload(data) {
+  const result = /* @__PURE__ */ new Map();
+  const perSection = /* @__PURE__ */ new Map();
+  const allNames = [];
+  const loaded = uci.state?.values?.[YURORAY_UCI_PACKAGE] || {};
+  for (const sec of data?.sections || []) {
+    const secId = `${sec.id || ""}`.trim();
+    const secName = `${sec.name || ""}`.trim();
+    const secNodes = [];
+    for (const grp of sec.groups || []) {
+      const nodeNames = (grp.nodes || []).filter((n) => !n.is_balancer && n.protocol !== "fallback").map((n) => `${n.name || ""}`.trim()).filter(Boolean);
+      secNodes.push(...nodeNames);
+      allNames.push(...nodeNames);
+      if (grp.kind === "subscription") {
+        const entry = { imported: nodeNames, filterCandidates: nodeNames };
+        const grpId = `${grp.id || ""}`.trim();
+        const grpName = `${grp.name || ""}`.trim();
+        if (grpId) {
+          result.set(grpId, entry);
+          const uciTag = `${loaded[grpId]?.tag || ""}`.trim();
+          if (uciTag && secName) {
+            result.set(`${secName}/${uciTag}`, entry);
+          }
+        }
+        if (secName && grpName) {
+          result.set(`${secName}/${grpName}`, entry);
+        }
+      }
+    }
+    if (secId) {
+      perSection.set(secId, secNodes);
+    }
+  }
+  dashboardSectionServerNames = perSection;
+  allDashboardServerNames = allNames;
+  return result;
+}
+async function fetchDashboardServerNames() {
+  try {
+    const ubusRes = await callUbus({
+      object: "yuroray",
+      method: "dashboard",
+      timeoutMs: 4e3
+    });
+    if (ubusRes.success && ubusRes.data) {
+      return populateFromDashboardPayload(ubusRes.data);
+    }
+  } catch {
+  }
+  try {
+    if (typeof fs !== "undefined" && typeof fs.exec === "function") {
+      const res = await fs.exec("/usr/bin/yuroray", ["dashboard"]);
+      if (res.code === 0 && res.stdout) {
+        return populateFromDashboardPayload(
+          JSON.parse(res.stdout)
+        );
+      }
+    }
+  } catch {
+  }
+  return /* @__PURE__ */ new Map();
+}
 function loadProviderServerNames() {
   if (providerServerNamesInflight) {
     return providerServerNamesInflight;
   }
-  providerServerNamesInflight = getClashApiProxyProviders().then(
-    (response) => response.success ? providerServerNameMap(response.data) : /* @__PURE__ */ new Map()
-  ).catch(() => /* @__PURE__ */ new Map()).then((names) => {
+  providerServerNamesInflight = fetchDashboardServerNames().then(async (dashNames) => {
+    if (dashNames.size > 0 || allDashboardServerNames.length > 0) {
+      return dashNames;
+    }
+    const response = await getClashApiProxyProviders().catch(() => ({
+      success: false,
+      error: "unavailable"
+    }));
+    return response.success ? providerServerNameMap(response.data) : /* @__PURE__ */ new Map();
+  }).then((names) => {
     providerServerNames = names;
     providerServerNamesAt = Date.now();
     refreshAllLiveChoiceWidgets();
@@ -8559,13 +9022,15 @@ function subscriptionProviderTag(section_id, itemId) {
   return tag ? `${label}/${tag}` : "";
 }
 function subscriptionServerNames(section_id, itemIds, kind) {
-  const providerTags = itemIds.map((itemId) => subscriptionProviderTag(section_id, itemId)).filter(Boolean);
-  if (providerTags.some((tag) => !providerServerNames?.get(tag)?.[kind].length) && Date.now() - providerServerNamesAt >= PROVIDER_SERVER_NAMES_RETRY_MS) {
+  const lookups = itemIds.map((itemId) => ({
+    itemId,
+    tag: subscriptionProviderTag(section_id, itemId)
+  })).filter((entry) => Boolean(entry.itemId || entry.tag));
+  const getNames = (entry) => providerServerNames?.get(entry.itemId)?.[kind] || (entry.tag ? providerServerNames?.get(entry.tag)?.[kind] : void 0) || [];
+  if (lookups.some((entry) => getNames(entry).length === 0) && Date.now() - providerServerNamesAt >= PROVIDER_SERVER_NAMES_RETRY_MS) {
     void loadProviderServerNames();
   }
-  return providerTags.flatMap(
-    (tag) => providerServerNames?.get(tag)?.[kind] || []
-  );
+  return lookups.flatMap((entry) => getNames(entry));
 }
 function configureLiveDynamicListChoices(option, getChoices, getRefreshSectionId = (section_id) => section_id) {
   option.renderWidget = function(section_id, _option_index, cfgvalue) {
@@ -8637,14 +9102,18 @@ function outboundNameChoiceItems(names) {
   );
 }
 function currentOutboundNameChoices(section_id) {
-  return outboundNameChoiceItems([
-    ...currentDraftOutboundNames(section_id),
-    ...subscriptionServerNames(
-      section_id,
-      currentSourceOptionValues(section_id, "subscription_url"),
-      "imported"
-    )
-  ]);
+  const draft2 = currentDraftOutboundNames(section_id);
+  const subs = subscriptionServerNames(
+    section_id,
+    currentSourceOptionValues(section_id, "subscription_url"),
+    "imported"
+  );
+  const dashSection = dashboardSectionServerNames.get(section_id) || [];
+  const combined = [...draft2, ...subs, ...dashSection];
+  if (combined.length === 0 && allDashboardServerNames.length > 0) {
+    return outboundNameChoiceItems(allDashboardServerNames);
+  }
+  return outboundNameChoiceItems(combined);
 }
 function currentSubscriptionOutboundNameChoices(section_id, itemId) {
   return outboundNameChoiceItems(
@@ -9975,6 +10444,7 @@ function showFallbackLevelSettingsModal(groupId, itemValue, option, widget, item
   if (context.adding) {
     defaults.name = nextNumberedName("Group", dynamicListItemNames(widget));
   }
+  void loadProviderServerNames();
   return showChildItemSettingsModal(groupId, itemValue, option, {
     typeName: "fallback_level",
     ownerOption: "group",
@@ -10024,6 +10494,7 @@ function showFallbackGroupSettingsModal(section_id, itemValue, option, widget, i
   if (!groupId) {
     return null;
   }
+  void loadProviderServerNames();
   const defaultName = context.adding ? nextSectionChildName(section_id, "Fallback") : "";
   return showChildItemSettingsModal(section_id, groupId, option, {
     typeName: "fallback_group",
@@ -10505,7 +10976,7 @@ function showConnectionLinkSettingsModal(sectionId, itemValue, option, widget, i
           value
         );
       });
-      o = itemSection.option(form.Value, "uri", _("Connection URI"));
+      o = itemSection.option(form.Value, "uri", _("Connection URL"));
       o.password = true;
       o.write = writeTrimmed;
       o.validate = required((_itemId, value) => validateConnectionLink(value));
@@ -14531,7 +15002,7 @@ function createSectionContent(section) {
     "settings",
     SettingsDynamicList,
     "connection_link",
-    _("Connection URI"),
+    _("Connection URL"),
     connectionUriDescription()
   );
   links.depends("action", "connection");
@@ -14797,7 +15268,7 @@ function createSectionContent(section) {
     "community_lists",
     _("Built-in lists"),
     _("Ready-made lists of domains and subnets from %s").format(
-      '<a href="https://github.com/ushan0v/yuroray-lists" target="_blank">yuroray-lists</a>'
+      '<a href="https://github.com/Dushnilin/tachyon-lists" target="_blank">tachyon-lists</a>'
     )
   );
   builtInRulesetOption.modalonly = true;
@@ -14931,7 +15402,7 @@ function configureSectionSection(sectionRef) {
   sectionRef.handleModalSave = function(modalMap, ev) {
     const editedSectionId = modalMap?.section;
     const missing = missingConnectionOutbound(modalMap, editedSectionId) ? _(
-      "Add a connection URI, subscription, interface, tunnel or JSON outbound"
+      "Add a connection URL, subscription, interface, tunnel or JSON outbound"
     ) : missingDnsMatcher(modalMap, editedSectionId) ? _("Add a domain, built-in list, rule set or device") : "";
     if (missing) {
       reportRefusedSave(missing);
@@ -15658,6 +16129,17 @@ function addUpdateOptions(section) {
   o.validate = function(_section_id, value) {
     return validateUrlField(value);
   };
+  o = section.option(
+    form.Value,
+    "high_latency_threshold",
+    _("High latency threshold (ms)"),
+    _("Ping values higher than this threshold and timeouts are highlighted in red on the Dashboard")
+  );
+  o.default = "100";
+  o.placeholder = "100";
+  o.datatype = "uinteger";
+  o.rmempty = false;
+  o.validate = required(wholeNumberField(1));
   o = section.option(
     form.Flag,
     "download_lists_via_proxy",

@@ -9,7 +9,48 @@ let xray_constants = require("xray.constants");
 let as_string = common.as_string;
 let list_option = common.list_option;
 
-// Maps UI community_lists keys to standard Xray geosite.dat tags (when geosite.dat is installed).
+const TACHYON_LIST_BASE_URL = "https://raw.githubusercontent.com/Dushnilin/tachyon-lists/main/release/json";
+
+const TACHYON_SUBNET_LISTS = {
+    ru_blocked: true,
+    ru_blocked_all: true,
+    antifilter: true,
+    refilter: true,
+    ru_whitelist: true,
+    ru_domains: true,
+    netflix: true,
+    discord: true,
+    telegram: true,
+    meta: true,
+    twitter: true,
+    zoom_teams: true,
+    discord_voice: true,
+    games_all: true,
+    callofduty: true,
+    origin: true,
+    playstation: true,
+    pubg: true,
+    roblox: true,
+    cs2_dota2: true,
+    cloudflare: true,
+    cloudfront: true,
+    fastly: true,
+    hetzner: true,
+    ovh: true,
+    digitalocean: true,
+    doh_dot_dns: true,
+    vps_clouds: true,
+    tor: true,
+    et_spamhaus_block: true,
+    hagezi_tif_ip_block: true,
+    botnet_attackers_ip_block: true,
+    google_meet: true,
+    geoip_ru: true,
+    geoip_us: true,
+    geoip_cn: true
+};
+
+// Fallback geosite.dat tags when offline and geosite.dat is installed.
 const GEOSITE_TAG_MAP = {
     ai: "category-ai-!cn",
     chatgpt: "openai",
@@ -45,6 +86,10 @@ function geosite_dat_present() {
            fs.stat("/usr/bin/geosite.dat") != null;
 }
 
+function tachyon_list_url(id) {
+    return TACHYON_LIST_BASE_URL + "/" + safe_id(lc(trim(as_string(id)))) + ".json";
+}
+
 function ruleset_cache_path(url) {
     let hash = replace(url, /[^A-Za-z0-9]/g, "_");
     if (length(hash) > 64)
@@ -78,7 +123,40 @@ function read_ruleset_text(ref) {
     return fs.readfile(ruleset_cache_path(ref));
 }
 
+function parse_singbox_json(obj) {
+    let domains = [];
+    let ips = [];
+    if (type(obj) != "object" || type(obj.rules) != "array")
+        return { domains, ips };
+
+    for (let rule in obj.rules) {
+        if (type(rule) != "object")
+            continue;
+        for (let d in (type(rule.domain) == "array" ? rule.domain : []))
+            push(domains, "full:" + lc(as_string(d)));
+        for (let d in (type(rule.domain_suffix) == "array" ? rule.domain_suffix : []))
+            push(domains, "domain:" + lc(as_string(d)));
+        for (let d in (type(rule.domain_keyword) == "array" ? rule.domain_keyword : []))
+            push(domains, "keyword:" + as_string(d));
+        for (let d in (type(rule.domain_regex) == "array" ? rule.domain_regex : []))
+            push(domains, "regexp:" + as_string(d));
+        for (let ip in (type(rule.ip_cidr) == "array" ? rule.ip_cidr : [])) {
+            let s = trim(as_string(ip));
+            if (s != "" && core_ip.ip_family(s) > 0)
+                push(ips, s);
+        }
+    }
+    return { domains, ips };
+}
+
 function parse_list_text(text) {
+    let trimmed = trim(as_string(text));
+    if (substr(trimmed, 0, 1) == "{") {
+        let obj = common.parse_json(trimmed);
+        if (type(obj) == "object" && type(obj.rules) == "array")
+            return parse_singbox_json(obj);
+    }
+
     let domains = [];
     let ips = [];
     for (let raw in split(as_string(text), /\r?\n/)) {
@@ -138,10 +216,21 @@ function collect_section_rules(section) {
             add_unique(ips, seen_i, ip);
     }
 
-    // 3. Built-in community / geosite categories (only when geosite.dat is installed & tag is valid)
-    if (geosite_dat_present()) {
-        for (let cat in connections.community_lists(section)) {
-            cat = lc(trim(as_string(cat)));
+    // 3. Built-in tachyon-lists categories (with geosite.dat fallback if offline)
+    for (let cat in connections.community_lists(section)) {
+        cat = lc(trim(as_string(cat)));
+        if (cat == "")
+            continue;
+        let url = tachyon_list_url(cat);
+        let cached = read_ruleset_text(url);
+        if (cached == null)
+            cached = fetch_ruleset_text(url);
+        if (cached != null && cached != "") {
+            let parsed = parse_list_text(cached);
+            for (let d in parsed.domains) add_unique(domains, seen_d, d);
+            for (let ip in parsed.ips) add_unique(ips, seen_i, ip);
+        }
+        else if (geosite_dat_present()) {
             let tag = GEOSITE_TAG_MAP[cat];
             if (tag)
                 add_unique(domains, seen_d, "geosite:" + tag);
@@ -174,6 +263,11 @@ function collect_section_ips(section) {
 function update_all_rulesets(sections) {
     let updated = 0;
     for (let sec in sections) {
+        for (let cat in connections.community_lists(sec)) {
+            cat = lc(trim(as_string(cat)));
+            if (cat != "" && fetch_ruleset_text(tachyon_list_url(cat)) != "")
+                updated++;
+        }
         let refs = [
             ...connections.rule_sets(sec),
             ...connections.rule_sets_with_subnets(sec),
@@ -195,8 +289,8 @@ function community_tag(section_name, community) {
     return "community_" + safe_id(section_name) + "_" + safe_id(community);
 }
 
-function community_has_subnets(_community) {
-    return false;
+function community_has_subnets(community) {
+    return !!TACHYON_SUBNET_LISTS[lc(trim(as_string(community)))];
 }
 
 function custom_reference_tag(reference) {

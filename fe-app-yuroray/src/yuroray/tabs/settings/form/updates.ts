@@ -4,6 +4,8 @@ import {
   LATENCY_TEST_URL_OPTIONS,
 } from '../../../../constants';
 import { validateRequiredSingBoxDuration } from '../../../../validators/validateSingBoxDuration';
+import { wholeNumberField } from '../../../../validators/fields';
+import { required } from '../../../cbi/required';
 import {
   configureDownloadSectionOption,
   configureDownloadViaProxyFlag,
@@ -53,6 +55,18 @@ export function addUpdateOptions(section: CBISection) {
   o.validate = function (_section_id: string, value: string) {
     return validateUrlField(value);
   };
+
+  o = section.option(
+    form.Value,
+    'high_latency_threshold',
+    _('High latency threshold (ms)'),
+    _('Ping values higher than this threshold and timeouts are highlighted in red on the Dashboard'),
+  );
+  o.default = '100';
+  o.placeholder = '100';
+  o.datatype = 'uinteger';
+  o.rmempty = false;
+  o.validate = required(wholeNumberField(1));
 
   o = section.option(
     form.Flag,

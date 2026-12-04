@@ -49,6 +49,7 @@ const SUBSCRIPTIONS_CACHE_DIR = "/var/run/yuroray/subscriptions";
 const RULESETS_CACHE_DIR = "/var/run/yuroray/rulesets";
 const RUNTIME_META_PATH = "/var/run/yuroray/runtime_meta.json";
 const SELECTED_NODES_PATH = "/etc/yuroray/selected_nodes.json";
+const NODE_OVERRIDES_PATH = "/etc/yuroray/node_overrides.json";
 const LATENCIES_CACHE_PATH = "/var/run/yuroray/latencies.json";
 
 const SUPPORTED_PROTOCOLS = [
@@ -123,6 +124,7 @@ return {
     RULESETS_CACHE_DIR,
     RUNTIME_META_PATH,
     SELECTED_NODES_PATH,
+    NODE_OVERRIDES_PATH,
     LATENCIES_CACHE_PATH,
     SUPPORTED_PROTOCOLS,
     LINK_SCHEME_OUTBOUND_TYPES,

@@ -8,6 +8,7 @@ let migration = require("config.migration");
 let validator = require("config.validator");
 let xray_api = require("xray.api");
 let xray_features = require("xray.features");
+let xray_generator = require("xray.generator");
 let xray_subscriptions = require("xray.subscriptions");
 let xray_rulesets = require("xray.rulesets");
 let sub_headers = require("xray.subscription_headers");
@@ -100,6 +101,41 @@ function main(argv, _library) {
         return print_json(monitoring.get_connections());
     if (cmd == "test_latency")
         return print_json({ ok: true, latencies: xray_api.refresh_observatory_latencies(argv[1] || "") });
+    if (cmd == "get_node_json")
+        return print_json(xray_api.get_node_json(argv[1] || ""));
+    if (cmd == "set_node_json") {
+        let tag = argv[1] || "";
+        let raw_json = argv[2] || "";
+        let prev = xray_api.get_node_json(tag);
+        let res = xray_api.set_node_json(tag, raw_json);
+        if (!res.ok)
+            return print_json(res);
+        if (health.xray_running()) {
+            let rc = lifecycle.restart_service();
+            if (rc != 0) {
+                if (prev.ok && prev.has_override)
+                    xray_api.set_node_json(tag, sprintf("%J", prev.config));
+                else
+                    xray_api.reset_node_json(tag);
+                lifecycle.restart_service();
+                return print_json({ ok: false, error: "Xray rejected the edited server config" });
+            }
+        }
+        else {
+            xray_generator.generate();
+        }
+        return print_json(res);
+    }
+    if (cmd == "reset_node_json") {
+        let res = xray_api.reset_node_json(argv[1] || "");
+        if (res.ok) {
+            if (health.xray_running())
+                lifecycle.restart_service();
+            else
+                xray_generator.generate();
+        }
+        return print_json(res);
+    }
     if (cmd == "select_node") {
         let sec_id = argv[1] || "";
         let tag = argv[2] || "";
@@ -120,6 +156,8 @@ function main(argv, _library) {
     if (cmd == "update_rulesets") {
         let sections = uci.section_objects(constants.YURORAY_CONFIG_NAME, "section");
         let count = xray_rulesets.update_all_rulesets(sections);
+        if (count > 0 && health.xray_running())
+            lifecycle.restart_service();
         return print_json({ ok: true, updated: count });
     }
     if (cmd == "check_updates")

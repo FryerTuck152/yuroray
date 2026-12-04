@@ -31,6 +31,7 @@ import { showChildItemSettingsModal } from '../../cbi/modal';
 import { requiredList } from '../../cbi/required';
 import {
   addUrlTestMemberOption,
+  loadProviderServerNames,
   nextSectionChildName,
   validateSectionChildListName,
 } from './outboundNames';
@@ -279,6 +280,8 @@ function showFallbackLevelSettingsModal(
     defaults.name = nextNumberedName('Group', dynamicListItemNames(widget));
   }
 
+  void loadProviderServerNames();
+
   return showChildItemSettingsModal(groupId, itemValue, option, {
     typeName: 'fallback_level',
     ownerOption: 'group',
@@ -357,6 +360,8 @@ export function showFallbackGroupSettingsModal(
   if (!groupId) {
     return null;
   }
+
+  void loadProviderServerNames();
 
   const defaultName = context.adding
     ? nextSectionChildName(section_id, 'Fallback')

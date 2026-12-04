@@ -250,7 +250,7 @@ export function createSectionContent(section: CBISection) {
     'settings',
     SettingsDynamicList,
     'connection_link',
-    _('Connection URI'),
+    _('Connection URL'),
     connectionUriDescription(),
   );
   links.depends('action', 'connection');
@@ -563,7 +563,7 @@ export function createSectionContent(section: CBISection) {
     'community_lists',
     _('Built-in lists'),
     _('Ready-made lists of domains and subnets from %s').format(
-      '<a href="https://github.com/ushan0v/yuroray-lists" target="_blank">yuroray-lists</a>',
+      '<a href="https://github.com/Dushnilin/tachyon-lists" target="_blank">tachyon-lists</a>',
     ),
   );
   builtInRulesetOption.modalonly = true;

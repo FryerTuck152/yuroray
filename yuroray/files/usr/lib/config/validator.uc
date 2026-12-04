@@ -43,6 +43,10 @@ function validate_settings(settings, errors) {
     if (test_url != "" && !core_url.valid_http_url(test_url))
         push(errors, "Invalid latency test URL: " + test_url);
 
+    let threshold = trim(option(settings, "high_latency_threshold", ""));
+    if (threshold != "" && (match(threshold, /^[0-9]+$/) == null || int(threshold) < 1))
+        push(errors, "Invalid high latency threshold: " + threshold);
+
     let hosts_check = runtime_dns.static_hosts(settings);
     if (hosts_check && hosts_check.unsupported)
         push(errors, hosts_check.unsupported);
