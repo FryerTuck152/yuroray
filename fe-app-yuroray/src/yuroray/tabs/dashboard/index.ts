@@ -1,5 +1,6 @@
-// Dashboard tab: strictly separated per-subscription groups + single-column vertical server list.
+// Dashboard tab: Forkop-style native LuCI layout with per-subscription groups and working latency ping.
 import { YURORAY_UCI_PACKAGE } from '../../../constants';
+import { callUbus } from '../../../helpers/callUbus';
 import { E } from '../../../helpers/element';
 import { copyToClipboard } from '../../../helpers/copyToClipboard';
 import { isDocumentVisible } from '../../../helpers/isDocumentVisible';
@@ -54,6 +55,14 @@ let lastData: DashboardPayload | null = null;
 let busyAction = false;
 
 async function fetchDashboard(): Promise<DashboardPayload> {
+  const ubusRes = await callUbus<DashboardPayload>({
+    object: 'yuroray',
+    method: 'dashboard',
+    timeoutMs: 4000,
+  });
+  if (ubusRes.success && ubusRes.data) {
+    return ubusRes.data;
+  }
   const res = await fs.exec('/usr/bin/yuroray', ['dashboard']);
   if (res.code !== 0 || !res.stdout) {
     throw new Error(res.stderr || _('Failed to load dashboard'));
@@ -80,13 +89,14 @@ function renderGroupMeta(group: DashboardGroup): HTMLElement | null {
     parts.push(`${_('Expires')}: ${exp}`);
   }
   if (parts.length === 0) return null;
-  return E('span', { class: 'yr_dash__sub-meta' }, parts.join(' • '));
+  return E('span', { class: 'fkp_dash__sub-meta' }, parts.join(' · '));
 }
 
 function renderNodeRow(
   sectionId: string,
   node: DashboardNode,
   onSelect: (sectionId: string, tag: string) => void,
+  onPingNode: (tag: string, btn: HTMLElement) => void,
 ): HTMLElement {
   const delayText =
     node.delay === null
@@ -96,15 +106,29 @@ function renderNodeRow(
         : `${node.delay} ms`;
   const delayClass =
     node.delay === null
-      ? 'yr_dash__latency'
-      : `yr_dash__latency ${latencyClassName(node.delay < 0 ? 0 : node.delay)}`;
+      ? 'fkp_dash__latency fkp_dashboard-page__outbound-grid__item__latency--empty'
+      : `fkp_dash__latency ${latencyClassName(node.delay < 0 ? 0 : node.delay)}`;
+
+  const pingBtn = E(
+    'button',
+    {
+      type: 'button',
+      class: 'btn cbi-button cbi-button-neutral fkp_dash__btn',
+      title: _('Ping server'),
+    },
+    _('Ping'),
+  );
+  pingBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    onPingNode(node.tag, pingBtn);
+  });
 
   const copyBtn = node.link
     ? E(
         'button',
         {
           type: 'button',
-          class: 'btn cbi-button cbi-button-neutral yr_dash__copy-btn',
+          class: 'btn cbi-button cbi-button-neutral fkp_dash__btn',
           title: _('Copy link'),
         },
         _('Copy'),
@@ -120,20 +144,19 @@ function renderNodeRow(
   }
 
   const row = E(
-    'div',
+    'tr',
     {
-      class: `yr_dash__node-row${node.selected ? ' yr_dash__node-row--selected' : ''}`,
-      role: 'button',
-      tabindex: '0',
+      class: `tr fkp_dash__row${node.selected ? ' fkp_dash__row--selected' : ''}`,
     },
     [
-      E('div', { class: 'yr_dash__node-main' }, [
-        E('span', { class: 'yr_dash__node-dot' }, node.selected ? '●' : '○'),
-        E('span', { class: 'yr_dash__node-name' }, node.name),
-        E('span', { class: 'yr_dash__node-proto' }, node.protocol.toUpperCase()),
+      E('td', { class: 'td fkp_dash__cell-name' }, [
+        E('span', { class: 'fkp_dash__radio' }, node.selected ? '●' : '○'),
+        E('span', { class: 'fkp_dash__name' }, node.name),
+        E('span', { class: 'fkp_dash__proto' }, node.protocol.toUpperCase()),
       ]),
-      E('div', { class: 'yr_dash__node-actions' }, [
-        E('span', { class: delayClass }, delayText),
+      E('td', { class: `td fkp_dash__cell-lat ${delayClass}` }, delayText),
+      E('td', { class: 'td fkp_dash__cell-act' }, [
+        pingBtn,
         ...(copyBtn ? [copyBtn] : []),
       ]),
     ],
@@ -152,6 +175,7 @@ function renderDashboardContent(
   root: HTMLElement,
   data: DashboardPayload,
   onSelect: (sectionId: string, tag: string) => void,
+  onPingNode: (tag: string, btn: HTMLElement) => void,
 ) {
   const upEl = root.querySelector('#yr-dash-up');
   const downEl = root.querySelector('#yr-dash-down');
@@ -165,7 +189,7 @@ function renderDashboardContent(
 
   if (!data.sections || data.sections.length === 0) {
     container.replaceChildren(
-      E('div', { class: 'yr_dash__empty' }, _('No active sections configured yet')),
+      E('div', { class: 'cbi-section-descr fkp_dash__empty' }, _('No active sections configured yet')),
     );
     return;
   }
@@ -173,42 +197,37 @@ function renderDashboardContent(
   const sectionEls = data.sections.map((sec) => {
     const groupEls = (sec.groups || []).map((grp) => {
       const metaEl = renderGroupMeta(grp);
-      const header = E('div', { class: 'yr_dash__sub-header' }, [
-        E('div', { class: 'yr_dash__sub-title-wrap' }, [
-          E(
-            'span',
-            { class: 'yr_dash__sub-badge' },
-            grp.kind === 'subscription' ? _('Subscription') : _('Manual'),
-          ),
-          E('strong', { class: 'yr_dash__sub-title' }, grp.name),
-          E('span', { class: 'yr_dash__sub-count' }, `(${grp.nodes.length})`),
+      const header = E('div', { class: 'fkp_dash__sub-header' }, [
+        E('div', { class: 'fkp_dash__sub-title-wrap' }, [
+          E('strong', {}, grp.name),
+          E('span', { class: 'fkp_dash__sub-kind' }, `[${grp.kind === 'subscription' ? _('Subscription') : _('Manual')}]`),
+          E('span', { class: 'fkp_dash__sub-count' }, `(${grp.nodes.length})`),
         ]),
         ...(metaEl ? [metaEl] : []),
       ]);
 
-      // Single-column vertical stack of servers (в столбик)
-      const list = E(
-        'div',
-        { class: 'yr_dash__node-column' },
+      const table =
         grp.nodes.length > 0
-          ? grp.nodes.map((n) => renderNodeRow(sec.id, n, onSelect))
-          : [E('div', { class: 'yr_dash__empty-sub' }, _('No servers in this subscription'))],
-      );
+          ? E('table', { class: 'table fkp_dash__table' }, [
+              E(
+                'tbody',
+                {},
+                grp.nodes.map((n) => renderNodeRow(sec.id, n, onSelect, onPingNode)),
+              ),
+            ])
+          : E('div', { class: 'fkp_dash__empty-sub' }, _('No servers in this subscription'));
 
-      return E('div', { class: 'yr_dash__sub-group' }, [header, list]);
+      return E('div', { class: 'fkp_dash__sub-group' }, [header, table]);
     });
 
-    return E('div', { class: 'yr_dash__section' }, [
-      E('div', { class: 'yr_dash__section-header' }, [
-        E('span', { class: 'yr_dash__section-title' }, sec.name),
-        E('span', { class: 'yr_dash__section-action' }, sec.action.toUpperCase()),
-      ]),
+    return E('div', { class: 'cbi-section fkp_dash__section' }, [
+      E('h3', { class: 'fkp_dash__section-title' }, `${sec.name} (${sec.action.toUpperCase()})`),
       E(
         'div',
-        { class: 'yr_dash__section-body' },
+        { class: 'cbi-section-node' },
         groupEls.length > 0
           ? groupEls
-          : [E('div', { class: 'yr_dash__empty-sub' }, _('No connection sources'))],
+          : [E('div', { class: 'fkp_dash__empty-sub' }, _('No connection sources'))],
       ),
     ]);
   });
@@ -219,62 +238,61 @@ function renderDashboardContent(
 export const styles = `
 #cbi-${YURORAY_UCI_PACKAGE}-dashboard-_mount_node { display: block !important; width: 100% !important; }
 #cbi-${YURORAY_UCI_PACKAGE}-dashboard > h3 { display: none; }
-.yr_dash { width: 100%; box-sizing: border-box; }
-.yr_dash__widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
-.yr_dash__widget { border: 1px solid var(--border-color-medium, #d0d7de); border-radius: 6px; padding: 10px 12px; background: var(--background-color-high, transparent); }
-.yr_dash__widget-label { font-size: 0.85em; opacity: 0.75; margin-bottom: 4px; }
-.yr_dash__widget-value { font-size: 1.2em; font-weight: 700; }
-.yr_dash__toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.yr_dash__section { border: 1px solid var(--border-color-medium, #d0d7de); border-radius: 6px; margin-bottom: 14px; overflow: hidden; }
-.yr_dash__section-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--background-color-low, #f0f0f0); font-weight: 700; }
-.yr_dash__section-title { font-size: 1.05em; }
-.yr_dash__section-action { font-size: 0.78em; opacity: 0.75; }
-.yr_dash__section-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; }
-.yr_dash__sub-group { border: 1px solid var(--border-color-low, #e0e0e0); border-radius: 5px; padding: 8px 10px; }
-.yr_dash__sub-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border-color-low, #e5e5e5); }
-.yr_dash__sub-title-wrap { display: flex; align-items: center; gap: 6px; }
-.yr_dash__sub-badge { font-size: 0.75em; padding: 2px 6px; border-radius: 4px; background: var(--background-color-low, #e8e8e8); font-weight: 600; }
-.yr_dash__sub-count { opacity: 0.7; font-size: 0.9em; }
-.yr_dash__sub-meta { font-size: 0.85em; opacity: 0.8; }
-/* Single-column vertical layout (в столбик) */
-.yr_dash__node-column { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.yr_dash__node-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border-color-medium, #d0d7de); border-radius: 5px; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
-.yr_dash__node-row:hover { border-color: var(--primary-color-high, #0969da); }
-.yr_dash__node-row--selected { border-color: var(--primary-color-high, #0969da); background: rgba(9, 105, 218, 0.08); font-weight: 600; }
-.yr_dash__node-main { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.yr_dash__node-dot { color: var(--primary-color-high, #0969da); flex-shrink: 0; }
-.yr_dash__node-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yr_dash__node-proto { font-size: 0.72em; padding: 1px 5px; border-radius: 3px; background: var(--background-color-low, #eee); opacity: 0.85; flex-shrink: 0; }
-.yr_dash__node-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.yr_dash__latency { font-size: 0.85em; font-weight: 600; min-width: 54px; text-align: right; }
-.yr_dash__copy-btn { padding: 2px 8px !important; font-size: 0.8em !important; }
-.yr_dash__empty, .yr_dash__empty-sub { padding: 14px; text-align: center; opacity: 0.7; }
+.fkp_dash { width: 100%; }
+.fkp_dash__summary { display: flex; flex-wrap: wrap; gap: 16px; padding: 8px 12px; margin-bottom: 10px; border: 1px solid var(--border-color-medium, #d4d4d4); background: var(--background-color-low, #f9f9f9); }
+.fkp_dash__stat { font-size: 0.92em; }
+.fkp_dash__stat strong { margin-left: 4px; }
+.fkp_dash__toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fkp_dash__section { margin-bottom: 14px; }
+.fkp_dash__section-title { margin-bottom: 8px !important; }
+.fkp_dash__sub-group { margin-bottom: 10px; border: 1px solid var(--border-color-medium, #d4d4d4); }
+.fkp_dash__sub-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--background-color-low, #f4f4f4); border-bottom: 1px solid var(--border-color-medium, #d4d4d4); }
+.fkp_dash__sub-title-wrap { display: flex; align-items: center; gap: 6px; }
+.fkp_dash__sub-kind { font-size: 0.85em; opacity: 0.75; }
+.fkp_dash__sub-count { font-size: 0.85em; opacity: 0.7; }
+.fkp_dash__sub-meta { font-size: 0.85em; opacity: 0.8; }
+.fkp_dash__table { width: 100%; margin: 0 !important; }
+.fkp_dash__row { cursor: pointer; }
+.fkp_dash__row:hover { background: var(--background-color-low, rgba(0,0,0,0.03)); }
+.fkp_dash__row--selected { background: rgba(9, 105, 218, 0.08); font-weight: 600; }
+.fkp_dash__cell-name { width: 100%; }
+.fkp_dash__radio { margin-right: 8px; color: var(--primary-color-high, #0969da); }
+.fkp_dash__name { margin-right: 8px; }
+.fkp_dash__proto { font-size: 0.78em; opacity: 0.7; }
+.fkp_dash__cell-lat { white-space: nowrap; text-align: right; min-width: 72px; font-weight: 600; }
+.fkp_dash__cell-act { white-space: nowrap; text-align: right; }
+.fkp_dash__btn { padding: 2px 8px !important; font-size: 0.85em !important; margin-left: 4px; }
+.fkp_dashboard-page__outbound-grid__item__latency--green { color: var(--success-color-medium, #1a7f37); }
+.fkp_dashboard-page__outbound-grid__item__latency--yellow { color: var(--warn-color-medium, #9a6700); }
+.fkp_dashboard-page__outbound-grid__item__latency--red { color: var(--error-color-medium, #cf222e); }
+.fkp_dashboard-page__outbound-grid__item__latency--empty { opacity: 0.6; }
+.fkp_dash__empty, .fkp_dash__empty-sub { padding: 12px; text-align: center; opacity: 0.7; }
 `;
 
 export function render(): HTMLElement {
-  return E('div', { id: 'yr-dashboard-root', class: 'yr_dash' }, [
-    E('div', { class: 'yr_dash__widgets' }, [
-      E('div', { class: 'yr_dash__widget' }, [
-        E('div', { class: 'yr_dash__widget-label' }, _('Upload Traffic')),
-        E('div', { id: 'yr-dash-up', class: 'yr_dash__widget-value' }, '0 B'),
+  return E('div', { id: 'yr-dashboard-root', class: 'fkp_dash' }, [
+    E('div', { class: 'fkp_dash__summary' }, [
+      E('span', { class: 'fkp_dash__stat' }, [
+        _('Upload Traffic') + ':',
+        E('strong', { id: 'yr-dash-up' }, '0 B'),
       ]),
-      E('div', { class: 'yr_dash__widget' }, [
-        E('div', { class: 'yr_dash__widget-label' }, _('Download Traffic')),
-        E('div', { id: 'yr-dash-down', class: 'yr_dash__widget-value' }, '0 B'),
+      E('span', { class: 'fkp_dash__stat' }, [
+        _('Download Traffic') + ':',
+        E('strong', { id: 'yr-dash-down' }, '0 B'),
       ]),
-      E('div', { class: 'yr_dash__widget' }, [
-        E('div', { class: 'yr_dash__widget-label' }, _('Active Sections')),
-        E('div', { id: 'yr-dash-sections-count', class: 'yr_dash__widget-value' }, '0'),
+      E('span', { class: 'fkp_dash__stat' }, [
+        _('Active Sections') + ':',
+        E('strong', { id: 'yr-dash-sections-count' }, '0'),
       ]),
     ]),
-    E('div', { class: 'yr_dash__toolbar' }, [
+    E('div', { class: 'fkp_dash__toolbar' }, [
       E('button', { id: 'yr-dash-ping', type: 'button', class: 'btn cbi-button cbi-button-action' }, _('Test Latency')),
       E('button', { id: 'yr-dash-upd-subs', type: 'button', class: 'btn cbi-button cbi-button-neutral' }, _('Update Subscriptions')),
       E('button', { id: 'yr-dash-upd-lists', type: 'button', class: 'btn cbi-button cbi-button-neutral' }, _('Update Lists')),
       E('button', { id: 'yr-dash-refresh', type: 'button', class: 'btn cbi-button cbi-button-neutral' }, _('Refresh')),
     ]),
     E('div', { id: 'yr-dash-sections' }, [
-      E('div', { class: 'yr_dash__empty' }, _('Loading dashboard...')),
+      E('div', { class: 'fkp_dash__empty' }, _('Loading dashboard...')),
     ]),
   ]);
 }
@@ -286,12 +304,12 @@ export function initController() {
     const refresh = async () => {
       try {
         lastData = await fetchDashboard();
-        renderDashboardContent(root, lastData, handleSelect);
+        renderDashboardContent(root, lastData, handleSelect, handlePingNode);
       } catch {
         const container = root.querySelector('#yr-dash-sections');
         if (container && !lastData) {
           container.replaceChildren(
-            E('div', { class: 'yr_dash__empty' }, _('Dashboard currently unavailable')),
+            E('div', { class: 'fkp_dash__empty' }, _('Dashboard currently unavailable')),
           );
         }
       }
@@ -309,6 +327,19 @@ export function initController() {
         showToast(err instanceof Error ? err.message : _('Failed to switch server'), 'error');
       } finally {
         busyAction = false;
+      }
+    };
+
+    const handlePingNode = async (tag: string, btn: HTMLElement) => {
+      btn.setAttribute('disabled', 'disabled');
+      try {
+        const res = await fs.exec('/usr/bin/yuroray', ['test_latency', tag]);
+        if (res.code !== 0) throw new Error(res.stderr || _('Ping failed'));
+        await refresh();
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : _('Ping failed'), 'error');
+      } finally {
+        btn.removeAttribute('disabled');
       }
     };
 
@@ -331,7 +362,7 @@ export function initController() {
     };
 
     root.querySelector('#yr-dash-ping')?.addEventListener('click', () =>
-      runAction('test_latency', _('Latency updated from Xray Observatory'), 'yr-dash-ping'),
+      runAction('test_latency', _('Server latency updated'), 'yr-dash-ping'),
     );
     root.querySelector('#yr-dash-upd-subs')?.addEventListener('click', () =>
       runAction('update_subscriptions', _('Subscriptions updated'), 'yr-dash-upd-subs'),

@@ -5,6 +5,7 @@
 let fs = require("fs");
 let common = require("core.common");
 let packages = require("core.packages");
+let uci = require("core.uci");
 
 let as_string = common.as_string;
 
@@ -70,6 +71,19 @@ function detect_user_agent() {
     return ver != "" ? "xray/" + ver : "xray";
 }
 
+function detect_device_locale() {
+    let lang = lc(clean_header_value(uci.get("luci", "main", "lang")));
+    if (lang == "" || lang == "auto")
+        return "en-US";
+    if (lang == "ru")
+        return "ru-RU";
+    if (lang == "en")
+        return "en-US";
+    if (index(lang, "_") >= 0)
+        lang = replace(lang, /_/g, "-");
+    return lang;
+}
+
 // Called ONLY when the user clicks "Auto" in Settings UI.
 function generate_auto_profile() {
     return {
@@ -77,7 +91,8 @@ function generate_auto_profile() {
         sub_hwid: generate_hwid(),
         sub_device_os: "OpenWrt Linux",
         sub_ver_os: detect_os_version(),
-        sub_device_model: detect_device_model()
+        sub_device_model: detect_device_model(),
+        sub_device_locale: detect_device_locale()
     };
 }
 
@@ -91,7 +106,8 @@ function resolve_headers(settings, extra_lines) {
         [ "sub_hwid", "X-HWID" ],
         [ "sub_device_os", "X-Device-OS" ],
         [ "sub_ver_os", "X-Ver-OS" ],
-        [ "sub_device_model", "X-Device-Model" ]
+        [ "sub_device_model", "X-Device-Model" ],
+        [ "sub_device_locale", "X-Device-Locale" ]
     ];
 
     for (let pair in mapping) {

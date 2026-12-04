@@ -1,5 +1,6 @@
 // Logs tab: live Yuroray + Xray-core syslog viewer with level filtering, search, copy and download.
 import { MONOSPACE_FONT, YURORAY_UCI_PACKAGE } from '../../../constants';
+import { callUbus } from '../../../helpers/callUbus';
 import { E } from '../../../helpers/element';
 import { copyToClipboard } from '../../../helpers/copyToClipboard';
 import { isDocumentVisible } from '../../../helpers/isDocumentVisible';
@@ -75,6 +76,16 @@ export function initController() {
 
     const refresh = async () => {
       try {
+        const ubusRes = await callUbus<{ text?: string }>({
+          object: 'yuroray',
+          method: 'log_text',
+          timeoutMs: 3000,
+        });
+        if (ubusRes.success && typeof ubusRes.data?.text === 'string') {
+          rawText = ubusRes.data.text;
+          updateView(root);
+          return;
+        }
         const res = await fs.exec('/usr/bin/yuroray', ['logs']);
         if (res.code === 0) {
           rawText = res.stdout || '';

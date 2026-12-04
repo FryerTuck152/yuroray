@@ -26,6 +26,11 @@ const HEADER_FIELDS = [
     desc: _('Router/device model sent in subscription requests. Empty by default'),
   },
   {
+    key: 'sub_device_locale',
+    title: _('Subscription Device Locale (X-Device-Locale)'),
+    desc: _('Device locale sent in subscription requests (e.g. ru-RU, en-US). Empty by default'),
+  },
+  {
     key: 'sub_user_agent',
     title: _('Subscription User-Agent'),
     desc: _('User-Agent header sent when fetching subscriptions. Empty by default'),

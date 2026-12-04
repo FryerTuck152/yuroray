@@ -33,8 +33,14 @@ function xray_running() {
     return xray_pid() > 0;
 }
 
+function service_enabled() {
+    let links = fs.glob("/etc/rc.d/S*yuroray");
+    return type(links) == "array" && length(links) > 0;
+}
+
 return {
     pid_is_xray,
     xray_pid,
-    xray_running
+    xray_running,
+    service_enabled
 };

@@ -1,5 +1,6 @@
-// Monitoring tab: Active & Closed connections via /proc/net/nf_conntrack (zero Clash API, auto-pauses when hidden).
+// Monitoring tab: native LuCI table of Active & Closed connections with resolved device names.
 import { YURORAY_UCI_PACKAGE } from '../../../constants';
+import { callUbus } from '../../../helpers/callUbus';
 import { E } from '../../../helpers/element';
 import { isDocumentVisible } from '../../../helpers/isDocumentVisible';
 import { onMount } from '../../../helpers/onMount';
@@ -12,6 +13,8 @@ interface ConnItem {
   source_ip: string;
   source_port: number;
   device: string;
+  device_name?: string;
+  mac?: string;
   destination_ip: string;
   destination_port: number;
   upload: number;
@@ -35,17 +38,32 @@ let latest: ConnPayload = { active: [], closed: [] };
 export const styles = `
 #cbi-${YURORAY_UCI_PACKAGE}-monitoring-_mount_node { display: block !important; width: 100% !important; }
 #cbi-${YURORAY_UCI_PACKAGE}-monitoring > h3 { display: none; }
-.yr_mon { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.yr_mon__bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.yr_mon__search { flex: 1 1 200px; min-width: 160px; }
-.yr_mon__table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border-color-medium, #d0d7de); border-radius: 6px; }
-.yr_mon__table { width: 100%; border-collapse: collapse; font-size: 0.88em; }
-.yr_mon__table th, .yr_mon__table td { padding: 6px 8px; border-bottom: 1px solid var(--border-color-low, #e5e5e5); text-align: left; white-space: nowrap; }
-.yr_mon__table th { background: var(--background-color-low, #f4f4f4); font-weight: 600; }
-.yr_mon__route-proxy { color: #0969da; font-weight: 600; }
-.yr_mon__route-direct { opacity: 0.75; }
-.yr_mon__empty { padding: 14px; text-align: center; opacity: 0.7; }
+.fkp_mon { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.fkp_mon__bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fkp_mon__search { flex: 1 1 200px; min-width: 160px; }
+.fkp_mon__table-wrap { width: 100%; overflow-x: auto; }
+.fkp_mon__table { width: 100%; margin: 0 !important; }
+.fkp_mon__dev-name { font-weight: 600; }
+.fkp_mon__dev-sub { font-size: 0.85em; opacity: 0.75; }
+.fkp_mon__route-proxy { color: var(--primary-color-high, #0969da); font-weight: 600; }
+.fkp_mon__route-direct { opacity: 0.75; }
+.fkp_mon__empty { padding: 14px; text-align: center; opacity: 0.7; }
 `;
+
+function renderDeviceCell(c: ConnItem): HTMLElement {
+  const name = c.device_name || (c.device && c.device !== c.source_ip ? c.device : '');
+  const addr = `${c.source_ip}:${c.source_port}`;
+  if (!name) {
+    return E('td', { class: 'td' }, [
+      E('div', { class: 'fkp_mon__dev-name' }, addr),
+      ...(c.mac ? [E('div', { class: 'fkp_mon__dev-sub' }, c.mac)] : []),
+    ]);
+  }
+  return E('td', { class: 'td' }, [
+    E('div', { class: 'fkp_mon__dev-name' }, name),
+    E('div', { class: 'fkp_mon__dev-sub' }, c.mac ? `${addr} · ${c.mac}` : addr),
+  ]);
+}
 
 function renderRows(root: HTMLElement) {
   const tbody = root.querySelector('#yr-mon-tbody');
@@ -58,6 +76,8 @@ function renderRows(root: HTMLElement) {
     if (routeFilter && c.route !== routeFilter) return false;
     if (!q) return true;
     return (
+      (c.device_name || '').toLowerCase().includes(q) ||
+      (c.mac || '').toLowerCase().includes(q) ||
       c.device.toLowerCase().includes(q) ||
       c.source_ip.includes(q) ||
       c.destination_ip.includes(q) ||
@@ -72,34 +92,50 @@ function renderRows(root: HTMLElement) {
 
   if (filtered.length === 0) {
     tbody.replaceChildren(
-      E('tr', {}, [
-        E('td', { colSpan: 6, class: 'yr_mon__empty' }, _('No matching connections')),
+      E('tr', { class: 'tr' }, [
+        E('td', { colSpan: 6, class: 'td fkp_mon__empty' }, _('No matching connections')),
       ]),
     );
     return;
   }
 
   const rows = filtered.map((c) =>
-    E('tr', {}, [
-      E('td', {}, c.protocol.toUpperCase()),
-      E('td', {}, `${c.device} (${c.source_ip}:${c.source_port})`),
-      E('td', {}, `${c.destination_ip}:${c.destination_port}`),
+    E('tr', { class: 'tr' }, [
+      E('td', { class: 'td' }, c.protocol.toUpperCase()),
+      renderDeviceCell(c),
+      E('td', { class: 'td' }, `${c.destination_ip}:${c.destination_port}`),
       E(
         'td',
-        { class: c.route === 'proxy' ? 'yr_mon__route-proxy' : 'yr_mon__route-direct' },
+        { class: `td ${c.route === 'proxy' ? 'fkp_mon__route-proxy' : 'fkp_mon__route-direct'}` },
         c.route.toUpperCase(),
       ),
-      E('td', {}, prettyBytes(c.upload || 0)),
-      E('td', {}, prettyBytes(c.download || 0)),
+      E('td', { class: 'td' }, prettyBytes(c.upload || 0)),
+      E('td', { class: 'td' }, prettyBytes(c.download || 0)),
     ]),
   );
 
   tbody.replaceChildren(...rows);
 }
 
+async function fetchConnections(): Promise<ConnPayload | null> {
+  const ubusRes = await callUbus<ConnPayload>({
+    object: 'yuroray',
+    method: 'connections',
+    timeoutMs: 3000,
+  });
+  if (ubusRes.success && ubusRes.data) {
+    return ubusRes.data;
+  }
+  const res = await fs.exec('/usr/bin/yuroray', ['connections']);
+  if (res.code === 0 && res.stdout) {
+    return JSON.parse(res.stdout) as ConnPayload;
+  }
+  return null;
+}
+
 export function render(): HTMLElement {
-  return E('div', { id: 'yr-monitoring-root', class: 'yr_mon' }, [
-    E('div', { class: 'yr_mon__bar' }, [
+  return E('div', { id: 'yr-monitoring-root', class: 'fkp_mon' }, [
+    E('div', { class: 'fkp_mon__bar' }, [
       E('button', { id: 'yr-mon-tab-active', type: 'button', class: 'btn cbi-button cbi-button-action' }, _('Active')),
       E('button', { id: 'yr-mon-tab-closed', type: 'button', class: 'btn cbi-button cbi-button-neutral' }, _('Closed')),
       E('select', { id: 'yr-mon-route', class: 'cbi-input-select' }, [
@@ -110,26 +146,26 @@ export function render(): HTMLElement {
       E('input', {
         id: 'yr-mon-search',
         type: 'text',
-        class: 'cbi-input-text yr_mon__search',
-        placeholder: _('Search IP, device, port...'),
+        class: 'cbi-input-text fkp_mon__search',
+        placeholder: _('Search device, IP, MAC, port...'),
       }),
       E('button', { id: 'yr-mon-pause', type: 'button', class: 'btn cbi-button cbi-button-neutral' }, _('Pause')),
       E('span', { id: 'yr-mon-count', style: 'opacity:0.75;font-size:0.9em;' }, '0'),
     ]),
-    E('div', { class: 'yr_mon__table-wrap' }, [
-      E('table', { class: 'yr_mon__table' }, [
+    E('div', { class: 'fkp_mon__table-wrap' }, [
+      E('table', { class: 'table fkp_mon__table' }, [
         E('thead', {}, [
-          E('tr', {}, [
-            E('th', {}, _('Proto')),
-            E('th', {}, _('Device / Source')),
-            E('th', {}, _('Destination')),
-            E('th', {}, _('Route')),
-            E('th', {}, _('Upload')),
-            E('th', {}, _('Download')),
+          E('tr', { class: 'tr table-titles' }, [
+            E('th', { class: 'th' }, _('Proto')),
+            E('th', { class: 'th' }, _('Device')),
+            E('th', { class: 'th' }, _('Destination')),
+            E('th', { class: 'th' }, _('Route')),
+            E('th', { class: 'th' }, _('Upload')),
+            E('th', { class: 'th' }, _('Download')),
           ]),
         ]),
         E('tbody', { id: 'yr-mon-tbody' }, [
-          E('tr', {}, [E('td', { colSpan: 6, class: 'yr_mon__empty' }, _('Loading connections...'))]),
+          E('tr', { class: 'tr' }, [E('td', { colSpan: 6, class: 'td fkp_mon__empty' }, _('Loading connections...'))]),
         ]),
       ]),
     ]),
@@ -143,9 +179,9 @@ export function initController() {
     const refresh = async () => {
       if (paused) return;
       try {
-        const res = await fs.exec('/usr/bin/yuroray', ['connections']);
-        if (res.code === 0 && res.stdout) {
-          latest = JSON.parse(res.stdout) as ConnPayload;
+        const data = await fetchConnections();
+        if (data) {
+          latest = data;
           renderRows(root);
         }
       } catch {

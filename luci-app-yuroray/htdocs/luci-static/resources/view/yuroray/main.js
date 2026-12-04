@@ -104,6 +104,115 @@ var DOMAIN_LIST_INCLUDES = {
 var COMMAND_TIMEOUT = 1e4;
 var MONOSPACE_FONT = 'ui-monospace, "Cascadia Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
 
+// src/helpers/alignLuciRpcTimeout.ts
+var LUCI_RPC_TIMEOUT_DEFAULT_SECONDS = 20;
+var LUCI_RPC_TIMEOUT_HEADROOM_SECONDS = 5;
+function alignLuciRpcTimeout(timeoutMs) {
+  const env = typeof L === "undefined" ? void 0 : L?.env;
+  if (!env || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    return;
+  }
+  const required2 = Math.ceil(timeoutMs / 1e3) + LUCI_RPC_TIMEOUT_HEADROOM_SECONDS;
+  const current = typeof env.rpctimeout === "number" && Number.isFinite(env.rpctimeout) ? env.rpctimeout : LUCI_RPC_TIMEOUT_DEFAULT_SECONDS;
+  if (current < required2) {
+    env.rpctimeout = required2;
+  }
+}
+
+// src/yuroray/services/logger.service.ts
+function write(level, args) {
+  console[level](`[${level.toUpperCase()}]`, ...args);
+}
+var logger = {
+  debug: (...args) => write("debug", args),
+  info: (...args) => write("info", args),
+  warn: (...args) => write("warn", args),
+  error: (...args) => write("error", args)
+};
+
+// src/helpers/withTimeout.ts
+async function withTimeout(promise, timeoutMs, operationName, timeoutMessage = _("Operation timed out")) {
+  let timeoutId;
+  const start = performance.now();
+  const timeoutPromise = new Promise((_2, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
+  });
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    clearTimeout(timeoutId);
+    const elapsed = performance.now() - start;
+    logger.debug("[SHELL]", `[${operationName}] took ${elapsed.toFixed(2)} ms`);
+  }
+}
+
+// src/helpers/callUbus.ts
+function rpcModule() {
+  const candidate = typeof rpc === "undefined" ? void 0 : rpc;
+  return candidate;
+}
+var UNAVAILABLE_STATUS = /* @__PURE__ */ new Set([
+  2,
+  // invalid argument
+  4,
+  // method not found
+  5,
+  // not found
+  6
+  // permission denied
+]);
+function isUnavailable(error) {
+  const status = error?.ubus_rpc_status;
+  if (typeof status === "number") {
+    return UNAVAILABLE_STATUS.has(status);
+  }
+  const message2 = error instanceof Error ? error.message : String(error ?? "");
+  return /not found|permission denied|Object not found/i.test(message2);
+}
+var UNAVAILABLE_RETRIES = 2;
+var UNAVAILABLE_RETRY_MS = 700;
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+async function callUbus(options) {
+  const attempts = options.retryUnavailable === false ? 1 : UNAVAILABLE_RETRIES + 1;
+  let last = await callUbusOnce(options);
+  for (let attempt = 1; attempt < attempts && !last.success && last.unavailable; attempt++) {
+    await wait(UNAVAILABLE_RETRY_MS);
+    last = await callUbusOnce(options);
+  }
+  return last;
+}
+async function callUbusOnce({
+  object,
+  method,
+  params = {},
+  timeoutMs,
+  nobatch
+}) {
+  const rpc2 = rpcModule();
+  if (!rpc2) {
+    return { success: false, message: "rpc unavailable", unavailable: true };
+  }
+  alignLuciRpcTimeout(timeoutMs);
+  try {
+    const names = Object.keys(params);
+    const request = rpc2.declare({ object, method, params: names, nobatch });
+    const call = request(...names.map((name) => params[name]));
+    const data = await withTimeout(call, timeoutMs, `${object}.${method}`);
+    if (data === null || data === void 0) {
+      return { success: false, message: "empty reply", unavailable: false };
+    }
+    return { success: true, data };
+  } catch (error) {
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : String(error),
+      unavailable: isUnavailable(error)
+    };
+  }
+}
+
 // src/helpers/element.ts
 function element(...args) {
   if (args.length >= 3 && (typeof args[2] === "string" || typeof args[2] === "number")) {
@@ -234,6 +343,14 @@ var pollTimer = null;
 var lastData = null;
 var busyAction = false;
 async function fetchDashboard() {
+  const ubusRes = await callUbus({
+    object: "yuroray",
+    method: "dashboard",
+    timeoutMs: 4e3
+  });
+  if (ubusRes.success && ubusRes.data) {
+    return ubusRes.data;
+  }
   const res = await fs.exec("/usr/bin/yuroray", ["dashboard"]);
   if (res.code !== 0 || !res.stdout) {
     throw new Error(res.stderr || _("Failed to load dashboard"));
@@ -258,16 +375,29 @@ function renderGroupMeta(group) {
     parts.push(`${_("Expires")}: ${exp}`);
   }
   if (parts.length === 0) return null;
-  return textE("span", { class: "yr_dash__sub-meta" }, parts.join(" \u2022 "));
+  return textE("span", { class: "fkp_dash__sub-meta" }, parts.join(" \xB7 "));
 }
-function renderNodeRow(sectionId, node, onSelect) {
+function renderNodeRow(sectionId, node, onSelect, onPingNode) {
   const delayText = node.delay === null ? "\u2014" : node.delay < 0 ? _("Timeout") : `${node.delay} ms`;
-  const delayClass = node.delay === null ? "yr_dash__latency" : `yr_dash__latency ${latencyClassName(node.delay < 0 ? 0 : node.delay)}`;
+  const delayClass = node.delay === null ? "fkp_dash__latency fkp_dashboard-page__outbound-grid__item__latency--empty" : `fkp_dash__latency ${latencyClassName(node.delay < 0 ? 0 : node.delay)}`;
+  const pingBtn = textE(
+    "button",
+    {
+      type: "button",
+      class: "btn cbi-button cbi-button-neutral fkp_dash__btn",
+      title: _("Ping server")
+    },
+    _("Ping")
+  );
+  pingBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    onPingNode(node.tag, pingBtn);
+  });
   const copyBtn = node.link ? textE(
     "button",
     {
       type: "button",
-      class: "btn cbi-button cbi-button-neutral yr_dash__copy-btn",
+      class: "btn cbi-button cbi-button-neutral fkp_dash__btn",
       title: _("Copy link")
     },
     _("Copy")
@@ -280,20 +410,19 @@ function renderNodeRow(sectionId, node, onSelect) {
     });
   }
   const row2 = textE(
-    "div",
+    "tr",
     {
-      class: `yr_dash__node-row${node.selected ? " yr_dash__node-row--selected" : ""}`,
-      role: "button",
-      tabindex: "0"
+      class: `tr fkp_dash__row${node.selected ? " fkp_dash__row--selected" : ""}`
     },
     [
-      textE("div", { class: "yr_dash__node-main" }, [
-        textE("span", { class: "yr_dash__node-dot" }, node.selected ? "\u25CF" : "\u25CB"),
-        textE("span", { class: "yr_dash__node-name" }, node.name),
-        textE("span", { class: "yr_dash__node-proto" }, node.protocol.toUpperCase())
+      textE("td", { class: "td fkp_dash__cell-name" }, [
+        textE("span", { class: "fkp_dash__radio" }, node.selected ? "\u25CF" : "\u25CB"),
+        textE("span", { class: "fkp_dash__name" }, node.name),
+        textE("span", { class: "fkp_dash__proto" }, node.protocol.toUpperCase())
       ]),
-      textE("div", { class: "yr_dash__node-actions" }, [
-        textE("span", { class: delayClass }, delayText),
+      textE("td", { class: `td fkp_dash__cell-lat ${delayClass}` }, delayText),
+      textE("td", { class: "td fkp_dash__cell-act" }, [
+        pingBtn,
         ...copyBtn ? [copyBtn] : []
       ])
     ]
@@ -305,7 +434,7 @@ function renderNodeRow(sectionId, node, onSelect) {
   });
   return row2;
 }
-function renderDashboardContent(root, data, onSelect) {
+function renderDashboardContent(root, data, onSelect, onPingNode) {
   const upEl = root.querySelector("#yr-dash-up");
   const downEl = root.querySelector("#yr-dash-down");
   const secCountEl = root.querySelector("#yr-dash-sections-count");
@@ -316,41 +445,36 @@ function renderDashboardContent(root, data, onSelect) {
   if (!container) return;
   if (!data.sections || data.sections.length === 0) {
     container.replaceChildren(
-      textE("div", { class: "yr_dash__empty" }, _("No active sections configured yet"))
+      textE("div", { class: "cbi-section-descr fkp_dash__empty" }, _("No active sections configured yet"))
     );
     return;
   }
   const sectionEls = data.sections.map((sec) => {
     const groupEls = (sec.groups || []).map((grp) => {
       const metaEl = renderGroupMeta(grp);
-      const header = textE("div", { class: "yr_dash__sub-header" }, [
-        textE("div", { class: "yr_dash__sub-title-wrap" }, [
-          textE(
-            "span",
-            { class: "yr_dash__sub-badge" },
-            grp.kind === "subscription" ? _("Subscription") : _("Manual")
-          ),
-          textE("strong", { class: "yr_dash__sub-title" }, grp.name),
-          textE("span", { class: "yr_dash__sub-count" }, `(${grp.nodes.length})`)
+      const header = textE("div", { class: "fkp_dash__sub-header" }, [
+        textE("div", { class: "fkp_dash__sub-title-wrap" }, [
+          textE("strong", {}, grp.name),
+          textE("span", { class: "fkp_dash__sub-kind" }, `[${grp.kind === "subscription" ? _("Subscription") : _("Manual")}]`),
+          textE("span", { class: "fkp_dash__sub-count" }, `(${grp.nodes.length})`)
         ]),
         ...metaEl ? [metaEl] : []
       ]);
-      const list3 = textE(
-        "div",
-        { class: "yr_dash__node-column" },
-        grp.nodes.length > 0 ? grp.nodes.map((n) => renderNodeRow(sec.id, n, onSelect)) : [textE("div", { class: "yr_dash__empty-sub" }, _("No servers in this subscription"))]
-      );
-      return textE("div", { class: "yr_dash__sub-group" }, [header, list3]);
+      const table = grp.nodes.length > 0 ? textE("table", { class: "table fkp_dash__table" }, [
+        textE(
+          "tbody",
+          {},
+          grp.nodes.map((n) => renderNodeRow(sec.id, n, onSelect, onPingNode))
+        )
+      ]) : textE("div", { class: "fkp_dash__empty-sub" }, _("No servers in this subscription"));
+      return textE("div", { class: "fkp_dash__sub-group" }, [header, table]);
     });
-    return textE("div", { class: "yr_dash__section" }, [
-      textE("div", { class: "yr_dash__section-header" }, [
-        textE("span", { class: "yr_dash__section-title" }, sec.name),
-        textE("span", { class: "yr_dash__section-action" }, sec.action.toUpperCase())
-      ]),
+    return textE("div", { class: "cbi-section fkp_dash__section" }, [
+      textE("h3", { class: "fkp_dash__section-title" }, `${sec.name} (${sec.action.toUpperCase()})`),
       textE(
         "div",
-        { class: "yr_dash__section-body" },
-        groupEls.length > 0 ? groupEls : [textE("div", { class: "yr_dash__empty-sub" }, _("No connection sources"))]
+        { class: "cbi-section-node" },
+        groupEls.length > 0 ? groupEls : [textE("div", { class: "fkp_dash__empty-sub" }, _("No connection sources"))]
       )
     ]);
   });
@@ -359,61 +483,60 @@ function renderDashboardContent(root, data, onSelect) {
 var styles = `
 #cbi-${YURORAY_UCI_PACKAGE}-dashboard-_mount_node { display: block !important; width: 100% !important; }
 #cbi-${YURORAY_UCI_PACKAGE}-dashboard > h3 { display: none; }
-.yr_dash { width: 100%; box-sizing: border-box; }
-.yr_dash__widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
-.yr_dash__widget { border: 1px solid var(--border-color-medium, #d0d7de); border-radius: 6px; padding: 10px 12px; background: var(--background-color-high, transparent); }
-.yr_dash__widget-label { font-size: 0.85em; opacity: 0.75; margin-bottom: 4px; }
-.yr_dash__widget-value { font-size: 1.2em; font-weight: 700; }
-.yr_dash__toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.yr_dash__section { border: 1px solid var(--border-color-medium, #d0d7de); border-radius: 6px; margin-bottom: 14px; overflow: hidden; }
-.yr_dash__section-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--background-color-low, #f0f0f0); font-weight: 700; }
-.yr_dash__section-title { font-size: 1.05em; }
-.yr_dash__section-action { font-size: 0.78em; opacity: 0.75; }
-.yr_dash__section-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; }
-.yr_dash__sub-group { border: 1px solid var(--border-color-low, #e0e0e0); border-radius: 5px; padding: 8px 10px; }
-.yr_dash__sub-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border-color-low, #e5e5e5); }
-.yr_dash__sub-title-wrap { display: flex; align-items: center; gap: 6px; }
-.yr_dash__sub-badge { font-size: 0.75em; padding: 2px 6px; border-radius: 4px; background: var(--background-color-low, #e8e8e8); font-weight: 600; }
-.yr_dash__sub-count { opacity: 0.7; font-size: 0.9em; }
-.yr_dash__sub-meta { font-size: 0.85em; opacity: 0.8; }
-/* Single-column vertical layout (\u0432 \u0441\u0442\u043E\u043B\u0431\u0438\u043A) */
-.yr_dash__node-column { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.yr_dash__node-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border-color-medium, #d0d7de); border-radius: 5px; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
-.yr_dash__node-row:hover { border-color: var(--primary-color-high, #0969da); }
-.yr_dash__node-row--selected { border-color: var(--primary-color-high, #0969da); background: rgba(9, 105, 218, 0.08); font-weight: 600; }
-.yr_dash__node-main { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.yr_dash__node-dot { color: var(--primary-color-high, #0969da); flex-shrink: 0; }
-.yr_dash__node-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yr_dash__node-proto { font-size: 0.72em; padding: 1px 5px; border-radius: 3px; background: var(--background-color-low, #eee); opacity: 0.85; flex-shrink: 0; }
-.yr_dash__node-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.yr_dash__latency { font-size: 0.85em; font-weight: 600; min-width: 54px; text-align: right; }
-.yr_dash__copy-btn { padding: 2px 8px !important; font-size: 0.8em !important; }
-.yr_dash__empty, .yr_dash__empty-sub { padding: 14px; text-align: center; opacity: 0.7; }
+.fkp_dash { width: 100%; }
+.fkp_dash__summary { display: flex; flex-wrap: wrap; gap: 16px; padding: 8px 12px; margin-bottom: 10px; border: 1px solid var(--border-color-medium, #d4d4d4); background: var(--background-color-low, #f9f9f9); }
+.fkp_dash__stat { font-size: 0.92em; }
+.fkp_dash__stat strong { margin-left: 4px; }
+.fkp_dash__toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fkp_dash__section { margin-bottom: 14px; }
+.fkp_dash__section-title { margin-bottom: 8px !important; }
+.fkp_dash__sub-group { margin-bottom: 10px; border: 1px solid var(--border-color-medium, #d4d4d4); }
+.fkp_dash__sub-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--background-color-low, #f4f4f4); border-bottom: 1px solid var(--border-color-medium, #d4d4d4); }
+.fkp_dash__sub-title-wrap { display: flex; align-items: center; gap: 6px; }
+.fkp_dash__sub-kind { font-size: 0.85em; opacity: 0.75; }
+.fkp_dash__sub-count { font-size: 0.85em; opacity: 0.7; }
+.fkp_dash__sub-meta { font-size: 0.85em; opacity: 0.8; }
+.fkp_dash__table { width: 100%; margin: 0 !important; }
+.fkp_dash__row { cursor: pointer; }
+.fkp_dash__row:hover { background: var(--background-color-low, rgba(0,0,0,0.03)); }
+.fkp_dash__row--selected { background: rgba(9, 105, 218, 0.08); font-weight: 600; }
+.fkp_dash__cell-name { width: 100%; }
+.fkp_dash__radio { margin-right: 8px; color: var(--primary-color-high, #0969da); }
+.fkp_dash__name { margin-right: 8px; }
+.fkp_dash__proto { font-size: 0.78em; opacity: 0.7; }
+.fkp_dash__cell-lat { white-space: nowrap; text-align: right; min-width: 72px; font-weight: 600; }
+.fkp_dash__cell-act { white-space: nowrap; text-align: right; }
+.fkp_dash__btn { padding: 2px 8px !important; font-size: 0.85em !important; margin-left: 4px; }
+.fkp_dashboard-page__outbound-grid__item__latency--green { color: var(--success-color-medium, #1a7f37); }
+.fkp_dashboard-page__outbound-grid__item__latency--yellow { color: var(--warn-color-medium, #9a6700); }
+.fkp_dashboard-page__outbound-grid__item__latency--red { color: var(--error-color-medium, #cf222e); }
+.fkp_dashboard-page__outbound-grid__item__latency--empty { opacity: 0.6; }
+.fkp_dash__empty, .fkp_dash__empty-sub { padding: 12px; text-align: center; opacity: 0.7; }
 `;
 function render() {
-  return textE("div", { id: "yr-dashboard-root", class: "yr_dash" }, [
-    textE("div", { class: "yr_dash__widgets" }, [
-      textE("div", { class: "yr_dash__widget" }, [
-        textE("div", { class: "yr_dash__widget-label" }, _("Upload Traffic")),
-        textE("div", { id: "yr-dash-up", class: "yr_dash__widget-value" }, "0 B")
+  return textE("div", { id: "yr-dashboard-root", class: "fkp_dash" }, [
+    textE("div", { class: "fkp_dash__summary" }, [
+      textE("span", { class: "fkp_dash__stat" }, [
+        _("Upload Traffic") + ":",
+        textE("strong", { id: "yr-dash-up" }, "0 B")
       ]),
-      textE("div", { class: "yr_dash__widget" }, [
-        textE("div", { class: "yr_dash__widget-label" }, _("Download Traffic")),
-        textE("div", { id: "yr-dash-down", class: "yr_dash__widget-value" }, "0 B")
+      textE("span", { class: "fkp_dash__stat" }, [
+        _("Download Traffic") + ":",
+        textE("strong", { id: "yr-dash-down" }, "0 B")
       ]),
-      textE("div", { class: "yr_dash__widget" }, [
-        textE("div", { class: "yr_dash__widget-label" }, _("Active Sections")),
-        textE("div", { id: "yr-dash-sections-count", class: "yr_dash__widget-value" }, "0")
+      textE("span", { class: "fkp_dash__stat" }, [
+        _("Active Sections") + ":",
+        textE("strong", { id: "yr-dash-sections-count" }, "0")
       ])
     ]),
-    textE("div", { class: "yr_dash__toolbar" }, [
+    textE("div", { class: "fkp_dash__toolbar" }, [
       textE("button", { id: "yr-dash-ping", type: "button", class: "btn cbi-button cbi-button-action" }, _("Test Latency")),
       textE("button", { id: "yr-dash-upd-subs", type: "button", class: "btn cbi-button cbi-button-neutral" }, _("Update Subscriptions")),
       textE("button", { id: "yr-dash-upd-lists", type: "button", class: "btn cbi-button cbi-button-neutral" }, _("Update Lists")),
       textE("button", { id: "yr-dash-refresh", type: "button", class: "btn cbi-button cbi-button-neutral" }, _("Refresh"))
     ]),
     textE("div", { id: "yr-dash-sections" }, [
-      textE("div", { class: "yr_dash__empty" }, _("Loading dashboard..."))
+      textE("div", { class: "fkp_dash__empty" }, _("Loading dashboard..."))
     ])
   ]);
 }
@@ -423,12 +546,12 @@ function initController() {
     const refresh = async () => {
       try {
         lastData = await fetchDashboard();
-        renderDashboardContent(root, lastData, handleSelect);
+        renderDashboardContent(root, lastData, handleSelect, handlePingNode);
       } catch {
         const container = root.querySelector("#yr-dash-sections");
         if (container && !lastData) {
           container.replaceChildren(
-            textE("div", { class: "yr_dash__empty" }, _("Dashboard currently unavailable"))
+            textE("div", { class: "fkp_dash__empty" }, _("Dashboard currently unavailable"))
           );
         }
       }
@@ -445,6 +568,18 @@ function initController() {
         showToast(err instanceof Error ? err.message : _("Failed to switch server"), "error");
       } finally {
         busyAction = false;
+      }
+    };
+    const handlePingNode = async (tag, btn) => {
+      btn.setAttribute("disabled", "disabled");
+      try {
+        const res = await fs.exec("/usr/bin/yuroray", ["test_latency", tag]);
+        if (res.code !== 0) throw new Error(res.stderr || _("Ping failed"));
+        await refresh();
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : _("Ping failed"), "error");
+      } finally {
+        btn.removeAttribute("disabled");
       }
     };
     const runAction = async (cmd, okMsg, btnId) => {
@@ -466,7 +601,7 @@ function initController() {
     };
     root.querySelector("#yr-dash-ping")?.addEventListener(
       "click",
-      () => runAction("test_latency", _("Latency updated from Xray Observatory"), "yr-dash-ping")
+      () => runAction("test_latency", _("Server latency updated"), "yr-dash-ping")
     );
     root.querySelector("#yr-dash-upd-subs")?.addEventListener(
       "click",
@@ -497,101 +632,433 @@ var DashboardTab = {
   styles
 };
 
+// src/yuroray/helpers/formatDuration.ts
+function formatDuration(seconds3) {
+  const value = Math.max(0, Math.floor(seconds3));
+  const days = Math.floor(value / 86400);
+  const hours = Math.floor(value % 86400 / 3600);
+  const minutes = Math.floor(value % 3600 / 60);
+  if (days > 0) {
+    return hours > 0 ? `${_("%d d").format(days)} ${_("%d h").format(hours)}` : _("%d d").format(days);
+  }
+  if (hours > 0) {
+    return minutes > 0 ? `${_("%d h").format(hours)} ${_("%d min").format(minutes)}` : _("%d h").format(hours);
+  }
+  return minutes > 0 ? _("%d min").format(minutes) : _("%d s").format(value);
+}
+
+// src/yuroray/services/tab.service.ts
+var TabService = class _TabService {
+  constructor() {
+    this.observer = null;
+    this.lastActiveId = null;
+    this.init();
+  }
+  static getInstance() {
+    if (!_TabService.instance) {
+      _TabService.instance = new _TabService();
+    }
+    return _TabService.instance;
+  }
+  init() {
+    this.observer = new MutationObserver(() => this.handleMutations());
+    this.observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+    this.notify();
+  }
+  handleMutations() {
+    this.notify();
+  }
+  getTabsInfo() {
+    const tabs = Array.from(
+      document.querySelectorAll(".cbi-tab, .cbi-tab-disabled")
+    );
+    return tabs.map((el) => ({
+      el,
+      id: el.dataset.tab || "",
+      active: el.classList.contains("cbi-tab") && !el.classList.contains("cbi-tab-disabled")
+    }));
+  }
+  getActiveTabId() {
+    const active = document.querySelector(
+      ".cbi-tab:not(.cbi-tab-disabled)"
+    );
+    return active?.dataset.tab || null;
+  }
+  notify() {
+    const tabs = this.getTabsInfo();
+    const activeId = this.getActiveTabId();
+    if (activeId !== this.lastActiveId) {
+      this.lastActiveId = activeId;
+      this.callback?.(activeId, tabs);
+    }
+  }
+  onChange(callback) {
+    this.callback = callback;
+    this.notify();
+  }
+};
+var TabServiceInstance = TabService.getInstance();
+
+// src/yuroray/services/store.service.ts
+function jsonStableStringify(obj) {
+  return JSON.stringify(obj, (_2, value) => {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      return Object.keys(value).sort().reduce(
+        (acc, key) => {
+          acc[key] = value[key];
+          return acc;
+        },
+        {}
+      );
+    }
+    return value;
+  });
+}
+function jsonEqual(a, b) {
+  try {
+    return jsonStableStringify(a) === jsonStableStringify(b);
+  } catch {
+    return false;
+  }
+}
+var StoreService = class {
+  constructor(initial) {
+    this.listeners = /* @__PURE__ */ new Set();
+    this.value = initial;
+    this.initial = structuredClone(initial);
+  }
+  get() {
+    return this.value;
+  }
+  set(next) {
+    const prev = this.value;
+    const diff = {};
+    for (const key in next) {
+      if (!jsonEqual(next[key], prev[key])) diff[key] = next[key];
+    }
+    if (Object.keys(diff).length === 0) {
+      return;
+    }
+    const merged = { ...prev, ...next };
+    this.value = merged;
+    this.listeners.forEach((cb) => cb(this.value, prev, diff));
+  }
+  reset(keys) {
+    const prev = this.value;
+    const next = structuredClone(this.value);
+    if (keys && keys.length > 0) {
+      keys.forEach((key) => {
+        next[key] = structuredClone(this.initial[key]);
+      });
+    } else {
+      Object.assign(next, structuredClone(this.initial));
+    }
+    if (jsonEqual(prev, next)) return;
+    this.value = next;
+    const diff = {};
+    for (const key in next) {
+      if (!jsonEqual(next[key], prev[key])) diff[key] = next[key];
+    }
+    this.listeners.forEach((cb) => cb(this.value, prev, diff));
+  }
+  subscribe(cb) {
+    this.listeners.add(cb);
+    cb(this.value, this.value, {});
+    return () => this.listeners.delete(cb);
+  }
+  unsubscribe(cb) {
+    this.listeners.delete(cb);
+  }
+  subscribeKey(key, cb) {
+    let prev = this.value[key];
+    const wrapper = (val) => {
+      if (!jsonEqual(val[key], prev)) {
+        prev = val[key];
+        cb(val[key]);
+      }
+    };
+    this.listeners.add(wrapper);
+    return () => this.listeners.delete(wrapper);
+  }
+};
+var initialStore = {
+  tabService: {
+    current: "",
+    all: []
+  },
+  bandwidthWidget: {
+    loading: true,
+    failed: false,
+    data: { up: 0, down: 0 }
+  },
+  trafficTotalWidget: {
+    loading: true,
+    failed: false,
+    data: { downloadTotal: 0, uploadTotal: 0 }
+  },
+  connectionsWidget: {
+    loading: true,
+    failed: false,
+    data: { connections: 0 }
+  },
+  coreUsageWidget: {
+    loading: true,
+    failed: false,
+    data: { cpu: null, memory: 0, startedAt: 0 }
+  },
+  serviceState: {
+    loading: true,
+    failed: false,
+    data: {
+      singbox: 0,
+      forkopRunning: 0,
+      forkopEnabled: 0,
+      forkopBusy: null
+    }
+  },
+  sectionsWidget: {
+    loading: true,
+    failed: false,
+    data: [],
+    hasRemoteLists: false
+  },
+  diagnosticsRunAction: { loading: false, finished: null },
+  diagnosticsChecks: [],
+  diagnosticsActions: {
+    restart: { loading: false },
+    start: { loading: false },
+    stop: { loading: false },
+    enable: { loading: false },
+    disable: { loading: false },
+    report: { loading: false }
+  },
+  diagnosticsSystemInfo: {
+    loading: false,
+    loaded: false,
+    capabilitiesLoaded: false,
+    forkop_version: "",
+    luci_app_version: "",
+    sing_box_version: "",
+    sing_box_variant: "",
+    server_inbounds_enabled_count: 0,
+    sections_enabled_count: 0,
+    openwrt_version: "",
+    device_model: ""
+  }
+};
+var store = new StoreService(initialStore);
+
+// src/yuroray/services/core.service.ts
+var STATE_POLL_INTERVAL_MS = 1e4;
+var statePollTimer = null;
+async function refreshYurorayServiceState() {
+  const res = await callUbus({
+    object: "yuroray",
+    method: "state",
+    timeoutMs: 3e3
+  });
+  if (res.success && res.data) {
+    const running = res.data.service?.running ? 1 : 0;
+    const enabled = res.data.enabled ? 1 : 0;
+    store.set({
+      serviceState: {
+        loading: false,
+        failed: false,
+        data: {
+          singbox: running,
+          forkopRunning: running,
+          forkopEnabled: enabled,
+          forkopBusy: null
+        }
+      }
+    });
+  }
+}
+function coreService() {
+  TabServiceInstance.onChange((activeId, tabs) => {
+    logger.info("[TAB]", activeId);
+    store.set({
+      tabService: {
+        current: activeId || "",
+        all: tabs.map((tab) => tab.id)
+      }
+    });
+  });
+  void refreshYurorayServiceState();
+  if (statePollTimer) {
+    clearInterval(statePollTimer);
+  }
+  statePollTimer = setInterval(() => {
+    if (isDocumentVisible()) {
+      void refreshYurorayServiceState();
+    }
+  }, STATE_POLL_INTERVAL_MS);
+}
+
 // src/yuroray/tabs/diagnostic/index.ts
-function badge(ok, text4) {
-  return textE(
-    "span",
-    { class: `yr_status__badge ${ok ? "yr_status__badge--ok" : "yr_status__badge--err"}` },
-    text4
-  );
+var currentAutostart = true;
+function statusSpan(ok, text4) {
+  return textE("span", { class: ok ? "fkp_diag__ok" : "fkp_diag__err" }, text4);
 }
-function kvRow(label, value) {
-  return textE("div", { class: "yr_status__row" }, [
-    textE("span", { class: "yr_status__label" }, label),
-    typeof value === "string" ? textE("span", { class: "yr_status__val" }, value) : value
-  ]);
-}
-function renderDiagCards(root, d) {
-  const host = root.querySelector("#yr-status-cards");
-  if (!host) return;
-  const wanIpsText = d.wan_isp.has_wan_ip ? `${d.wan_isp.wan_ips.join(", ")}${d.wan_isp.behind_cgnat ? " (CGNAT)" : d.wan_isp.wan_public ? " (Public)" : " (Private)"}` : _("No IP assigned");
-  const ispBadge = d.wan_isp.isp_internet_ok ? badge(
-    true,
-    d.wan_isp.latency_ms >= 0 ? `${_("Working")} (${d.wan_isp.latency_ms} ms)` : _("Working")
-  ) : badge(false, d.wan_isp.error || _("Unreachable"));
-  const rssMb = d.service.rss_kb > 0 ? `${(d.service.rss_kb / 1024).toFixed(1)} MB` : "\u2014";
-  const memAvailMb = d.service.mem?.available_kb ? `${(d.service.mem.available_kb / 1024).toFixed(0)} / ${(d.service.mem.total_kb / 1024).toFixed(0)} MB` : "\u2014";
-  host.replaceChildren(
-    textE("div", { class: "yr_status__card" }, [
-      textE("h4", {}, _("Service & Xray-core")),
-      kvRow(_("Service Status"), badge(d.service.running, d.service.running ? _("Running") : _("Stopped"))),
-      kvRow(_("Xray-core"), d.core.installed ? `${d.core.version || _("Installed")}` : badge(false, _("Not installed"))),
-      kvRow(_("Xray Memory (RSS)"), rssMb),
-      kvRow(_("Router Free / Total RAM"), memAvailMb)
-    ]),
-    textE("div", { class: "yr_status__card" }, [
-      textE("h4", {}, _("WAN & ISP Internet Test")),
-      kvRow(_("WAN Interface"), d.wan_isp.wan_interface || _("Not detected")),
-      kvRow(_("WAN Provider IP"), badge(d.wan_isp.has_wan_ip, wanIpsText)),
-      kvRow(_("ISP Internet (Direct)"), ispBadge)
-    ]),
-    textE("div", { class: "yr_status__card" }, [
-      textE("h4", {}, _("DNS & Proxy Connectivity")),
-      kvRow(
-        _("DNS Resolution"),
-        badge(d.dns.ok, d.dns.ok ? d.dns.resolved.join(", ") : _("Failed"))
-      ),
-      kvRow(
-        _("Current Exit IP"),
-        badge(d.traffic.answered, d.traffic.answered ? d.traffic.exit_ip : _("Unavailable"))
+function tableSection(title, rows) {
+  return textE("div", { class: "cbi-section fkp_diag__section" }, [
+    textE("h3", {}, title),
+    textE("table", { class: "table fkp_diag__table" }, [
+      textE(
+        "tbody",
+        {},
+        rows.map(
+          ([k, v]) => textE("tr", { class: "tr" }, [
+            textE("td", { class: "td fkp_diag__key" }, k),
+            textE("td", { class: "td fkp_diag__val" }, typeof v === "string" ? v : [v])
+          ])
+        )
       )
     ])
+  ]);
+}
+function updateAutostartButton(root, enabled) {
+  currentAutostart = enabled;
+  const btn = root.querySelector("#yr-btn-autostart");
+  if (!btn) return;
+  btn.textContent = enabled ? _("Disable Autostart") : _("Enable Autostart");
+  btn.className = `btn cbi-button ${enabled ? "cbi-button-reset" : "cbi-button-apply"}`;
+}
+function renderDiagTables(root, d) {
+  const host = root.querySelector("#yr-status-tables");
+  if (!host) return;
+  updateAutostartButton(root, Boolean(d.service.enabled));
+  const rssMb = d.service.rss_kb > 0 ? `${(d.service.rss_kb / 1024).toFixed(1)} MB` : "\u2014";
+  const memAvailMb = d.service.mem?.available_kb ? `${(d.service.mem.available_kb / 1024).toFixed(0)} / ${(d.service.mem.total_kb / 1024).toFixed(0)} MB` : "\u2014";
+  const conflictsText = d.service.conflicts && d.service.conflicts.length > 0 ? d.service.conflicts.map((c) => `${c.table} (${c.kind})`).join(", ") : _("None");
+  const serviceRows = [
+    [_("Service Status"), statusSpan(d.service.running, d.service.running ? _("Running") : _("Stopped"))],
+    [_("Autostart"), statusSpan(Boolean(d.service.enabled), d.service.enabled ? _("Enabled") : _("Disabled"))],
+    [_("Uptime"), d.service.running && d.service.uptime >= 0 ? formatDuration(d.service.uptime) : "\u2014"],
+    [_("Xray-core"), d.core.installed ? `${d.core.version || _("Installed")}` : statusSpan(false, _("Not installed"))],
+    [_("Xray Memory (RSS)"), rssMb],
+    [_("Router Free / Total RAM"), memAvailMb],
+    [_("Conflicts"), d.service.conflicts && d.service.conflicts.length > 0 ? statusSpan(false, conflictsText) : conflictsText],
+    [_("Last Error"), d.service.last_error ? statusSpan(false, d.service.last_error) : _("None")]
+  ];
+  const dnsRows = [
+    [
+      `${_("Main DNS")}${d.dns.main?.servers ? ` (${d.dns.main.servers})` : ""}`,
+      statusSpan(
+        Boolean(d.dns.main ? d.dns.main.answered : d.dns.ok),
+        d.dns.main ? `${d.dns.main.answered ? _("OK") : _("Failed")} \u2014 ${d.dns.main.status} (${d.dns.main.ms} ms)` : d.dns.ok ? d.dns.resolved.join(", ") : _("Failed")
+      )
+    ],
+    ...d.dns.bootstrap ? [
+      [
+        `${_("Bootstrap DNS")} (${d.dns.bootstrap.servers})`,
+        statusSpan(
+          d.dns.bootstrap.answered,
+          `${d.dns.bootstrap.answered ? _("OK") : _("Failed")} \u2014 ${d.dns.bootstrap.status} (${d.dns.bootstrap.ms} ms)`
+        )
+      ]
+    ] : [],
+    ...d.dns.local ? [
+      [
+        _("Local DNS (127.0.0.1)"),
+        statusSpan(
+          d.dns.local.answered,
+          `${d.dns.local.answered ? _("OK") : _("Failed")} \u2014 ${d.dns.local.status} (${d.dns.local.ms} ms)`
+        )
+      ]
+    ] : []
+  ];
+  const trafficRows = [
+    [
+      _("Router Traffic"),
+      d.traffic.router?.excluded ? _("Excluded (@system)") : d.traffic.answered ? statusSpan(true, _("Routed via Yuroray")) : statusSpan(false, _("Unavailable"))
+    ],
+    [
+      _("FakeIP Check"),
+      d.traffic.router?.fakeip ? statusSpan(false, `${_("FakeIP leaked")}: ${d.traffic.exit_ip}`) : _("OK")
+    ],
+    [
+      _("Current Exit IP"),
+      statusSpan(d.traffic.answered, d.traffic.answered ? d.traffic.exit_ip : _("Unavailable"))
+    ]
+  ];
+  const wanIpsText = d.wan_isp.has_wan_ip ? `${d.wan_isp.wan_ips.join(", ")}${d.wan_isp.behind_cgnat ? " (CGNAT)" : d.wan_isp.wan_public ? " (Public)" : " (Private)"}` : _("No IP assigned");
+  const ispStatus = d.wan_isp.isp_internet_ok ? statusSpan(
+    true,
+    d.wan_isp.latency_ms >= 0 ? `${_("Available")} (${d.wan_isp.latency_ms} ms)` : _("Available")
+  ) : statusSpan(false, d.wan_isp.error || _("Unreachable"));
+  const providerRows = [
+    [_("WAN Interface"), d.wan_isp.wan_interface || _("Not detected")],
+    [_("WAN Provider IP"), statusSpan(d.wan_isp.has_wan_ip, wanIpsText)],
+    [_("ISP Direct Internet"), ispStatus]
+  ];
+  host.replaceChildren(
+    tableSection(_("Service"), serviceRows),
+    tableSection(_("DNS"), dnsRows),
+    tableSection(_("Traffic"), trafficRows),
+    tableSection(_("Provider Availability"), providerRows)
   );
 }
 function renderUpdatesCard(root, u) {
   const box = root.querySelector("#yr-updates-info");
   if (!box) return;
   box.replaceChildren(
-    kvRow(
-      _("Yuroray App"),
-      `${u.app.current || "dev"} \u2192 ${u.app.latest || "\u2014"}${u.app.update_available ? ` (${_("Update available")})` : ""}`
-    ),
-    kvRow(
-      _("Xray-core"),
-      `${u.xray.current || _("Not installed")} \u2192 ${u.xray.latest || "\u2014"}${u.xray.arch ? ` [${u.xray.arch}]` : ""}${u.xray.update_available ? ` (${_("Update available")})` : ""}`
-    )
+    textE("table", { class: "table fkp_diag__table" }, [
+      textE("tbody", {}, [
+        textE("tr", { class: "tr" }, [
+          textE("td", { class: "td fkp_diag__key" }, _("Yuroray App")),
+          textE(
+            "td",
+            { class: "td fkp_diag__val" },
+            `${u.app.current || "dev"} \u2192 ${u.app.latest || "\u2014"}${u.app.update_available ? ` (${_("Update available")})` : ""}`
+          )
+        ]),
+        textE("tr", { class: "tr" }, [
+          textE("td", { class: "td fkp_diag__key" }, _("Xray-core")),
+          textE(
+            "td",
+            { class: "td fkp_diag__val" },
+            `${u.xray.current || _("Not installed")} \u2192 ${u.xray.latest || "\u2014"}${u.xray.arch ? ` [${u.xray.arch}]` : ""}${u.xray.update_available ? ` (${_("Update available")})` : ""}`
+          )
+        ])
+      ])
+    ])
   );
 }
 var styles2 = `
 #cbi-${YURORAY_UCI_PACKAGE}-diagnostic-_mount_node { display: block !important; width: 100% !important; }
 #cbi-${YURORAY_UCI_PACKAGE}-diagnostic > h3 { display: none; }
-.yr_status { display: flex; flex-direction: column; gap: 12px; width: 100%; }
-.yr_status__toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
-.yr_status__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-.yr_status__card { border: 1px solid var(--border-color-medium, #d0d7de); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.yr_status__card h4 { margin: 0 0 4px 0; font-size: 1em; border-bottom: 1px solid var(--border-color-low, #e5e5e5); padding-bottom: 6px; }
-.yr_status__row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.92em; }
-.yr_status__label { opacity: 0.8; }
-.yr_status__val { font-weight: 600; text-align: right; }
-.yr_status__badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 600; }
-.yr_status__badge--ok { background: rgba(46, 160, 67, 0.16); color: #1a7f37; }
-.yr_status__badge--err { background: rgba(207, 34, 46, 0.14); color: #cf222e; }
+.fkp_diag { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.fkp_diag__toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
+.fkp_diag__section { margin-bottom: 6px !important; }
+.fkp_diag__section > h3 { margin-bottom: 6px !important; }
+.fkp_diag__table { width: 100%; margin: 0 !important; }
+.fkp_diag__key { width: 38%; opacity: 0.85; }
+.fkp_diag__val { font-weight: 600; }
+.fkp_diag__ok { color: var(--success-color-medium, #1a7f37); font-weight: 600; }
+.fkp_diag__err { color: var(--error-color-medium, #cf222e); font-weight: 600; }
 `;
 function render2() {
-  return textE("div", { id: "yr-status-root", class: "yr_status" }, [
-    textE("div", { class: "yr_status__toolbar" }, [
+  return textE("div", { id: "yr-status-root", class: "fkp_diag" }, [
+    textE("div", { class: "fkp_diag__toolbar" }, [
       textE("button", { id: "yr-btn-start", type: "button", class: "btn cbi-button cbi-button-apply" }, _("Start")),
       textE("button", { id: "yr-btn-restart", type: "button", class: "btn cbi-button cbi-button-action" }, _("Restart")),
       textE("button", { id: "yr-btn-stop", type: "button", class: "btn cbi-button cbi-button-reset" }, _("Stop")),
+      textE("button", { id: "yr-btn-autostart", type: "button", class: "btn cbi-button cbi-button-neutral" }, _("Disable Autostart")),
       textE("button", { id: "yr-btn-recheck", type: "button", class: "btn cbi-button cbi-button-neutral" }, _("Run Diagnostics"))
     ]),
-    textE("div", { id: "yr-status-cards", class: "yr_status__grid" }, [
-      textE("div", { class: "yr_status__card" }, _("Running diagnostics..."))
+    textE("div", { id: "yr-status-tables" }, [
+      textE("div", { class: "cbi-section-descr" }, _("Running diagnostics..."))
     ]),
-    textE("div", { class: "yr_status__card" }, [
-      textE("h4", {}, _("Updates (Yuroray & Xray-core)")),
-      textE("div", { id: "yr-updates-info" }, _('Click "Check Updates" to query GitHub releases')),
-      textE("div", { class: "yr_status__toolbar", style: "margin-top:6px;" }, [
+    textE("div", { class: "cbi-section fkp_diag__section" }, [
+      textE("h3", {}, _("Updates (Yuroray & Xray-core)")),
+      textE("div", { id: "yr-updates-info", class: "cbi-section-descr" }, _('Click "Check Updates" to query GitHub releases')),
+      textE("div", { class: "fkp_diag__toolbar", style: "margin-top:8px;" }, [
         textE("button", { id: "yr-btn-check-upd", type: "button", class: "btn cbi-button cbi-button-neutral" }, _("Check Updates")),
         textE("button", { id: "yr-btn-upd-xray", type: "button", class: "btn cbi-button cbi-button-action" }, _("Update Xray-core")),
         textE("button", { id: "yr-btn-upd-app", type: "button", class: "btn cbi-button cbi-button-apply" }, _("Update Yuroray"))
@@ -608,7 +1075,8 @@ function initController2() {
       try {
         const res = await fs.exec("/usr/bin/yuroray", ["diagnostics"]);
         if (res.code !== 0 || !res.stdout) throw new Error(res.stderr || _("Diagnostics failed"));
-        renderDiagCards(root, JSON.parse(res.stdout));
+        renderDiagTables(root, JSON.parse(res.stdout));
+        void refreshYurorayServiceState();
       } catch (err) {
         showToast(err instanceof Error ? err.message : _("Diagnostics failed"), "error");
       } finally {
@@ -623,6 +1091,24 @@ function initController2() {
         await loadDiagnostics();
       } catch (err) {
         showToast(err instanceof Error ? err.message : _("Command failed"), "error");
+      }
+    };
+    const toggleAutostart = async () => {
+      const btn = root.querySelector("#yr-btn-autostart");
+      btn?.setAttribute("disabled", "disabled");
+      const cmd = currentAutostart ? "disable" : "enable";
+      try {
+        const res = await fs.exec("/usr/bin/yuroray", [cmd]);
+        if (res.code !== 0) throw new Error(res.stderr || _("Command failed"));
+        const parsed = res.stdout ? JSON.parse(res.stdout) : {};
+        const nextEnabled = typeof parsed.enabled === "boolean" ? parsed.enabled : !currentAutostart;
+        updateAutostartButton(root, nextEnabled);
+        showToast(nextEnabled ? _("Autostart enabled") : _("Autostart disabled"), "success");
+        await loadDiagnostics();
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : _("Command failed"), "error");
+      } finally {
+        btn?.removeAttribute("disabled");
       }
     };
     const checkUpdates = async () => {
@@ -658,6 +1144,7 @@ function initController2() {
     root.querySelector("#yr-btn-start")?.addEventListener("click", () => runServiceCmd("start", _("Yuroray started")));
     root.querySelector("#yr-btn-restart")?.addEventListener("click", () => runServiceCmd("restart", _("Yuroray restarted")));
     root.querySelector("#yr-btn-stop")?.addEventListener("click", () => runServiceCmd("stop", _("Yuroray stopped")));
+    root.querySelector("#yr-btn-autostart")?.addEventListener("click", () => toggleAutostart());
     root.querySelector("#yr-btn-recheck")?.addEventListener("click", () => loadDiagnostics());
     root.querySelector("#yr-btn-check-upd")?.addEventListener("click", () => checkUpdates());
     root.querySelector("#yr-btn-upd-xray")?.addEventListener(
@@ -688,17 +1175,31 @@ var latest = { active: [], closed: [] };
 var styles3 = `
 #cbi-${YURORAY_UCI_PACKAGE}-monitoring-_mount_node { display: block !important; width: 100% !important; }
 #cbi-${YURORAY_UCI_PACKAGE}-monitoring > h3 { display: none; }
-.yr_mon { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.yr_mon__bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.yr_mon__search { flex: 1 1 200px; min-width: 160px; }
-.yr_mon__table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border-color-medium, #d0d7de); border-radius: 6px; }
-.yr_mon__table { width: 100%; border-collapse: collapse; font-size: 0.88em; }
-.yr_mon__table th, .yr_mon__table td { padding: 6px 8px; border-bottom: 1px solid var(--border-color-low, #e5e5e5); text-align: left; white-space: nowrap; }
-.yr_mon__table th { background: var(--background-color-low, #f4f4f4); font-weight: 600; }
-.yr_mon__route-proxy { color: #0969da; font-weight: 600; }
-.yr_mon__route-direct { opacity: 0.75; }
-.yr_mon__empty { padding: 14px; text-align: center; opacity: 0.7; }
+.fkp_mon { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.fkp_mon__bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fkp_mon__search { flex: 1 1 200px; min-width: 160px; }
+.fkp_mon__table-wrap { width: 100%; overflow-x: auto; }
+.fkp_mon__table { width: 100%; margin: 0 !important; }
+.fkp_mon__dev-name { font-weight: 600; }
+.fkp_mon__dev-sub { font-size: 0.85em; opacity: 0.75; }
+.fkp_mon__route-proxy { color: var(--primary-color-high, #0969da); font-weight: 600; }
+.fkp_mon__route-direct { opacity: 0.75; }
+.fkp_mon__empty { padding: 14px; text-align: center; opacity: 0.7; }
 `;
+function renderDeviceCell(c) {
+  const name = c.device_name || (c.device && c.device !== c.source_ip ? c.device : "");
+  const addr = `${c.source_ip}:${c.source_port}`;
+  if (!name) {
+    return textE("td", { class: "td" }, [
+      textE("div", { class: "fkp_mon__dev-name" }, addr),
+      ...c.mac ? [textE("div", { class: "fkp_mon__dev-sub" }, c.mac)] : []
+    ]);
+  }
+  return textE("td", { class: "td" }, [
+    textE("div", { class: "fkp_mon__dev-name" }, name),
+    textE("div", { class: "fkp_mon__dev-sub" }, c.mac ? `${addr} \xB7 ${c.mac}` : addr)
+  ]);
+}
 function renderRows(root) {
   const tbody = root.querySelector("#yr-mon-tbody");
   const countEl = root.querySelector("#yr-mon-count");
@@ -708,38 +1209,53 @@ function renderRows(root) {
   const filtered = list3.filter((c) => {
     if (routeFilter && c.route !== routeFilter) return false;
     if (!q) return true;
-    return c.device.toLowerCase().includes(q) || c.source_ip.includes(q) || c.destination_ip.includes(q) || `${c.destination_port}`.includes(q) || c.protocol.includes(q);
+    return (c.device_name || "").toLowerCase().includes(q) || (c.mac || "").toLowerCase().includes(q) || c.device.toLowerCase().includes(q) || c.source_ip.includes(q) || c.destination_ip.includes(q) || `${c.destination_port}`.includes(q) || c.protocol.includes(q);
   });
   if (countEl) {
     countEl.textContent = `${filtered.length} / ${list3.length}`;
   }
   if (filtered.length === 0) {
     tbody.replaceChildren(
-      textE("tr", {}, [
-        textE("td", { colSpan: 6, class: "yr_mon__empty" }, _("No matching connections"))
+      textE("tr", { class: "tr" }, [
+        textE("td", { colSpan: 6, class: "td fkp_mon__empty" }, _("No matching connections"))
       ])
     );
     return;
   }
   const rows = filtered.map(
-    (c) => textE("tr", {}, [
-      textE("td", {}, c.protocol.toUpperCase()),
-      textE("td", {}, `${c.device} (${c.source_ip}:${c.source_port})`),
-      textE("td", {}, `${c.destination_ip}:${c.destination_port}`),
+    (c) => textE("tr", { class: "tr" }, [
+      textE("td", { class: "td" }, c.protocol.toUpperCase()),
+      renderDeviceCell(c),
+      textE("td", { class: "td" }, `${c.destination_ip}:${c.destination_port}`),
       textE(
         "td",
-        { class: c.route === "proxy" ? "yr_mon__route-proxy" : "yr_mon__route-direct" },
+        { class: `td ${c.route === "proxy" ? "fkp_mon__route-proxy" : "fkp_mon__route-direct"}` },
         c.route.toUpperCase()
       ),
-      textE("td", {}, prettyBytes(c.upload || 0)),
-      textE("td", {}, prettyBytes(c.download || 0))
+      textE("td", { class: "td" }, prettyBytes(c.upload || 0)),
+      textE("td", { class: "td" }, prettyBytes(c.download || 0))
     ])
   );
   tbody.replaceChildren(...rows);
 }
+async function fetchConnections() {
+  const ubusRes = await callUbus({
+    object: "yuroray",
+    method: "connections",
+    timeoutMs: 3e3
+  });
+  if (ubusRes.success && ubusRes.data) {
+    return ubusRes.data;
+  }
+  const res = await fs.exec("/usr/bin/yuroray", ["connections"]);
+  if (res.code === 0 && res.stdout) {
+    return JSON.parse(res.stdout);
+  }
+  return null;
+}
 function render3() {
-  return textE("div", { id: "yr-monitoring-root", class: "yr_mon" }, [
-    textE("div", { class: "yr_mon__bar" }, [
+  return textE("div", { id: "yr-monitoring-root", class: "fkp_mon" }, [
+    textE("div", { class: "fkp_mon__bar" }, [
       textE("button", { id: "yr-mon-tab-active", type: "button", class: "btn cbi-button cbi-button-action" }, _("Active")),
       textE("button", { id: "yr-mon-tab-closed", type: "button", class: "btn cbi-button cbi-button-neutral" }, _("Closed")),
       textE("select", { id: "yr-mon-route", class: "cbi-input-select" }, [
@@ -750,26 +1266,26 @@ function render3() {
       textE("input", {
         id: "yr-mon-search",
         type: "text",
-        class: "cbi-input-text yr_mon__search",
-        placeholder: _("Search IP, device, port...")
+        class: "cbi-input-text fkp_mon__search",
+        placeholder: _("Search device, IP, MAC, port...")
       }),
       textE("button", { id: "yr-mon-pause", type: "button", class: "btn cbi-button cbi-button-neutral" }, _("Pause")),
       textE("span", { id: "yr-mon-count", style: "opacity:0.75;font-size:0.9em;" }, "0")
     ]),
-    textE("div", { class: "yr_mon__table-wrap" }, [
-      textE("table", { class: "yr_mon__table" }, [
+    textE("div", { class: "fkp_mon__table-wrap" }, [
+      textE("table", { class: "table fkp_mon__table" }, [
         textE("thead", {}, [
-          textE("tr", {}, [
-            textE("th", {}, _("Proto")),
-            textE("th", {}, _("Device / Source")),
-            textE("th", {}, _("Destination")),
-            textE("th", {}, _("Route")),
-            textE("th", {}, _("Upload")),
-            textE("th", {}, _("Download"))
+          textE("tr", { class: "tr table-titles" }, [
+            textE("th", { class: "th" }, _("Proto")),
+            textE("th", { class: "th" }, _("Device")),
+            textE("th", { class: "th" }, _("Destination")),
+            textE("th", { class: "th" }, _("Route")),
+            textE("th", { class: "th" }, _("Upload")),
+            textE("th", { class: "th" }, _("Download"))
           ])
         ]),
         textE("tbody", { id: "yr-mon-tbody" }, [
-          textE("tr", {}, [textE("td", { colSpan: 6, class: "yr_mon__empty" }, _("Loading connections..."))])
+          textE("tr", { class: "tr" }, [textE("td", { colSpan: 6, class: "td fkp_mon__empty" }, _("Loading connections..."))])
         ])
       ])
     ])
@@ -781,9 +1297,9 @@ function initController3() {
     const refresh = async () => {
       if (paused) return;
       try {
-        const res = await fs.exec("/usr/bin/yuroray", ["connections"]);
-        if (res.code === 0 && res.stdout) {
-          latest = JSON.parse(res.stdout);
+        const data = await fetchConnections();
+        if (data) {
+          latest = data;
           renderRows(root);
         }
       } catch {
@@ -895,6 +1411,16 @@ function initController4() {
     if (!root) return;
     const refresh = async () => {
       try {
+        const ubusRes = await callUbus({
+          object: "yuroray",
+          method: "log_text",
+          timeoutMs: 3e3
+        });
+        if (ubusRes.success && typeof ubusRes.data?.text === "string") {
+          rawText = ubusRes.data.text;
+          updateView(root);
+          return;
+        }
         const res = await fs.exec("/usr/bin/yuroray", ["logs"]);
         if (res.code === 0) {
           rawText = res.stdout || "";
@@ -1378,568 +1904,6 @@ function injectGlobalStyles() {
   );
 }
 
-// src/yuroray/services/tab.service.ts
-var TabService = class _TabService {
-  constructor() {
-    this.observer = null;
-    this.lastActiveId = null;
-    this.init();
-  }
-  static getInstance() {
-    if (!_TabService.instance) {
-      _TabService.instance = new _TabService();
-    }
-    return _TabService.instance;
-  }
-  init() {
-    this.observer = new MutationObserver(() => this.handleMutations());
-    this.observer.observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["class"]
-    });
-    this.notify();
-  }
-  handleMutations() {
-    this.notify();
-  }
-  getTabsInfo() {
-    const tabs = Array.from(
-      document.querySelectorAll(".cbi-tab, .cbi-tab-disabled")
-    );
-    return tabs.map((el) => ({
-      el,
-      id: el.dataset.tab || "",
-      active: el.classList.contains("cbi-tab") && !el.classList.contains("cbi-tab-disabled")
-    }));
-  }
-  getActiveTabId() {
-    const active = document.querySelector(
-      ".cbi-tab:not(.cbi-tab-disabled)"
-    );
-    return active?.dataset.tab || null;
-  }
-  notify() {
-    const tabs = this.getTabsInfo();
-    const activeId = this.getActiveTabId();
-    if (activeId !== this.lastActiveId) {
-      this.lastActiveId = activeId;
-      this.callback?.(activeId, tabs);
-    }
-  }
-  onChange(callback) {
-    this.callback = callback;
-    this.notify();
-  }
-};
-var TabServiceInstance = TabService.getInstance();
-
-// src/yuroray/services/store.service.ts
-function jsonStableStringify(obj) {
-  return JSON.stringify(obj, (_2, value) => {
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      return Object.keys(value).sort().reduce(
-        (acc, key) => {
-          acc[key] = value[key];
-          return acc;
-        },
-        {}
-      );
-    }
-    return value;
-  });
-}
-function jsonEqual(a, b) {
-  try {
-    return jsonStableStringify(a) === jsonStableStringify(b);
-  } catch {
-    return false;
-  }
-}
-var StoreService = class {
-  constructor(initial) {
-    this.listeners = /* @__PURE__ */ new Set();
-    this.value = initial;
-    this.initial = structuredClone(initial);
-  }
-  get() {
-    return this.value;
-  }
-  set(next) {
-    const prev = this.value;
-    const diff = {};
-    for (const key in next) {
-      if (!jsonEqual(next[key], prev[key])) diff[key] = next[key];
-    }
-    if (Object.keys(diff).length === 0) {
-      return;
-    }
-    const merged = { ...prev, ...next };
-    this.value = merged;
-    this.listeners.forEach((cb) => cb(this.value, prev, diff));
-  }
-  reset(keys) {
-    const prev = this.value;
-    const next = structuredClone(this.value);
-    if (keys && keys.length > 0) {
-      keys.forEach((key) => {
-        next[key] = structuredClone(this.initial[key]);
-      });
-    } else {
-      Object.assign(next, structuredClone(this.initial));
-    }
-    if (jsonEqual(prev, next)) return;
-    this.value = next;
-    const diff = {};
-    for (const key in next) {
-      if (!jsonEqual(next[key], prev[key])) diff[key] = next[key];
-    }
-    this.listeners.forEach((cb) => cb(this.value, prev, diff));
-  }
-  subscribe(cb) {
-    this.listeners.add(cb);
-    cb(this.value, this.value, {});
-    return () => this.listeners.delete(cb);
-  }
-  unsubscribe(cb) {
-    this.listeners.delete(cb);
-  }
-  subscribeKey(key, cb) {
-    let prev = this.value[key];
-    const wrapper = (val) => {
-      if (!jsonEqual(val[key], prev)) {
-        prev = val[key];
-        cb(val[key]);
-      }
-    };
-    this.listeners.add(wrapper);
-    return () => this.listeners.delete(wrapper);
-  }
-};
-var initialStore = {
-  tabService: {
-    current: "",
-    all: []
-  },
-  bandwidthWidget: {
-    loading: true,
-    failed: false,
-    data: { up: 0, down: 0 }
-  },
-  trafficTotalWidget: {
-    loading: true,
-    failed: false,
-    data: { downloadTotal: 0, uploadTotal: 0 }
-  },
-  connectionsWidget: {
-    loading: true,
-    failed: false,
-    data: { connections: 0 }
-  },
-  coreUsageWidget: {
-    loading: true,
-    failed: false,
-    data: { cpu: null, memory: 0, startedAt: 0 }
-  },
-  serviceState: {
-    loading: true,
-    failed: false,
-    data: {
-      singbox: 0,
-      forkopRunning: 0,
-      forkopEnabled: 0,
-      forkopBusy: null
-    }
-  },
-  sectionsWidget: {
-    loading: true,
-    failed: false,
-    data: [],
-    hasRemoteLists: false
-  },
-  diagnosticsRunAction: { loading: false, finished: null },
-  diagnosticsChecks: [],
-  diagnosticsActions: {
-    restart: { loading: false },
-    start: { loading: false },
-    stop: { loading: false },
-    enable: { loading: false },
-    disable: { loading: false },
-    report: { loading: false }
-  },
-  diagnosticsSystemInfo: {
-    loading: false,
-    loaded: false,
-    capabilitiesLoaded: false,
-    forkop_version: "",
-    luci_app_version: "",
-    sing_box_version: "",
-    sing_box_variant: "",
-    server_inbounds_enabled_count: 0,
-    sections_enabled_count: 0,
-    openwrt_version: "",
-    device_model: ""
-  }
-};
-var store = new StoreService(initialStore);
-
-// src/yuroray/services/logger.service.ts
-function write(level, args) {
-  console[level](`[${level.toUpperCase()}]`, ...args);
-}
-var logger = {
-  debug: (...args) => write("debug", args),
-  info: (...args) => write("info", args),
-  warn: (...args) => write("warn", args),
-  error: (...args) => write("error", args)
-};
-
-// src/helpers/alignLuciRpcTimeout.ts
-var LUCI_RPC_TIMEOUT_DEFAULT_SECONDS = 20;
-var LUCI_RPC_TIMEOUT_HEADROOM_SECONDS = 5;
-function alignLuciRpcTimeout(timeoutMs) {
-  const env = typeof L === "undefined" ? void 0 : L?.env;
-  if (!env || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    return;
-  }
-  const required2 = Math.ceil(timeoutMs / 1e3) + LUCI_RPC_TIMEOUT_HEADROOM_SECONDS;
-  const current = typeof env.rpctimeout === "number" && Number.isFinite(env.rpctimeout) ? env.rpctimeout : LUCI_RPC_TIMEOUT_DEFAULT_SECONDS;
-  if (current < required2) {
-    env.rpctimeout = required2;
-  }
-}
-
-// src/helpers/withTimeout.ts
-async function withTimeout(promise, timeoutMs, operationName, timeoutMessage = _("Operation timed out")) {
-  let timeoutId;
-  const start = performance.now();
-  const timeoutPromise = new Promise((_2, reject) => {
-    timeoutId = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
-  });
-  try {
-    return await Promise.race([promise, timeoutPromise]);
-  } finally {
-    clearTimeout(timeoutId);
-    const elapsed = performance.now() - start;
-    logger.debug("[SHELL]", `[${operationName}] took ${elapsed.toFixed(2)} ms`);
-  }
-}
-
-// src/helpers/callUbus.ts
-function rpcModule() {
-  const candidate = typeof rpc === "undefined" ? void 0 : rpc;
-  return candidate;
-}
-var UNAVAILABLE_STATUS = /* @__PURE__ */ new Set([
-  2,
-  // invalid argument
-  4,
-  // method not found
-  5,
-  // not found
-  6
-  // permission denied
-]);
-function isUnavailable(error) {
-  const status = error?.ubus_rpc_status;
-  if (typeof status === "number") {
-    return UNAVAILABLE_STATUS.has(status);
-  }
-  const message2 = error instanceof Error ? error.message : String(error ?? "");
-  return /not found|permission denied|Object not found/i.test(message2);
-}
-var UNAVAILABLE_RETRIES = 2;
-var UNAVAILABLE_RETRY_MS = 700;
-function wait(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-async function callUbus(options) {
-  const attempts = options.retryUnavailable === false ? 1 : UNAVAILABLE_RETRIES + 1;
-  let last = await callUbusOnce(options);
-  for (let attempt = 1; attempt < attempts && !last.success && last.unavailable; attempt++) {
-    await wait(UNAVAILABLE_RETRY_MS);
-    last = await callUbusOnce(options);
-  }
-  return last;
-}
-async function callUbusOnce({
-  object,
-  method,
-  params = {},
-  timeoutMs,
-  nobatch
-}) {
-  const rpc2 = rpcModule();
-  if (!rpc2) {
-    return { success: false, message: "rpc unavailable", unavailable: true };
-  }
-  alignLuciRpcTimeout(timeoutMs);
-  try {
-    const names = Object.keys(params);
-    const request = rpc2.declare({ object, method, params: names, nobatch });
-    const call = request(...names.map((name) => params[name]));
-    const data = await withTimeout(call, timeoutMs, `${object}.${method}`);
-    if (data === null || data === void 0) {
-      return { success: false, message: "empty reply", unavailable: false };
-    }
-    return { success: true, data };
-  } catch (error) {
-    return {
-      success: false,
-      message: error instanceof Error ? error.message : String(error),
-      unavailable: isUnavailable(error)
-    };
-  }
-}
-
-// src/yuroray/services/forkopWaitTransport.ts
-var FORKOP_SERVICE_OBJECT = "forkop";
-var FORKOP_CALL_TIMEOUT_MS = 5e3;
-var FORKOP_WAIT_TIMEOUT_MS = 2e4;
-var FORKOP_WAIT_RETRY_MS = 3e3;
-
-// src/yuroray/services/forkopLogFeed.service.ts
-var started = false;
-var cursor;
-var onLine = () => {
-};
-function getForkopLogCursor() {
-  return cursor;
-}
-function startForkopLogFeed(onNewLog, resumeFrom = 0) {
-  if (started) {
-    return;
-  }
-  started = true;
-  onLine = onNewLog;
-  if (resumeFrom > 0) {
-    cursor = resumeFrom;
-  }
-}
-async function placeForkopLogFeed() {
-  if (!started || cursor !== void 0) {
-    return;
-  }
-  const response = await callUbus({
-    object: FORKOP_SERVICE_OBJECT,
-    method: "logs",
-    timeoutMs: FORKOP_CALL_TIMEOUT_MS
-  });
-  if (response.success) {
-    cursor = response.data.cursor ?? 0;
-    return;
-  }
-  logger.info("[LOG_FEED]", "log position unknown", response.message);
-}
-function takeForkopLogLines(reply) {
-  if (cursor === void 0 || typeof reply.cursor !== "number") {
-    return;
-  }
-  cursor = reply.cursor;
-  for (const line of reply.lines || []) {
-    try {
-      onLine(line);
-    } catch (error) {
-      logger.error("[LOG_FEED]", "listener failed", error);
-    }
-  }
-}
-
-// src/yuroray/services/browserStorage.service.ts
-function getStorage(name) {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  try {
-    return window[name];
-  } catch {
-    return null;
-  }
-}
-function getSessionStorage() {
-  return getStorage("sessionStorage");
-}
-
-// src/yuroray/services/logNotificationDeduper.service.ts
-var LOG_NOTIFICATION_STORAGE_KEY = "forkop:shown-log-error-notifications:v1";
-var MAX_STORED_LOG_NOTIFICATIONS = 500;
-var FORKOP_ERROR_LINE_PATTERN = /\bforkop(?:\[\d+\])?:\s+\[error\]\s+(.*)$/i;
-var FORKOP_INFO_LINE_PATTERN = /\bforkop(?:\[\d+\])?:\s+\[info\]\s+(.*)$/i;
-var FORKOP_ACTION_OPENINGS = [
-  "Starting Forkop",
-  "Stopping Forkop",
-  "Applying configuration",
-  "Reapplying configuration"
-];
-function readStoredKeys(storage) {
-  if (!storage) {
-    return [];
-  }
-  try {
-    const parsed = JSON.parse(
-      storage.getItem(LOG_NOTIFICATION_STORAGE_KEY) || "[]"
-    );
-    return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : [];
-  } catch {
-    return [];
-  }
-}
-function writeStoredKeys(storage, keys) {
-  if (!storage) {
-    return;
-  }
-  try {
-    storage.setItem(LOG_NOTIFICATION_STORAGE_KEY, JSON.stringify(keys));
-  } catch {
-  }
-}
-function getForkopLogNotification(line) {
-  const error = line.match(FORKOP_ERROR_LINE_PATTERN);
-  return error ? { kind: "error", line, message: error[1].trim() } : null;
-}
-function opensForkopAction(line) {
-  const info = line.match(FORKOP_INFO_LINE_PATTERN);
-  return !!info && FORKOP_ACTION_OPENINGS.some((opening) => info[1].startsWith(opening));
-}
-function getLogNotificationKey(line) {
-  return line.trim();
-}
-var LogNotificationDeduper = class {
-  constructor(storage = getSessionStorage()) {
-    this.storage = storage;
-    this.seenKeys = new Set(
-      readStoredKeys(storage).slice(-MAX_STORED_LOG_NOTIFICATIONS)
-    );
-  }
-  shouldNotify(line) {
-    if (!getForkopLogNotification(line)) {
-      return false;
-    }
-    const key = getLogNotificationKey(line);
-    if (!key || this.seenKeys.has(key)) {
-      return false;
-    }
-    this.seenKeys.add(key);
-    for (const oldest of this.seenKeys) {
-      if (this.seenKeys.size <= MAX_STORED_LOG_NOTIFICATIONS) break;
-      this.seenKeys.delete(oldest);
-    }
-    writeStoredKeys(this.storage, Array.from(this.seenKeys));
-    return true;
-  }
-};
-
-// src/yuroray/services/logAlerts.service.ts
-function isOpen(node) {
-  return node.isConnected && !node.classList.contains("fade-out");
-}
-var LogAlerts = class {
-  constructor(show, deduper = new LogNotificationDeduper()) {
-    this.shown = [];
-    this.show = show;
-    this.deduper = deduper;
-  }
-  // The alerts the page LuCI just reloaded still had open.
-  reopen(lines3) {
-    lines3.forEach((line) => this.raise(line));
-  }
-  read(line) {
-    if (opensForkopAction(line)) {
-      this.shown.splice(0).forEach(({ node }) => node.remove());
-    }
-    if (this.deduper.shouldNotify(line)) {
-      this.raise(line);
-    }
-  }
-  openLines() {
-    return this.shown.filter(({ node }) => isOpen(node)).map(({ line }) => line);
-  }
-  raise(line) {
-    const notification = getForkopLogNotification(line);
-    if (notification) {
-      this.shown.push({ line, node: this.show(notification) });
-    }
-  }
-};
-
-// src/yuroray/services/logNotificationHandoff.service.ts
-var HANDOFF_STORAGE_KEY = "forkop:log-notification-handoff:v1";
-var HANDOFF_MAX_AGE_MS = 3e4;
-function saveLogNotificationHandoff(handoff, storage = getSessionStorage(), now = Date.now()) {
-  try {
-    storage?.setItem(
-      HANDOFF_STORAGE_KEY,
-      JSON.stringify({ at: now, cursor: handoff.cursor, lines: handoff.lines })
-    );
-  } catch {
-  }
-}
-function dropLogNotificationHandoff(storage = getSessionStorage()) {
-  try {
-    storage?.removeItem(HANDOFF_STORAGE_KEY);
-  } catch {
-  }
-}
-function takeLogNotificationHandoff(storage = getSessionStorage(), now = Date.now()) {
-  let raw = null;
-  try {
-    raw = storage?.getItem(HANDOFF_STORAGE_KEY) ?? null;
-  } catch {
-    return null;
-  }
-  dropLogNotificationHandoff(storage);
-  if (!raw) {
-    return null;
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    const age = now - Number(parsed?.at);
-    if (!(age >= 0 && age <= HANDOFF_MAX_AGE_MS) || typeof parsed.cursor !== "number" || !Array.isArray(parsed.lines)) {
-      return null;
-    }
-    return {
-      cursor: parsed.cursor,
-      lines: parsed.lines.filter(
-        (line) => typeof line === "string"
-      )
-    };
-  } catch {
-    return null;
-  }
-}
-
-// src/yuroray/methods/custom/getConfigSections.ts
-async function getConfigSections() {
-  const applied = await callUbus({
-    object: FORKOP_SERVICE_OBJECT,
-    method: "config",
-    timeoutMs: FORKOP_CALL_TIMEOUT_MS,
-    retryUnavailable: false
-  });
-  if (applied.success) {
-    return applied.data.sections;
-  }
-  if (!applied.unavailable) {
-    throw new Error(applied.message);
-  }
-  await uci.load(FORKOP_UCI_PACKAGE);
-  return uci.sections(FORKOP_UCI_PACKAGE);
-}
-
-// src/helpers/getClashApiUrl.ts
-function getWindowLocation() {
-  return typeof window !== "undefined" ? window.location : void 0;
-}
-function canUseDirectClashApi() {
-  const location = getWindowLocation();
-  return typeof location?.hostname === "string" && location.hostname !== "" && location.protocol !== "https:";
-}
-function getClashApiUrl() {
-  const { hostname } = window.location;
-  return `http://${hostname}:9090`;
-}
-
 // src/helpers/executeShellCommand.ts
 async function executeShellCommand({
   command,
@@ -2193,1146 +2157,9 @@ var ForkopShellMethods = {
   }
 };
 
-// src/yuroray/methods/custom/clashApi.ts
-var CLASH_API_FETCH_TIMEOUT_MS = 5e3;
-var CLASH_API_MUTATION_TIMEOUT_MS = 15e3;
-var GROUP_LATENCY_TIMEOUT_MS = "40000";
-var GROUP_LATENCY_SWEEP_OVERSHOOT_MS = 5e3;
-var DIRECT_CLASH_API_PROBE_INTERVAL_MS = 3e4;
-var DIRECT_CLASH_API_PROBE_TIMEOUT_MS = 2e3;
-var clashApiConfigSections = [];
-var clashApiConfigSectionsPromise;
-var directClashApiSuspended = false;
-var directClashApiReachable = false;
-var directClashApiProbeAt = 0;
-var directClashApiProbe;
-function setClashApiConfigSections(sections) {
-  clashApiConfigSections = sections;
-}
-function getSettingsSection(configSections) {
-  return configSections.find((section) => section[".type"] === "settings");
-}
-function getClashApiSecret(configSections) {
-  return getSettingsSection(configSections)?.yacd_secret_key || "";
-}
-function canReachClashApiFromBrowser() {
-  return canUseDirectClashApi() && typeof fetch === "function";
-}
-function canFetchClashApiDirectly() {
-  return !directClashApiSuspended && canReachClashApiFromBrowser();
-}
-function suspendDirectClashApi() {
-  directClashApiSuspended = true;
-  directClashApiReachable = false;
-  directClashApiProbeAt = Date.now() + DIRECT_CLASH_API_PROBE_INTERVAL_MS;
-}
-function clashApiError(status, body) {
-  if (body) {
-    try {
-      const payload = JSON.parse(body);
-      if (typeof payload?.message === "string" && payload.message) {
-        return payload.message;
-      }
-    } catch {
-    }
-  }
-  return body || `Clash API returned HTTP ${status}`;
-}
-function parseClashApiPayload(status, body) {
-  if (!Number.isInteger(status) || status < 100 || status > 599) {
-    return { success: false, error: _("Invalid Clash API response") };
-  }
-  if (status < 200 || status >= 300) {
-    return { success: false, error: clashApiError(status, body), status };
-  }
-  if (!body) {
-    return { success: true, data: void 0 };
-  }
-  try {
-    return { success: true, data: JSON.parse(body) };
-  } catch (_error) {
-    return { success: false, error: _("Invalid Clash API response") };
-  }
-}
-async function ensureClashApiConfigSections() {
-  if (clashApiConfigSections.length) {
-    return clashApiConfigSections;
-  }
-  if (!clashApiConfigSectionsPromise) {
-    clashApiConfigSectionsPromise = getConfigSections().then((sections) => {
-      clashApiConfigSections = sections;
-      return sections;
-    }).catch(() => []).finally(() => {
-      clashApiConfigSectionsPromise = void 0;
-    });
-  }
-  return clashApiConfigSectionsPromise;
-}
-async function fetchClashApiDirectly(configSections, path, init, timeout) {
-  const secret = getClashApiSecret(configSections);
-  const controller = timeout ? new AbortController() : void 0;
-  const timeoutId = timeout ? setTimeout(() => controller?.abort(), timeout) : void 0;
-  const headers = {
-    ...init?.headers
-  };
-  if (secret) headers.Authorization = `Bearer ${secret}`;
-  try {
-    const response = await fetch(`${getClashApiUrl()}${path}`, {
-      ...init,
-      headers,
-      signal: controller?.signal
-    });
-    return {
-      kind: "response",
-      status: response.status,
-      body: response.status === 204 ? "" : await response.text()
-    };
-  } catch (_error) {
-    return { kind: controller?.signal.aborted ? "timeout" : "unreachable" };
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
-}
-async function fetchClashApiThroughCli(method, path, body, summary = false) {
-  const response = summary ? await ForkopShellMethods.clashSummary() : await ForkopShellMethods.clashApi(method, path, body);
-  if (!response.success) {
-    return response;
-  }
-  return parseClashApiPayload(
-    response.data?.status ?? 0,
-    response.data?.body || ""
-  );
-}
-function probeDirectClashApi() {
-  if (directClashApiProbe) {
-    return directClashApiProbe;
-  }
-  if (Date.now() < directClashApiProbeAt) {
-    return Promise.resolve();
-  }
-  directClashApiProbeAt = Date.now() + DIRECT_CLASH_API_PROBE_INTERVAL_MS;
-  directClashApiProbe = ensureClashApiConfigSections().then(
-    (configSections) => fetchClashApiDirectly(
-      configSections,
-      "/version",
-      void 0,
-      DIRECT_CLASH_API_PROBE_TIMEOUT_MS
-    )
-  ).then((outcome) => {
-    if (outcome.kind === "response") {
-      directClashApiSuspended = false;
-      directClashApiReachable = true;
-      directClashApiProbeAt = 0;
-    } else {
-      suspendDirectClashApi();
-    }
-  }).catch(() => void 0).finally(() => {
-    directClashApiProbe = void 0;
-  });
-  return directClashApiProbe;
-}
-async function requestClashApi(path, init, timeout, options) {
-  const method = (init?.method || "GET").toUpperCase();
-  const body = typeof init?.body === "string" ? init.body : "";
-  const keepsRunning = options?.keepsRunningAfterTimeout || method !== "GET" && method !== "HEAD";
-  if (keepsRunning && canFetchClashApiDirectly() && !directClashApiReachable) {
-    await probeDirectClashApi();
-  }
-  if (canFetchClashApiDirectly()) {
-    const outcome = await fetchClashApiDirectly(
-      await ensureClashApiConfigSections(),
-      path,
-      init,
-      timeout
-    );
-    if (outcome.kind === "response") {
-      directClashApiSuspended = false;
-      directClashApiReachable = true;
-      directClashApiProbeAt = 0;
-      const response = parseClashApiPayload(outcome.status, outcome.body);
-      return options?.summary && response.success ? {
-        success: true,
-        data: summarizeConnections(
-          response.data
-        )
-      } : response;
-    }
-    suspendDirectClashApi();
-    if (keepsRunning) {
-      return {
-        success: false,
-        error: outcome.kind === "timeout" ? _("Clash API request timed out after it was sent") : _("Clash API response was lost after the request was sent")
-      };
-    }
-  } else if (canReachClashApiFromBrowser()) {
-    void probeDirectClashApi();
-  }
-  return fetchClashApiThroughCli(method, path, body, options?.summary);
-}
-function getLatencyTestUrl() {
-  return getSettingsSection(clashApiConfigSections)?.latency_test_url || DEFAULT_LATENCY_TEST_URL;
-}
-function latencyRequestTimeout(timeout, overshoot = 0) {
-  return (Number.parseInt(timeout, 10) || CLASH_API_FETCH_TIMEOUT_MS) + overshoot + CLASH_API_FETCH_TIMEOUT_MS;
-}
-async function getClashApiProxyLatency(tag, timeout = "5000") {
-  await ensureClashApiConfigSections();
-  const params = new URLSearchParams({
-    url: getLatencyTestUrl(),
-    timeout
-  });
-  return requestClashApi(
-    `/proxies/${encodeURIComponent(tag)}/delay?${params}`,
-    void 0,
-    latencyRequestTimeout(timeout),
-    { keepsRunningAfterTimeout: true }
-  );
-}
-async function getClashApiGroupLatency(tag, timeout = GROUP_LATENCY_TIMEOUT_MS) {
-  await ensureClashApiConfigSections();
-  const params = new URLSearchParams({
-    url: getLatencyTestUrl(),
-    timeout
-  });
-  return requestClashApi(
-    `/group/${encodeURIComponent(tag)}/delay?${params}`,
-    void 0,
-    latencyRequestTimeout(timeout, GROUP_LATENCY_SWEEP_OVERSHOOT_MS),
-    { keepsRunningAfterTimeout: true }
-  );
-}
-function setClashApiGroupProxy(group, proxy) {
-  return requestClashApi(
-    `/proxies/${encodeURIComponent(group)}`,
-    {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: proxy })
-    },
-    CLASH_API_MUTATION_TIMEOUT_MS
-  );
-}
-var EXIT_LOOKUP_TIMEOUT_MS = "5000";
-function getClashApiProxyExit(tag) {
-  return requestClashApi(
-    `/proxies/${encodeURIComponent(tag)}/exit?timeout=${EXIT_LOOKUP_TIMEOUT_MS}`,
-    void 0,
-    latencyRequestTimeout(EXIT_LOOKUP_TIMEOUT_MS),
-    { keepsRunningAfterTimeout: true }
-  );
-}
-function getClashApiProxyLink(tag) {
-  return requestClashApi(
-    `/proxies/${encodeURIComponent(tag)}/link`,
-    void 0,
-    CLASH_API_FETCH_TIMEOUT_MS
-  );
-}
-async function updateClashApiProxyProviders(providerTags) {
-  const responses = await Promise.all(
-    providerTags.map(
-      (tag) => requestClashApi(
-        `/providers/proxies/${encodeURIComponent(tag)}`,
-        { method: "PUT" },
-        CLASH_API_MUTATION_TIMEOUT_MS
-      )
-    )
-  );
-  return responses.find((response) => !response.success) || {
-    success: true,
-    data: void 0
-  };
-}
-var CLASH_API_RULE_SET_UPDATE_TIMEOUT_MS = 6e4;
-function updateClashApiRuleProviders() {
-  return requestClashApi(
-    "/providers/rules",
-    { method: "PUT" },
-    CLASH_API_RULE_SET_UPDATE_TIMEOUT_MS
-  );
-}
-function getClashApiProxies() {
-  return requestClashApi(
-    "/proxies",
-    void 0,
-    CLASH_API_FETCH_TIMEOUT_MS
-  );
-}
-function getClashApiTailscale() {
-  return requestClashApi(
-    "/tailscale",
-    void 0,
-    CLASH_API_FETCH_TIMEOUT_MS
-  );
-}
-var TAILSCALE_PING_TIMEOUT_MS = "5000";
-function pingClashApiTailscalePeer(tag, address) {
-  const params = new URLSearchParams({
-    address,
-    timeout: TAILSCALE_PING_TIMEOUT_MS
-  });
-  return requestClashApi(
-    `/tailscale/${encodeURIComponent(tag)}/ping?${params}`,
-    void 0,
-    latencyRequestTimeout(TAILSCALE_PING_TIMEOUT_MS),
-    { keepsRunningAfterTimeout: true }
-  );
-}
-function getClashApiProxyProviders() {
-  return requestClashApi(
-    "/providers/proxies",
-    void 0,
-    CLASH_API_FETCH_TIMEOUT_MS
-  );
-}
-function getClashApiConnections() {
-  return requestClashApi(
-    "/connections",
-    void 0,
-    CLASH_API_FETCH_TIMEOUT_MS
-  );
-}
-function summarizeConnections(snapshot) {
-  return {
-    downloadTotal: snapshot?.downloadTotal || 0,
-    uploadTotal: snapshot?.uploadTotal || 0,
-    connections: snapshot?.connections?.length || 0
-  };
-}
-async function getClashApiConnectionsSummary() {
-  return requestClashApi(
-    "/connections",
-    void 0,
-    CLASH_API_FETCH_TIMEOUT_MS,
-    { summary: true }
-  );
-}
-function closeClashApiConnection(connectionId) {
-  return requestClashApi(
-    `/connections/${encodeURIComponent(connectionId)}`,
-    { method: "DELETE" },
-    CLASH_API_MUTATION_TIMEOUT_MS
-  );
-}
-function closeAllClashApiConnections() {
-  return requestClashApi(
-    "/connections",
-    { method: "DELETE" },
-    CLASH_API_MUTATION_TIMEOUT_MS
-  );
-}
-
-// src/helpers/isCopyableProxyLink.ts
-var COPYABLE_PROXY_URI_RE = /^(anytls|http2|http3|https?|naive\+https|naive\+quic|mieru|mierus|vless|vmess|trojan|ss|hysteria|hysteria2|hy2|tuic|socks|socks4|socks4a|socks5|tt):\/\//i;
-function isCopyableProxyLink(link) {
-  return COPYABLE_PROXY_URI_RE.test((link || "").trim());
-}
-
-// src/yuroray/methods/custom/getDashboardSections.ts
-var EXPORTABLE_PROVIDER_PROXY_TYPES = /* @__PURE__ */ new Set([
-  "anytls",
-  "http",
-  "hysteria",
-  "hysteria2",
-  "mieru",
-  "naive",
-  "shadowsocks",
-  "socks",
-  "trojan",
-  "trusttunnel",
-  "tuic",
-  "vless",
-  "vmess"
-]);
-function getDisplayName(section) {
-  return section.label || section[".name"];
-}
-function getListValues(value) {
-  if (!value) {
-    return [];
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => `${item}`.trim()).filter(Boolean);
-  }
-  return `${value}`.split(/\s+/).map((item) => item.trim()).filter(Boolean);
-}
-function childSections(configSections, type) {
-  return configSections.filter((section) => section[".type"] === type);
-}
-function ownedChildSections(parent, children2) {
-  return children2.filter(
-    (section) => section.section === parent[".name"]
-  );
-}
-function childSectionsByOwner(children2, ownerKey, ownerValue) {
-  return children2.filter((section) => section[ownerKey] === ownerValue);
-}
-function compactSettingsMap(settings) {
-  return Object.keys(settings).length ? JSON.stringify(settings) : void 0;
-}
-function hydrateConfigSections(configSections) {
-  const subscriptionUrls = childSections(configSections, "subscription_url");
-  const interfaces = childSections(configSections, "section_interface");
-  const urltests = childSections(configSections, "urltest");
-  const fallbackGroups = childSections(configSections, "fallback_group");
-  const fallbackLevels = childSections(configSections, "fallback_level");
-  const tunnels = childSections(configSections, "tunnel");
-  const links = childSections(configSections, "connection_link");
-  return configSections.map((section) => {
-    if (section[".type"] !== "section") {
-      return section;
-    }
-    const next = { ...section };
-    const subscriptionUrlItems = ownedChildSections(next, subscriptionUrls);
-    const interfaceItems = ownedChildSections(next, interfaces);
-    const urltestItems = ownedChildSections(next, urltests);
-    const fallbackGroupItems = ownedChildSections(next, fallbackGroups);
-    const tunnelItems = ownedChildSections(next, tunnels);
-    const linkItems = ownedChildSections(next, links).sort(
-      (left, right) => Number(left.order || 0) - Number(right.order || 0)
-    );
-    if (linkItems.length) {
-      next.connection_links = linkItems.map((item) => ({
-        name: `${item.name || ""}`,
-        uri: `${item.uri || ""}`
-      }));
-    }
-    const subscriptions = subscriptionUrlItems.filter((item) => item.url).map((item) => ({
-      tag: `${item.tag || ""}`,
-      show_dashboard_metadata: item.show_dashboard_metadata
-    }));
-    if (subscriptions.length) {
-      next.subscriptions = subscriptions;
-    }
-    if (interfaceItems.length) {
-      next.interfaces = interfaceItems.map((item) => item.name || "").filter(Boolean);
-    }
-    if (urltestItems.length) {
-      const settings = {};
-      next.urltests = urltestItems.map((item) => item[".name"]);
-      urltestItems.forEach((item) => {
-        settings[item[".name"]] = {
-          display_name: item.name,
-          urltest_check_interval: item.check_interval,
-          urltest_tolerance: item.tolerance,
-          urltest_testing_url: item.testing_url,
-          expected_status: item.expected_status,
-          idle_timeout: item.idle_timeout,
-          interrupt_exist_connections: item.interrupt_exist_connections,
-          urltest_server_filter_mode: item.server_filter_mode,
-          urltest_include_outbounds: item.include_outbounds,
-          urltest_include_regex: item.include_regex,
-          urltest_exclude_outbounds: item.exclude_outbounds,
-          urltest_exclude_regex: item.exclude_regex
-        };
-      });
-      next.urltest_settings = compactSettingsMap(settings);
-    }
-    if (fallbackGroupItems.length) {
-      const settings = {};
-      next.fallback_groups = fallbackGroupItems.map((item) => item[".name"]);
-      fallbackGroupItems.forEach((item) => {
-        const groupId = item[".name"];
-        const levels = childSectionsByOwner(fallbackLevels, "group", groupId).map(
-          (level, index) => ({
-            id: level[".name"],
-            displayName: level.name || level[".name"],
-            order: Number.parseInt(level.order || `${index}`, 10) || 0
-          })
-        ).sort(
-          (left, right) => left.order === right.order ? left.id.localeCompare(right.id) : left.order - right.order
-        );
-        settings[groupId] = {
-          name: item.name,
-          health_check_url: item.health_check_url,
-          health_check_interval: item.health_check_interval,
-          health_check_timeout: item.health_check_timeout,
-          attempt_timeout: item.attempt_timeout,
-          expected_status: item.expected_status,
-          idle_timeout: item.idle_timeout,
-          interrupt_exist_connections: item.interrupt_exist_connections,
-          levels
-        };
-      });
-      next.fallback_group_settings = compactSettingsMap(settings);
-    }
-    if (tunnelItems.length) {
-      next.tunnels = tunnelItems.map((item) => item[".name"]);
-    }
-    return next;
-  });
-}
-function getManualProxyLinks(section) {
-  return section.connection_links || [];
-}
-function getConnectionInterfaces(section) {
-  return getListValues(section.interfaces);
-}
-function getConnectionTunnels(section) {
-  return getListValues(section.tunnels);
-}
-function getJsonOutbounds(section) {
-  return getListValues(section.outbound_jsons);
-}
-function isConnectionAction(action) {
-  return action === "connection";
-}
-function hasRemoteLists(section) {
-  return section[".type"] === "section" && section.enabled !== "0" && (getListValues(section.community_lists).length > 0 || [
-    ...getListValues(section.rule_set),
-    ...getListValues(section.rule_set_with_subnets)
-  ].some((reference) => !reference.startsWith("/")));
-}
-function hasSubscriptionSources(section) {
-  return getSubscriptionSourceCount(section) > 0;
-}
-function getSubscriptionSourceCount(section) {
-  return (section.subscriptions || []).length;
-}
-function hasConfiguredFallbackList(section) {
-  return getListValues(section.fallback_groups).length > 0;
-}
-function getUrlTestIds(section) {
-  return getListValues(section.urltests);
-}
-function isUrlTestEnabled(section) {
-  return getUrlTestIds(section).length > 0;
-}
-function shouldUseProxyGroup(section) {
-  return getManualProxyLinks(section).length > 0 || hasSubscriptionSources(section) || getConnectionInterfaces(section).length > 0 || getConnectionTunnels(section).length > 0 || getJsonOutbounds(section).length > 0;
-}
-function getSectionProxyConfigType(section) {
-  if (hasSubscriptionSources(section)) {
-    return "subscription";
-  }
-  if (isUrlTestEnabled(section) && shouldUseProxyGroup(section)) {
-    return "urltest";
-  }
-  if (getManualProxyLinks(section).length > 0) {
-    return "selector";
-  }
-  if (getConnectionTunnels(section).length > 0) {
-    return "selector";
-  }
-  if (getJsonOutbounds(section).length > 0) {
-    return "outbound";
-  }
-  if (getConnectionInterfaces(section).length > 0) {
-    return "interface";
-  }
-  if (hasConfiguredFallbackList(section)) {
-    return "selector";
-  }
-  return void 0;
-}
-function buildManualLinkByCode(section, selectorCodes) {
-  const available = new Set(selectorCodes);
-  const sectionPrefix = `${getDisplayName(section)}/`;
-  return new Map(
-    getManualProxyLinks(section).flatMap(({ name, uri }) => {
-      const code = `${sectionPrefix}${name}`;
-      return available.has(code) && isCopyableProxyLink(uri) ? [[code, uri]] : [];
-    })
-  );
-}
-function canExportProviderProxyLink(code, type, providerTags) {
-  return EXPORTABLE_PROVIDER_PROXY_TYPES.has(type.toLowerCase()) && providerTags.some((tag) => code.startsWith(`${tag}/`));
-}
-function getProxyEntryByCode(proxies) {
-  return new Map(proxies.map((proxy) => [proxy.code, proxy]));
-}
-function uniqueCodes(codes) {
-  return Array.from(new Set(codes.filter(Boolean)));
-}
-function isUrlTestProxyEntry(entry) {
-  return entry?.value?.type?.toLowerCase() === "urltest";
-}
-function getLatencySortValue(outbound) {
-  const latency = Number(outbound.latency);
-  return Number.isFinite(latency) && latency > 0 ? latency : Number.POSITIVE_INFINITY;
-}
-function sortUrlTestMembers(outbounds) {
-  return outbounds.map((outbound, index) => ({ outbound, index })).sort((left, right) => {
-    if (left.outbound.selected !== right.outbound.selected) {
-      return left.outbound.selected ? -1 : 1;
-    }
-    const latencyDiff = getLatencySortValue(left.outbound) - getLatencySortValue(right.outbound);
-    if (latencyDiff !== 0) {
-      return latencyDiff;
-    }
-    return left.index - right.index;
-  }).map((item) => item.outbound);
-}
-function itemSettingsMap(value) {
-  if (!value) {
-    return {};
-  }
-  try {
-    const parsed = JSON.parse(value);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return {};
-    }
-    return Object.fromEntries(
-      Object.entries(parsed).filter(
-        ([, item]) => item && typeof item === "object" && !Array.isArray(item)
-      )
-    );
-  } catch (_error) {
-    return {};
-  }
-}
-function itemSettingString(settings, key, fallback = "") {
-  const value = settings?.[key];
-  return typeof value === "string" ? value : fallback;
-}
-function itemSettingBoolean(settings, key, fallback) {
-  const value = settings?.[key];
-  if (value === void 0 || value === null || value === "") {
-    return fallback;
-  }
-  return value === "1" || value === "true";
-}
-function itemSettingNumber(settings, key, fallback) {
-  const raw = settings?.[key];
-  if (raw === void 0 || raw === null || raw === "" || Array.isArray(raw)) {
-    return fallback;
-  }
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : fallback;
-}
-function getChildTag(section, displayName) {
-  return `${getDisplayName(section)}/${displayName}`;
-}
-function getUrlTestDisplayName(id, settings) {
-  return itemSettingString(settings, "display_name", id);
-}
-var URLTEST_DEFAULTS = {
-  testing_url: DEFAULT_LATENCY_TEST_URL,
-  expected_status: "*",
-  check_interval: "3m",
-  tolerance: 50,
-  // Not written when unset; this is what sing-box then applies.
-  idle_timeout: "30m",
-  interrupt_exist_connections: false
-};
-var FALLBACK_DEFAULTS = {
-  health_check_url: DEFAULT_LATENCY_TEST_URL,
-  health_check_interval: "5m",
-  health_check_timeout: "5s",
-  attempt_timeout: "5s",
-  expected_status: "*",
-  idle_timeout: "5m",
-  interrupt_exist_connections: false
-};
-function getUrlTestConfigs(section) {
-  const settingsMap = itemSettingsMap(section.urltest_settings);
-  return getUrlTestIds(section).map((id) => {
-    const settings = settingsMap[id] || {};
-    const displayName = getUrlTestDisplayName(id, settings);
-    return {
-      id,
-      code: getChildTag(section, displayName),
-      displayName,
-      testingUrl: itemSettingString(
-        settings,
-        "urltest_testing_url",
-        URLTEST_DEFAULTS.testing_url
-      ),
-      expectedStatus: itemSettingString(
-        settings,
-        "expected_status",
-        URLTEST_DEFAULTS.expected_status
-      ),
-      checkInterval: itemSettingString(
-        settings,
-        "urltest_check_interval",
-        URLTEST_DEFAULTS.check_interval
-      ),
-      tolerance: itemSettingNumber(
-        settings,
-        "urltest_tolerance",
-        URLTEST_DEFAULTS.tolerance
-      ),
-      idleTimeout: itemSettingString(
-        settings,
-        "idle_timeout",
-        URLTEST_DEFAULTS.idle_timeout
-      ),
-      interruptExistConnections: itemSettingBoolean(
-        settings,
-        "interrupt_exist_connections",
-        URLTEST_DEFAULTS.interrupt_exist_connections
-      )
-    };
-  });
-}
-function fallbackLevelConfigsFromSettings(settings) {
-  const value = settings?.levels;
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return value.flatMap((item, index) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) {
-      return [];
-    }
-    const level = item;
-    const id = `${level.id || ""}`.trim();
-    if (!id) {
-      return [];
-    }
-    return [
-      {
-        id,
-        displayName: `${level.displayName || id}`,
-        order: typeof level.order === "number" && Number.isFinite(level.order) ? level.order : index,
-        outbounds: getListValues(level.outbounds)
-      }
-    ];
-  }).sort(
-    (left, right) => left.order === right.order ? left.id.localeCompare(right.id) : left.order - right.order
-  );
-}
-function getFallbackGroupIds(section) {
-  return getListValues(section.fallback_groups);
-}
-function getFallbackConfigs(section) {
-  const settingsMap = itemSettingsMap(section.fallback_group_settings);
-  const sectionName = section[".name"];
-  return getFallbackGroupIds(section).map((id) => {
-    const settings = settingsMap[id] || {};
-    const levels = fallbackLevelConfigsFromSettings(settings);
-    const displayName = itemSettingString(settings, "name", id);
-    return {
-      id,
-      sectionName,
-      code: getChildTag(section, displayName),
-      displayName,
-      healthCheckUrl: itemSettingString(
-        settings,
-        "health_check_url",
-        FALLBACK_DEFAULTS.health_check_url
-      ),
-      healthCheckInterval: itemSettingString(
-        settings,
-        "health_check_interval",
-        FALLBACK_DEFAULTS.health_check_interval
-      ),
-      healthCheckTimeout: itemSettingString(
-        settings,
-        "health_check_timeout",
-        FALLBACK_DEFAULTS.health_check_timeout
-      ),
-      attemptTimeout: itemSettingString(
-        settings,
-        "attempt_timeout",
-        FALLBACK_DEFAULTS.attempt_timeout
-      ),
-      expectedStatus: itemSettingString(
-        settings,
-        "expected_status",
-        FALLBACK_DEFAULTS.expected_status
-      ),
-      idleTimeout: itemSettingString(
-        settings,
-        "idle_timeout",
-        FALLBACK_DEFAULTS.idle_timeout
-      ),
-      interruptExistConnections: itemSettingBoolean(
-        settings,
-        "interrupt_exist_connections",
-        FALLBACK_DEFAULTS.interrupt_exist_connections
-      ),
-      levels
-    };
-  });
-}
-function getOutboundPresentation(code, sectionDisplayName, subscriptionTags) {
-  const sectionPrefix = `${sectionDisplayName}/`;
-  const relativeCode = code.startsWith(sectionPrefix) ? code.slice(sectionPrefix.length) : code;
-  const subscription = subscriptionTags.find(
-    (item) => item.outboundCodes.has(code)
-  );
-  return {
-    displayName: subscription ? code.slice(subscription.runtimeTag.length + 1) : relativeCode,
-    subscriptionTag: subscription?.displayTag
-  };
-}
-function getOutboundDisplayType(entry) {
-  return entry?.value?.type || "";
-}
-function buildUrlTestInfo({
-  config,
-  entry,
-  proxyByCode,
-  sectionDisplayName,
-  subscriptionTags
-}) {
-  const childCodes = uniqueCodes(entry?.value.all || []);
-  const selectedCode = entry?.value.now || "";
-  const outbounds = sortUrlTestMembers(
-    childCodes.flatMap((childCode) => {
-      const childEntry = proxyByCode.get(childCode);
-      const presentation = getOutboundPresentation(
-        childCode,
-        sectionDisplayName,
-        subscriptionTags
-      );
-      return [
-        {
-          code: childCode,
-          ...presentation,
-          latency: childEntry?.value?.history?.[0]?.delay || 0,
-          type: getOutboundDisplayType(childEntry),
-          selected: selectedCode === childCode
-        }
-      ];
-    })
-  );
-  const selectedName = outbounds.find((outbound) => outbound.code === selectedCode)?.displayName || selectedCode;
-  return {
-    code: config.code,
-    displayName: config.displayName,
-    selectedCode: selectedCode || void 0,
-    selectedName: selectedName || void 0,
-    url: entry?.value.url || config.testingUrl,
-    expectedStatus: config.expectedStatus || "*",
-    interval: entry?.value.interval || config.checkInterval,
-    tolerance: config.tolerance,
-    idleTimeout: entry?.value.idle_timeout || config.idleTimeout || "30m",
-    interruptExistConnections: config.interruptExistConnections,
-    outbounds
-  };
-}
-function buildFallbackInfo({
-  config,
-  entry,
-  proxyByCode,
-  sectionDisplayName,
-  subscriptionTags
-}) {
-  const selectedCode = entry?.value.now || "";
-  const pinnedCode = entry?.value.fixed || "";
-  const configuredLevels = config.levels;
-  const runtimeGroups = Array.isArray(entry?.value.groups) ? entry.value.groups : [];
-  const levels = runtimeGroups.map((runtimeGroup, index) => {
-    const metadata = configuredLevels[index];
-    return {
-      id: metadata?.id || `level-${index + 1}`,
-      displayName: metadata?.displayName || `${index + 1}`,
-      order: typeof metadata?.order === "number" && Number.isFinite(metadata.order) ? metadata.order : index,
-      outbounds: uniqueCodes(runtimeGroup.outbounds || [])
-    };
-  }).sort(
-    (left, right) => left.order === right.order ? left.id.localeCompare(right.id) : left.order - right.order
-  );
-  const outbounds = levels.flatMap((level, levelIndex) => {
-    const members = uniqueCodes(level.outbounds || []).map((childCode) => {
-      const childEntry = proxyByCode.get(childCode);
-      const presentation = getOutboundPresentation(
-        childCode,
-        sectionDisplayName,
-        subscriptionTags
-      );
-      return {
-        code: childCode,
-        ...presentation,
-        latency: childEntry?.value?.history?.[0]?.delay || 0,
-        type: getOutboundDisplayType(childEntry),
-        selected: selectedCode === childCode,
-        pinned: pinnedCode === childCode,
-        levelIndex,
-        levelName: level.displayName,
-        levelId: level.id
-      };
-    });
-    return members;
-  });
-  const selectedName = outbounds.find((outbound) => outbound.code === selectedCode)?.displayName || selectedCode;
-  return {
-    code: config.code,
-    displayName: config.displayName,
-    selectedCode: selectedCode || void 0,
-    selectedName: selectedName || void 0,
-    healthCheckUrl: config.healthCheckUrl,
-    healthCheckInterval: config.healthCheckInterval,
-    healthCheckTimeout: config.healthCheckTimeout,
-    attemptTimeout: config.attemptTimeout,
-    expectedStatus: config.expectedStatus,
-    idleTimeout: config.idleTimeout,
-    interruptExistConnections: config.interruptExistConnections,
-    outbounds
-  };
-}
-function buildProxyGroupOutbounds(section, proxies, subscriptionTags) {
-  const sectionDisplayName = getDisplayName(section);
-  const exportableProviderTags = subscriptionTags.map(
-    (item) => item.runtimeTag
-  );
-  const proxyByCode = getProxyEntryByCode(proxies);
-  const selector = proxyByCode.get(sectionDisplayName);
-  const selectorCodes = selector?.value?.all ?? [];
-  const urlTestConfigByCode = new Map(
-    getUrlTestConfigs(section).map((config) => [config.code, config])
-  );
-  const fallbackConfigByCode = new Map(
-    getFallbackConfigs(section).map((config) => [config.code, config])
-  );
-  const manualLinkByCode = buildManualLinkByCode(section, selectorCodes);
-  const outbounds = uniqueCodes(selectorCodes).flatMap((code) => {
-    const item = proxyByCode.get(code);
-    const urlTestConfig = urlTestConfigByCode.get(code);
-    const fallbackConfig = fallbackConfigByCode.get(code);
-    if (!item) {
-      return [];
-    }
-    const link = manualLinkByCode.get(code) || "";
-    const canCopyLink = isCopyableProxyLink(link) || canExportProviderProxyLink(
-      code,
-      item.value?.type || "",
-      exportableProviderTags
-    );
-    const presentation = getOutboundPresentation(
-      code,
-      sectionDisplayName,
-      subscriptionTags
-    );
-    const displayName = fallbackConfig?.displayName || urlTestConfig?.displayName || presentation.displayName;
-    const isRuntimeUrlTest = isUrlTestProxyEntry(item);
-    const effectiveUrlTestConfig = urlTestConfig || (isRuntimeUrlTest ? {
-      id: code,
-      code,
-      displayName
-    } : void 0);
-    const urlTestInfo = effectiveUrlTestConfig ? buildUrlTestInfo({
-      config: effectiveUrlTestConfig,
-      entry: item,
-      proxyByCode,
-      sectionDisplayName,
-      subscriptionTags
-    }) : void 0;
-    const fallbackInfo = fallbackConfig ? buildFallbackInfo({
-      config: fallbackConfig,
-      entry: item,
-      proxyByCode,
-      sectionDisplayName,
-      subscriptionTags
-    }) : void 0;
-    const groupInfo = urlTestInfo || fallbackInfo;
-    const selectedGroupMember = groupInfo?.outbounds.find(
-      (member) => member.selected
-    );
-    return [
-      {
-        code,
-        displayName,
-        subscriptionTag: fallbackConfig || urlTestConfig ? void 0 : presentation.subscriptionTag,
-        latency: selectedGroupMember?.latency || item.value.history?.[0]?.delay || 0,
-        type: fallbackConfig ? "Fallback" : getOutboundDisplayType(item) || "URLTest",
-        selected: selector?.value?.now === code,
-        link,
-        canCopyLink,
-        urlTestInfo,
-        fallbackInfo
-      }
-    ];
-  });
-  return {
-    selector,
-    outbounds
-  };
-}
-function isSubscriptionMetadataVisible(section, sourceIndex) {
-  return (section.subscriptions || [])[sourceIndex - 1]?.show_dashboard_metadata !== "0";
-}
-function getSectionSubscriptionTags(section, providers) {
-  const sectionDisplayName = getDisplayName(section);
-  return (section.subscriptions || []).map((subscription) => {
-    const displayTag = subscription.tag.trim();
-    const runtimeTag = `${sectionDisplayName}/${displayTag}`;
-    return {
-      runtimeTag,
-      displayTag,
-      outboundCodes: new Set(
-        (providers[runtimeTag]?.proxies || []).map((proxy) => proxy.name)
-      )
-    };
-  });
-}
-function providerNumber(value, lower) {
-  const upper = `${lower[0].toUpperCase()}${lower.slice(1)}`;
-  const number4 = Number(value?.[lower] ?? value?.[upper] ?? 0);
-  return Number.isFinite(number4) ? number4 : 0;
-}
-function providerUpdatedAt(provider) {
-  const milliseconds = Date.parse(
-    (provider.updatedAt || "").replace(/(\.\d{3})\d+/, "$1")
-  );
-  return milliseconds > 0 ? milliseconds / 1e3 : void 0;
-}
-function providerSubscriptionMetadata(provider, sourceIndex, subscriptionTag) {
-  const metadata = provider.subscriptionMetadata || {};
-  const upload = providerNumber(provider.subscriptionInfo, "upload");
-  const download = providerNumber(provider.subscriptionInfo, "download");
-  const total = providerNumber(provider.subscriptionInfo, "total");
-  const expire = providerNumber(provider.subscriptionInfo, "expire");
-  const used = upload + download;
-  const updatedAt = providerUpdatedAt(provider);
-  if (!upload && !download && !total && !expire && !Object.keys(metadata).length) {
-    return void 0;
-  }
-  return {
-    ...metadata,
-    sourceIndex,
-    sourceSection: provider.name,
-    ...subscriptionTag ? { subscriptionTag } : {},
-    ...upload || download || total ? {
-      traffic: {
-        upload,
-        download,
-        used,
-        total,
-        remaining: total > 0 ? Math.max(total - used, 0) : void 0,
-        isUnlimited: total <= 0
-      }
-    } : {},
-    ...expire ? { expire } : {},
-    ...updatedAt ? { updatedAt } : {}
-  };
-}
-function getSubscriptionMetadata(section, sourceCount, subscriptionTags, providers) {
-  const items = subscriptionTags.slice(0, sourceCount).flatMap((tag, index) => {
-    const sourceIndex = index + 1;
-    const provider = providers[tag.runtimeTag];
-    if (!provider || provider.subscriptionInfo === void 0 && provider.subscriptionMetadata === void 0) {
-      return [];
-    }
-    const metadata = providerSubscriptionMetadata(
-      provider,
-      sourceIndex,
-      tag.displayTag
-    );
-    return metadata && isSubscriptionMetadataVisible(section, sourceIndex) ? [metadata] : [];
-  });
-  return items.length ? items : void 0;
-}
-async function getDashboardSections() {
-  const configSections = hydrateConfigSections(await getConfigSections());
-  setClashApiConfigSections(configSections);
-  const hasSubscriptions = configSections.some(hasSubscriptionSources);
-  const remoteLists = configSections.some(hasRemoteLists);
-  const [clashProxies, clashProviders] = await Promise.all([
-    getClashApiProxies(),
-    hasSubscriptions ? getClashApiProxyProviders() : Promise.resolve({
-      success: true,
-      data: { providers: {} }
-    })
-  ]);
-  if (!clashProxies.success || !clashProxies.data?.proxies) {
-    return {
-      success: false,
-      data: [],
-      hasRemoteLists: remoteLists
-    };
-  }
-  const proxies = Object.entries(clashProxies.data.proxies).map(
-    ([key, value]) => ({
-      code: key,
-      value
-    })
-  );
-  const providers = clashProviders.success ? clashProviders.data?.providers || {} : {};
-  const activeSections = configSections.filter(
-    (section) => section.enabled !== "0" && isConnectionAction(section.action)
-  );
-  const data = activeSections.map((section) => {
-    const displayName = getDisplayName(section);
-    const sectionName = section[".name"];
-    const sectionAction = section.action;
-    const proxyConfigType = getSectionProxyConfigType(section);
-    if (isConnectionAction(sectionAction) && shouldUseProxyGroup(section)) {
-      const subscriptionSourceCount = getSubscriptionSourceCount(section);
-      const subscriptionEnabled = subscriptionSourceCount > 0;
-      const subscriptionTags = getSectionSubscriptionTags(section, providers);
-      const subscriptionMetadata = subscriptionEnabled ? getSubscriptionMetadata(
-        section,
-        subscriptionSourceCount,
-        subscriptionTags,
-        providers
-      ) : void 0;
-      const { selector, outbounds } = buildProxyGroupOutbounds(
-        section,
-        proxies,
-        subscriptionTags
-      );
-      return {
-        withTagSelect: true,
-        code: selector?.code || displayName,
-        sectionName,
-        displayName,
-        action: sectionAction,
-        proxyConfigType,
-        subscriptionSourceCount,
-        subscriptionProviderTags: subscriptionTags.map(
-          (item) => item.runtimeTag
-        ),
-        subscriptionMetadata,
-        outbounds
-      };
-    }
-    return {
-      withTagSelect: false,
-      code: displayName,
-      sectionName,
-      displayName,
-      action: sectionAction,
-      outbounds: []
-    };
-  });
-  return {
-    success: true,
-    data,
-    hasRemoteLists: remoteLists
-  };
-}
-
-// src/yuroray/methods/custom/index.ts
-var CustomForkopMethods = {
-  getConfigSections,
-  getDashboardSections,
-  getClashApiConnections,
-  getClashApiConnectionsSummary,
-  getClashApiGroupLatency,
-  getClashApiProxyExit,
-  getClashApiProxyLink,
-  getClashApiProxyLatency,
-  getClashApiTailscale,
-  pingClashApiTailscalePeer,
-  setClashApiGroupProxy,
-  updateClashApiProxyProviders,
-  updateClashApiRuleProviders,
-  closeClashApiConnection,
-  closeAllClashApiConnections
-};
-
-// src/yuroray/services/localActionOverlay.service.ts
-var serviceActions = /* @__PURE__ */ new Set();
-function setMembership(set, value, active) {
-  if (active) {
-    set.add(value);
-  } else {
-    set.delete(value);
-  }
-}
-function setLocalServiceAction(action, active) {
-  if (action === "restart" || action === "start" || action === "stop") {
-    setMembership(serviceActions, action, active);
-  }
-}
-function getLocalActionOverlay() {
-  return {
-    serviceActions: new Set(serviceActions)
-  };
-}
+// src/yuroray/services/forkopWaitTransport.ts
+var FORKOP_SERVICE_OBJECT = "forkop";
+var FORKOP_CALL_TIMEOUT_MS = 5e3;
 
 // src/yuroray/services/coreFeatures.service.ts
 var report = null;
@@ -3442,11 +2269,11 @@ function linkUsesXhttpHttp3(type, link) {
     return false;
   }
   const query = linkQuery(link);
-  const transport3 = queryValue(query.get("type")) || queryValue(query.get("net"));
+  const transport2 = queryValue(query.get("type")) || queryValue(query.get("net"));
   const security = queryValue(query.get("security")).toLowerCase();
   const reality = security === "reality" || Boolean(query.get("pbk"));
   const alpn = queryValue(query.get("alpn")).split(",").map((item) => item.trim()).filter(Boolean);
-  return (transport3 === "xhttp" || transport3 === "splithttp") && (type === "trojan" || ["tls", "xtls"].includes(security)) && !reality && alpn.length === 1 && alpn[0] === "h3";
+  return (transport2 === "xhttp" || transport2 === "splithttp") && (type === "trojan" || ["tls", "xtls"].includes(security)) && !reality && alpn.length === 1 && alpn[0] === "h3";
 }
 function linkCoreFeatures(link) {
   const value = `${link || ""}`.trim();
@@ -3481,431 +2308,6 @@ async function loadCoreFeatures() {
   if (answer.success) {
     setCoreFeatures(answer.data);
   }
-}
-
-// src/yuroray/services/uiState.service.ts
-function isRunningAction(state) {
-  return state.running === true;
-}
-function getEmptyDiagnosticsActions() {
-  return {
-    ...store.get().diagnosticsActions,
-    restart: { loading: false },
-    start: { loading: false },
-    stop: { loading: false }
-  };
-}
-function applyServiceState(uiState) {
-  const currentSystemInfo = store.get().diagnosticsSystemInfo;
-  const nextSystemInfo = {
-    ...currentSystemInfo,
-    capabilitiesLoaded: true,
-    server_inbounds_enabled_count: uiState.capabilities.server_inbounds_enabled_count,
-    sections_enabled_count: uiState.capabilities.sections_enabled_count
-  };
-  store.set({
-    serviceState: {
-      loading: false,
-      failed: false,
-      data: {
-        singbox: uiState.service.sing_box.running,
-        forkopRunning: uiState.service.forkop.running,
-        forkopEnabled: uiState.service.forkop.enabled,
-        forkopBusy: uiState.service.forkop.busy || null
-      }
-    },
-    diagnosticsSystemInfo: nextSystemInfo
-  });
-}
-function applyActionState(actions = {}) {
-  for (const state of actions.service || []) {
-    if (isRunningAction(state) && state.action !== "reload") {
-      setLocalServiceAction(state.action, false);
-    }
-  }
-  const diagnosticsActions = getEmptyDiagnosticsActions();
-  for (const action of getLocalActionOverlay().serviceActions) {
-    diagnosticsActions[action] = { loading: true };
-  }
-  store.set({ diagnosticsActions });
-}
-function applyUiStateToStore(uiState) {
-  setCoreFeatures(uiState.capabilities?.core);
-  applyServiceState(uiState);
-  applyActionState(uiState.actions);
-}
-function markUiStateUnavailable() {
-  const serviceState = store.get().serviceState;
-  store.set({
-    serviceState: {
-      ...serviceState,
-      loading: false,
-      failed: true
-    }
-  });
-}
-
-// src/yuroray/services/runtimeUiState.service.ts
-var RUNTIME_UI_STATE_REFRESH_MIN_INTERVAL_MS = 500;
-var RUNTIME_UI_STATE_IDLE_POLL_INTERVAL_MS = 1e4;
-var RUNTIME_UI_STATE_ACTIVE_POLL_INTERVAL_MS = 1e3;
-var STATE_SERVICE_RETRY_MS = 3e4;
-var runtimeUiStateRefreshPromise = null;
-var lastRuntimeUiStateRefreshAt = 0;
-var lastRuntimeUiState;
-var runtimeStateResumeRefreshRegistered = false;
-var runtimeStatePollTimer = null;
-var runtimeStatePollingStarted = false;
-var runtimeStateHasRunningAction = false;
-var lastRuntimeUiStateSignature = "";
-var transport = "unknown";
-var stateServiceRetryAt = 0;
-var stateRevision = 0;
-var waitLoopRunning = false;
-var waitLoopStop = false;
-var runtimeUiStateListeners = /* @__PURE__ */ new Set();
-function hasRunningAction(uiState) {
-  return Boolean(uiState.service.forkop.busy) || uiState.actions.service.some((action) => action.running);
-}
-function stateSignature(uiState) {
-  const forkop = uiState.service.forkop;
-  return [
-    forkop.running,
-    forkop.enabled,
-    forkop.busy || "",
-    uiState.service.sing_box.running,
-    uiState.actions.service.filter((action) => action.running).length
-  ].join("|");
-}
-function hasLocalPendingAction() {
-  return getLocalActionOverlay().serviceActions.size > 0;
-}
-function isRuntimeStateActive() {
-  return runtimeStateHasRunningAction || hasLocalPendingAction();
-}
-function getNextPollDelay() {
-  return isRuntimeStateActive() ? RUNTIME_UI_STATE_ACTIVE_POLL_INTERVAL_MS : RUNTIME_UI_STATE_IDLE_POLL_INTERVAL_MS;
-}
-function notifyRuntimeUiStateListeners(uiState) {
-  for (const listener of runtimeUiStateListeners) {
-    try {
-      listener(uiState);
-    } catch (error) {
-      logger.error("[RUNTIME_UI_STATE]", "listener failed", error);
-    }
-  }
-}
-function applyState(uiState) {
-  applyUiStateToStore(uiState);
-  lastRuntimeUiState = uiState;
-  const signature = stateSignature(uiState);
-  const changed = signature !== lastRuntimeUiStateSignature;
-  lastRuntimeUiStateSignature = signature;
-  runtimeStateHasRunningAction = hasRunningAction(uiState) || changed;
-  notifyRuntimeUiStateListeners(uiState);
-}
-function adoptUbusState(value) {
-  if (typeof value.revision === "number") {
-    stateRevision = value.revision;
-  }
-  const uiState = {
-    service: value.service,
-    capabilities: value.capabilities,
-    actions: value.actions
-  };
-  applyState(uiState);
-  return uiState;
-}
-function useCli(reason) {
-  transport = "cli";
-  stateServiceRetryAt = Date.now() + STATE_SERVICE_RETRY_MS;
-  logger.info("[RUNTIME_UI_STATE]", "using the CLI", reason);
-}
-async function readState(recompute) {
-  if (transport !== "cli" || Date.now() >= stateServiceRetryAt) {
-    const response2 = await callUbus({
-      object: FORKOP_SERVICE_OBJECT,
-      method: recompute ? "refresh" : "state",
-      timeoutMs: FORKOP_CALL_TIMEOUT_MS
-    });
-    if (response2.success) {
-      transport = "ubus";
-      return adoptUbusState(response2.data);
-    }
-    if (!response2.unavailable && transport === "ubus") {
-      return void 0;
-    }
-    useCli(response2.message);
-  }
-  const response = await ForkopShellMethods.getUiState();
-  if (!response.success) {
-    markUiStateUnavailable();
-    return void 0;
-  }
-  applyState(response.data);
-  return response.data;
-}
-async function refreshRuntimeUiState({
-  force = false
-} = {}) {
-  if (!isDocumentVisible()) {
-    return void 0;
-  }
-  if (runtimeUiStateRefreshPromise) {
-    return runtimeUiStateRefreshPromise;
-  }
-  const now = Date.now();
-  if (!force && now - lastRuntimeUiStateRefreshAt < RUNTIME_UI_STATE_REFRESH_MIN_INTERVAL_MS) {
-    return void 0;
-  }
-  lastRuntimeUiStateRefreshAt = now;
-  const promise = readState(force).catch((error) => {
-    logger.error("[RUNTIME_UI_STATE]", "refresh failed", error);
-    return void 0;
-  }).finally(() => {
-    if (runtimeUiStateRefreshPromise === promise) {
-      runtimeUiStateRefreshPromise = null;
-    }
-  });
-  runtimeUiStateRefreshPromise = promise;
-  return runtimeUiStateRefreshPromise;
-}
-function clearPollTimer() {
-  if (runtimeStatePollTimer !== null && typeof window !== "undefined") {
-    window.clearTimeout(runtimeStatePollTimer);
-    runtimeStatePollTimer = null;
-  }
-}
-function scheduleRuntimeUiStatePoll(delay = getNextPollDelay()) {
-  if (!runtimeStatePollingStarted || runtimeStatePollTimer || waitLoopRunning || typeof window === "undefined") {
-    return;
-  }
-  runtimeStatePollTimer = window.setTimeout(() => {
-    runtimeStatePollTimer = null;
-    void refreshRuntimeUiState().catch(() => void 0).finally(() => {
-      startTransportLoop();
-    });
-  }, delay);
-}
-async function runWaitLoop() {
-  if (waitLoopRunning) {
-    return;
-  }
-  waitLoopRunning = true;
-  waitLoopStop = false;
-  try {
-    while (!waitLoopStop && isDocumentVisible() && transport === "ubus") {
-      await placeForkopLogFeed();
-      const cursor2 = getForkopLogCursor();
-      const response = await callUbus({
-        object: FORKOP_SERVICE_OBJECT,
-        method: "state_wait",
-        params: cursor2 === void 0 ? { revision: stateRevision } : { revision: stateRevision, cursor: cursor2 },
-        timeoutMs: FORKOP_WAIT_TIMEOUT_MS,
-        nobatch: true
-      });
-      if (waitLoopStop) {
-        break;
-      }
-      if (response.success) {
-        adoptUbusState(response.data);
-        takeForkopLogLines(response.data);
-        continue;
-      }
-      if (response.unavailable) {
-        useCli(response.message);
-        break;
-      }
-      logger.error("[RUNTIME_UI_STATE]", "state wait failed", response.message);
-      await new Promise((resolve) => setTimeout(resolve, FORKOP_WAIT_RETRY_MS));
-    }
-  } finally {
-    waitLoopRunning = false;
-    if (runtimeStatePollingStarted && transport !== "ubus") {
-      scheduleRuntimeUiStatePoll();
-    }
-  }
-}
-function startTransportLoop() {
-  if (!runtimeStatePollingStarted) {
-    return;
-  }
-  if (transport === "ubus") {
-    clearPollTimer();
-    waitLoopStop = false;
-    void runWaitLoop();
-    return;
-  }
-  scheduleRuntimeUiStatePoll();
-}
-function refreshRuntimeUiStateNow() {
-  clearPollTimer();
-  const refreshed = refreshRuntimeUiState({ force: true });
-  if (runtimeStatePollingStarted) {
-    void refreshed.finally(() => {
-      startTransportLoop();
-    });
-  }
-  return refreshed;
-}
-function registerRuntimeStateResumeRefresh() {
-  if (runtimeStateResumeRefreshRegistered || typeof window === "undefined") {
-    return;
-  }
-  runtimeStateResumeRefreshRegistered = true;
-  const onVisibilityChange = () => {
-    if (!isDocumentVisible()) {
-      waitLoopStop = true;
-      clearPollTimer();
-      return;
-    }
-    void refreshRuntimeUiStateNow();
-  };
-  document.addEventListener("visibilitychange", onVisibilityChange);
-  window.addEventListener("pageshow", onVisibilityChange);
-  window.addEventListener("focus", onVisibilityChange);
-}
-function startRuntimeUiStatePolling() {
-  if (runtimeStatePollingStarted || typeof window === "undefined") {
-    return;
-  }
-  runtimeStatePollingStarted = true;
-  void refreshRuntimeUiState({ force: true }).finally(() => {
-    startTransportLoop();
-  });
-}
-
-// src/yuroray/services/systemInfo.service.ts
-var UNKNOWN_SYSTEM_INFO = {
-  loading: false,
-  loaded: false,
-  capabilitiesLoaded: false,
-  forkop_version: _("unknown"),
-  luci_app_version: _("unknown"),
-  sing_box_version: _("unknown"),
-  sing_box_variant: "",
-  server_inbounds_enabled_count: -1,
-  sections_enabled_count: -1,
-  openwrt_version: _("unknown"),
-  device_model: _("unknown")
-};
-var systemInfoPromise = null;
-var latestSystemInfoRequestId = 0;
-function hasLoadedSystemInfo() {
-  const systemInfo = store.get().diagnosticsSystemInfo;
-  return Boolean(systemInfo.loaded) && !systemInfo.loading;
-}
-async function ensureSystemInfo({
-  force = false,
-  silent = false
-} = {}) {
-  if (!force && hasLoadedSystemInfo()) {
-    return store.get().diagnosticsSystemInfo;
-  }
-  if (systemInfoPromise && !force) {
-    return systemInfoPromise;
-  }
-  const requestId = ++latestSystemInfoRequestId;
-  const currentSystemInfo = store.get().diagnosticsSystemInfo;
-  if (!silent) {
-    store.set({
-      diagnosticsSystemInfo: {
-        ...currentSystemInfo,
-        loading: true
-      }
-    });
-  }
-  const promise = (async () => {
-    try {
-      const systemInfo = await ForkopShellMethods.getSystemInfo();
-      if (requestId !== latestSystemInfoRequestId) {
-        return store.get().diagnosticsSystemInfo;
-      }
-      if (systemInfo.success) {
-        const nextSystemInfo = {
-          ...UNKNOWN_SYSTEM_INFO,
-          loading: false,
-          loaded: true,
-          capabilitiesLoaded: true,
-          server_inbounds_enabled_count: currentSystemInfo.server_inbounds_enabled_count,
-          sections_enabled_count: currentSystemInfo.sections_enabled_count,
-          ...systemInfo.data
-        };
-        store.set({
-          diagnosticsSystemInfo: nextSystemInfo
-        });
-        return nextSystemInfo;
-      }
-    } catch (error) {
-      logger.error("[SYSTEM_INFO]", "ensureSystemInfo failed", error);
-    }
-    if (requestId === latestSystemInfoRequestId && !silent) {
-      const latestSystemInfo = store.get().diagnosticsSystemInfo;
-      const nextSystemInfo = {
-        ...UNKNOWN_SYSTEM_INFO,
-        loading: false,
-        loaded: false,
-        capabilitiesLoaded: latestSystemInfo.capabilitiesLoaded,
-        server_inbounds_enabled_count: latestSystemInfo.server_inbounds_enabled_count,
-        sections_enabled_count: latestSystemInfo.sections_enabled_count
-      };
-      store.set({
-        diagnosticsSystemInfo: nextSystemInfo
-      });
-      return nextSystemInfo;
-    }
-    return store.get().diagnosticsSystemInfo;
-  })();
-  systemInfoPromise = promise;
-  try {
-    return await promise;
-  } finally {
-    if (systemInfoPromise === promise) {
-      systemInfoPromise = null;
-    }
-  }
-}
-
-// src/yuroray/services/core.service.ts
-var SYSTEM_INFO_PREFETCH_DELAY_MS = 2e3;
-function showLogNotification(notification) {
-  return ui.addNotification(
-    _("Forkop Error"),
-    textE("div", {}, notification.message),
-    "error",
-    "fkp-log-error-notification"
-  );
-}
-function coreService() {
-  TabServiceInstance.onChange((activeId, tabs) => {
-    logger.info("[TAB]", activeId);
-    store.set({
-      tabService: {
-        current: activeId || "",
-        all: tabs.map((tab) => tab.id)
-      }
-    });
-  });
-  const logAlerts = new LogAlerts(showLogNotification);
-  const handoff = takeLogNotificationHandoff();
-  logAlerts.reopen(handoff?.lines ?? []);
-  window.addEventListener("pagehide", () => {
-    saveLogNotificationHandoff({
-      cursor: getForkopLogCursor() || handoff?.cursor || 0,
-      lines: logAlerts.openLines()
-    });
-  });
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      dropLogNotificationHandoff();
-    }
-  });
-  startForkopLogFeed((line) => logAlerts.read(line), handoff?.cursor ?? 0);
-  window.setTimeout(() => {
-    void ensureSystemInfo().catch(() => null);
-  }, SYSTEM_INFO_PREFETCH_DELAY_MS);
-  registerRuntimeStateResumeRefresh();
-  startRuntimeUiStatePolling();
 }
 
 // src/yuroray/tabs/mountTab.ts
@@ -5365,19 +3767,19 @@ function renderAnnotatedTextareaOverlay(value, annotations) {
   if (!normalizedAnnotations.length) {
     return `${escapeHtml(text4)}${text4.endsWith("\n") ? "\n " : ""}`;
   }
-  let cursor2 = 0;
+  let cursor = 0;
   let html = "";
   normalizedAnnotations.forEach((annotation) => {
-    if (annotation.start < cursor2 || annotation.start >= annotation.end || annotation.start < 0) {
+    if (annotation.start < cursor || annotation.start >= annotation.end || annotation.start < 0) {
       return;
     }
-    html += escapeHtml(text4.slice(cursor2, annotation.start));
+    html += escapeHtml(text4.slice(cursor, annotation.start));
     html += `<span class="fkp-annotated-textarea__invalid">${escapeHtml(
       text4.slice(annotation.start, annotation.end)
     )}</span>`;
-    cursor2 = annotation.end;
+    cursor = annotation.end;
   });
-  html += escapeHtml(text4.slice(cursor2));
+  html += escapeHtml(text4.slice(cursor));
   if (text4.endsWith("\n")) {
     html += "\n ";
   }
@@ -6715,7 +5117,7 @@ function port(value, directive) {
   }
   return result;
 }
-function transport2(value, directive) {
+function transport(value, directive) {
   const proto = `${value || ""}`.toLowerCase();
   if (/^udp[46]?$/.test(proto)) return "udp";
   if (/^tcp[46]?(-client)?$/.test(proto)) return "tcp";
@@ -6779,7 +5181,7 @@ function addRemote(state, directive, network2) {
   state.remotes.push({
     server: server2,
     port: remotePort || "",
-    network: proto ? transport2(proto, "remote") : network2
+    network: proto ? transport(proto, "remote") : network2
   });
 }
 function readConnection(state, directive) {
@@ -6787,7 +5189,7 @@ function readConnection(state, directive) {
   let network2 = "";
   let connectionPort = "";
   for (const child of directive.children || []) {
-    if (child.name === "proto") network2 = transport2(child.args[0], "proto");
+    if (child.name === "proto") network2 = transport(child.args[0], "proto");
     else if (child.name === "port" || child.name === "rport") {
       port(child.args[0], child.name);
       connectionPort = child.args[0];
@@ -6839,7 +5241,7 @@ function readDirective(state, directive) {
       }
       return;
     case "proto":
-      state.network = transport2(args[0], name);
+      state.network = transport(args[0], name);
       return;
     case "port":
     case "rport":
@@ -9653,6 +8055,366 @@ function wireGuardPeerDisplayNameFromObject(peer) {
   const address = `${peer.address || ""}`.trim();
   const port2 = Number(peer.port);
   return address && Number.isInteger(port2) ? `${address}:${port2}` : address || _("WireGuard peer");
+}
+
+// src/yuroray/methods/custom/getConfigSections.ts
+async function getConfigSections() {
+  const applied = await callUbus({
+    object: FORKOP_SERVICE_OBJECT,
+    method: "config",
+    timeoutMs: FORKOP_CALL_TIMEOUT_MS,
+    retryUnavailable: false
+  });
+  if (applied.success) {
+    return applied.data.sections;
+  }
+  if (!applied.unavailable) {
+    throw new Error(applied.message);
+  }
+  await uci.load(FORKOP_UCI_PACKAGE);
+  return uci.sections(FORKOP_UCI_PACKAGE);
+}
+
+// src/helpers/getClashApiUrl.ts
+function getWindowLocation() {
+  return typeof window !== "undefined" ? window.location : void 0;
+}
+function canUseDirectClashApi() {
+  const location = getWindowLocation();
+  return typeof location?.hostname === "string" && location.hostname !== "" && location.protocol !== "https:";
+}
+function getClashApiUrl() {
+  const { hostname } = window.location;
+  return `http://${hostname}:9090`;
+}
+
+// src/yuroray/methods/custom/clashApi.ts
+var CLASH_API_FETCH_TIMEOUT_MS = 5e3;
+var CLASH_API_MUTATION_TIMEOUT_MS = 15e3;
+var GROUP_LATENCY_TIMEOUT_MS = "40000";
+var GROUP_LATENCY_SWEEP_OVERSHOOT_MS = 5e3;
+var DIRECT_CLASH_API_PROBE_INTERVAL_MS = 3e4;
+var DIRECT_CLASH_API_PROBE_TIMEOUT_MS = 2e3;
+var clashApiConfigSections = [];
+var clashApiConfigSectionsPromise;
+var directClashApiSuspended = false;
+var directClashApiReachable = false;
+var directClashApiProbeAt = 0;
+var directClashApiProbe;
+function setClashApiConfigSections(sections) {
+  clashApiConfigSections = sections;
+}
+function getSettingsSection(configSections) {
+  return configSections.find((section) => section[".type"] === "settings");
+}
+function getClashApiSecret(configSections) {
+  return getSettingsSection(configSections)?.yacd_secret_key || "";
+}
+function canReachClashApiFromBrowser() {
+  return canUseDirectClashApi() && typeof fetch === "function";
+}
+function canFetchClashApiDirectly() {
+  return !directClashApiSuspended && canReachClashApiFromBrowser();
+}
+function suspendDirectClashApi() {
+  directClashApiSuspended = true;
+  directClashApiReachable = false;
+  directClashApiProbeAt = Date.now() + DIRECT_CLASH_API_PROBE_INTERVAL_MS;
+}
+function clashApiError(status, body) {
+  if (body) {
+    try {
+      const payload = JSON.parse(body);
+      if (typeof payload?.message === "string" && payload.message) {
+        return payload.message;
+      }
+    } catch {
+    }
+  }
+  return body || `Clash API returned HTTP ${status}`;
+}
+function parseClashApiPayload(status, body) {
+  if (!Number.isInteger(status) || status < 100 || status > 599) {
+    return { success: false, error: _("Invalid Clash API response") };
+  }
+  if (status < 200 || status >= 300) {
+    return { success: false, error: clashApiError(status, body), status };
+  }
+  if (!body) {
+    return { success: true, data: void 0 };
+  }
+  try {
+    return { success: true, data: JSON.parse(body) };
+  } catch (_error) {
+    return { success: false, error: _("Invalid Clash API response") };
+  }
+}
+async function ensureClashApiConfigSections() {
+  if (clashApiConfigSections.length) {
+    return clashApiConfigSections;
+  }
+  if (!clashApiConfigSectionsPromise) {
+    clashApiConfigSectionsPromise = getConfigSections().then((sections) => {
+      clashApiConfigSections = sections;
+      return sections;
+    }).catch(() => []).finally(() => {
+      clashApiConfigSectionsPromise = void 0;
+    });
+  }
+  return clashApiConfigSectionsPromise;
+}
+async function fetchClashApiDirectly(configSections, path, init, timeout) {
+  const secret = getClashApiSecret(configSections);
+  const controller = timeout ? new AbortController() : void 0;
+  const timeoutId = timeout ? setTimeout(() => controller?.abort(), timeout) : void 0;
+  const headers = {
+    ...init?.headers
+  };
+  if (secret) headers.Authorization = `Bearer ${secret}`;
+  try {
+    const response = await fetch(`${getClashApiUrl()}${path}`, {
+      ...init,
+      headers,
+      signal: controller?.signal
+    });
+    return {
+      kind: "response",
+      status: response.status,
+      body: response.status === 204 ? "" : await response.text()
+    };
+  } catch (_error) {
+    return { kind: controller?.signal.aborted ? "timeout" : "unreachable" };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+async function fetchClashApiThroughCli(method, path, body, summary = false) {
+  const response = summary ? await ForkopShellMethods.clashSummary() : await ForkopShellMethods.clashApi(method, path, body);
+  if (!response.success) {
+    return response;
+  }
+  return parseClashApiPayload(
+    response.data?.status ?? 0,
+    response.data?.body || ""
+  );
+}
+function probeDirectClashApi() {
+  if (directClashApiProbe) {
+    return directClashApiProbe;
+  }
+  if (Date.now() < directClashApiProbeAt) {
+    return Promise.resolve();
+  }
+  directClashApiProbeAt = Date.now() + DIRECT_CLASH_API_PROBE_INTERVAL_MS;
+  directClashApiProbe = ensureClashApiConfigSections().then(
+    (configSections) => fetchClashApiDirectly(
+      configSections,
+      "/version",
+      void 0,
+      DIRECT_CLASH_API_PROBE_TIMEOUT_MS
+    )
+  ).then((outcome) => {
+    if (outcome.kind === "response") {
+      directClashApiSuspended = false;
+      directClashApiReachable = true;
+      directClashApiProbeAt = 0;
+    } else {
+      suspendDirectClashApi();
+    }
+  }).catch(() => void 0).finally(() => {
+    directClashApiProbe = void 0;
+  });
+  return directClashApiProbe;
+}
+async function requestClashApi(path, init, timeout, options) {
+  const method = (init?.method || "GET").toUpperCase();
+  const body = typeof init?.body === "string" ? init.body : "";
+  const keepsRunning = options?.keepsRunningAfterTimeout || method !== "GET" && method !== "HEAD";
+  if (keepsRunning && canFetchClashApiDirectly() && !directClashApiReachable) {
+    await probeDirectClashApi();
+  }
+  if (canFetchClashApiDirectly()) {
+    const outcome = await fetchClashApiDirectly(
+      await ensureClashApiConfigSections(),
+      path,
+      init,
+      timeout
+    );
+    if (outcome.kind === "response") {
+      directClashApiSuspended = false;
+      directClashApiReachable = true;
+      directClashApiProbeAt = 0;
+      const response = parseClashApiPayload(outcome.status, outcome.body);
+      return options?.summary && response.success ? {
+        success: true,
+        data: summarizeConnections(
+          response.data
+        )
+      } : response;
+    }
+    suspendDirectClashApi();
+    if (keepsRunning) {
+      return {
+        success: false,
+        error: outcome.kind === "timeout" ? _("Clash API request timed out after it was sent") : _("Clash API response was lost after the request was sent")
+      };
+    }
+  } else if (canReachClashApiFromBrowser()) {
+    void probeDirectClashApi();
+  }
+  return fetchClashApiThroughCli(method, path, body, options?.summary);
+}
+function getLatencyTestUrl() {
+  return getSettingsSection(clashApiConfigSections)?.latency_test_url || DEFAULT_LATENCY_TEST_URL;
+}
+function latencyRequestTimeout(timeout, overshoot = 0) {
+  return (Number.parseInt(timeout, 10) || CLASH_API_FETCH_TIMEOUT_MS) + overshoot + CLASH_API_FETCH_TIMEOUT_MS;
+}
+async function getClashApiProxyLatency(tag, timeout = "5000") {
+  await ensureClashApiConfigSections();
+  const params = new URLSearchParams({
+    url: getLatencyTestUrl(),
+    timeout
+  });
+  return requestClashApi(
+    `/proxies/${encodeURIComponent(tag)}/delay?${params}`,
+    void 0,
+    latencyRequestTimeout(timeout),
+    { keepsRunningAfterTimeout: true }
+  );
+}
+async function getClashApiGroupLatency(tag, timeout = GROUP_LATENCY_TIMEOUT_MS) {
+  await ensureClashApiConfigSections();
+  const params = new URLSearchParams({
+    url: getLatencyTestUrl(),
+    timeout
+  });
+  return requestClashApi(
+    `/group/${encodeURIComponent(tag)}/delay?${params}`,
+    void 0,
+    latencyRequestTimeout(timeout, GROUP_LATENCY_SWEEP_OVERSHOOT_MS),
+    { keepsRunningAfterTimeout: true }
+  );
+}
+function setClashApiGroupProxy(group, proxy) {
+  return requestClashApi(
+    `/proxies/${encodeURIComponent(group)}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: proxy })
+    },
+    CLASH_API_MUTATION_TIMEOUT_MS
+  );
+}
+var EXIT_LOOKUP_TIMEOUT_MS = "5000";
+function getClashApiProxyExit(tag) {
+  return requestClashApi(
+    `/proxies/${encodeURIComponent(tag)}/exit?timeout=${EXIT_LOOKUP_TIMEOUT_MS}`,
+    void 0,
+    latencyRequestTimeout(EXIT_LOOKUP_TIMEOUT_MS),
+    { keepsRunningAfterTimeout: true }
+  );
+}
+function getClashApiProxyLink(tag) {
+  return requestClashApi(
+    `/proxies/${encodeURIComponent(tag)}/link`,
+    void 0,
+    CLASH_API_FETCH_TIMEOUT_MS
+  );
+}
+async function updateClashApiProxyProviders(providerTags) {
+  const responses = await Promise.all(
+    providerTags.map(
+      (tag) => requestClashApi(
+        `/providers/proxies/${encodeURIComponent(tag)}`,
+        { method: "PUT" },
+        CLASH_API_MUTATION_TIMEOUT_MS
+      )
+    )
+  );
+  return responses.find((response) => !response.success) || {
+    success: true,
+    data: void 0
+  };
+}
+var CLASH_API_RULE_SET_UPDATE_TIMEOUT_MS = 6e4;
+function updateClashApiRuleProviders() {
+  return requestClashApi(
+    "/providers/rules",
+    { method: "PUT" },
+    CLASH_API_RULE_SET_UPDATE_TIMEOUT_MS
+  );
+}
+function getClashApiProxies() {
+  return requestClashApi(
+    "/proxies",
+    void 0,
+    CLASH_API_FETCH_TIMEOUT_MS
+  );
+}
+function getClashApiTailscale() {
+  return requestClashApi(
+    "/tailscale",
+    void 0,
+    CLASH_API_FETCH_TIMEOUT_MS
+  );
+}
+var TAILSCALE_PING_TIMEOUT_MS = "5000";
+function pingClashApiTailscalePeer(tag, address) {
+  const params = new URLSearchParams({
+    address,
+    timeout: TAILSCALE_PING_TIMEOUT_MS
+  });
+  return requestClashApi(
+    `/tailscale/${encodeURIComponent(tag)}/ping?${params}`,
+    void 0,
+    latencyRequestTimeout(TAILSCALE_PING_TIMEOUT_MS),
+    { keepsRunningAfterTimeout: true }
+  );
+}
+function getClashApiProxyProviders() {
+  return requestClashApi(
+    "/providers/proxies",
+    void 0,
+    CLASH_API_FETCH_TIMEOUT_MS
+  );
+}
+function getClashApiConnections() {
+  return requestClashApi(
+    "/connections",
+    void 0,
+    CLASH_API_FETCH_TIMEOUT_MS
+  );
+}
+function summarizeConnections(snapshot) {
+  return {
+    downloadTotal: snapshot?.downloadTotal || 0,
+    uploadTotal: snapshot?.uploadTotal || 0,
+    connections: snapshot?.connections?.length || 0
+  };
+}
+async function getClashApiConnectionsSummary() {
+  return requestClashApi(
+    "/connections",
+    void 0,
+    CLASH_API_FETCH_TIMEOUT_MS,
+    { summary: true }
+  );
+}
+function closeClashApiConnection(connectionId) {
+  return requestClashApi(
+    `/connections/${encodeURIComponent(connectionId)}`,
+    { method: "DELETE" },
+    CLASH_API_MUTATION_TIMEOUT_MS
+  );
+}
+function closeAllClashApiConnections() {
+  return requestClashApi(
+    "/connections",
+    { method: "DELETE" },
+    CLASH_API_MUTATION_TIMEOUT_MS
+  );
 }
 
 // src/yuroray/tabs/sections/outboundNames.ts
@@ -13888,6 +12650,798 @@ function validateTunnelItemsBeforeSave(section_id, values) {
   return true;
 }
 
+// src/helpers/isCopyableProxyLink.ts
+var COPYABLE_PROXY_URI_RE = /^(anytls|http2|http3|https?|naive\+https|naive\+quic|mieru|mierus|vless|vmess|trojan|ss|hysteria|hysteria2|hy2|tuic|socks|socks4|socks4a|socks5|tt):\/\//i;
+function isCopyableProxyLink(link) {
+  return COPYABLE_PROXY_URI_RE.test((link || "").trim());
+}
+
+// src/yuroray/methods/custom/getDashboardSections.ts
+var EXPORTABLE_PROVIDER_PROXY_TYPES = /* @__PURE__ */ new Set([
+  "anytls",
+  "http",
+  "hysteria",
+  "hysteria2",
+  "mieru",
+  "naive",
+  "shadowsocks",
+  "socks",
+  "trojan",
+  "trusttunnel",
+  "tuic",
+  "vless",
+  "vmess"
+]);
+function getDisplayName(section) {
+  return section.label || section[".name"];
+}
+function getListValues(value) {
+  if (!value) {
+    return [];
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => `${item}`.trim()).filter(Boolean);
+  }
+  return `${value}`.split(/\s+/).map((item) => item.trim()).filter(Boolean);
+}
+function childSections(configSections, type) {
+  return configSections.filter((section) => section[".type"] === type);
+}
+function ownedChildSections(parent, children2) {
+  return children2.filter(
+    (section) => section.section === parent[".name"]
+  );
+}
+function childSectionsByOwner(children2, ownerKey, ownerValue) {
+  return children2.filter((section) => section[ownerKey] === ownerValue);
+}
+function compactSettingsMap(settings) {
+  return Object.keys(settings).length ? JSON.stringify(settings) : void 0;
+}
+function hydrateConfigSections(configSections) {
+  const subscriptionUrls = childSections(configSections, "subscription_url");
+  const interfaces = childSections(configSections, "section_interface");
+  const urltests = childSections(configSections, "urltest");
+  const fallbackGroups = childSections(configSections, "fallback_group");
+  const fallbackLevels = childSections(configSections, "fallback_level");
+  const tunnels = childSections(configSections, "tunnel");
+  const links = childSections(configSections, "connection_link");
+  return configSections.map((section) => {
+    if (section[".type"] !== "section") {
+      return section;
+    }
+    const next = { ...section };
+    const subscriptionUrlItems = ownedChildSections(next, subscriptionUrls);
+    const interfaceItems = ownedChildSections(next, interfaces);
+    const urltestItems = ownedChildSections(next, urltests);
+    const fallbackGroupItems = ownedChildSections(next, fallbackGroups);
+    const tunnelItems = ownedChildSections(next, tunnels);
+    const linkItems = ownedChildSections(next, links).sort(
+      (left, right) => Number(left.order || 0) - Number(right.order || 0)
+    );
+    if (linkItems.length) {
+      next.connection_links = linkItems.map((item) => ({
+        name: `${item.name || ""}`,
+        uri: `${item.uri || ""}`
+      }));
+    }
+    const subscriptions = subscriptionUrlItems.filter((item) => item.url).map((item) => ({
+      tag: `${item.tag || ""}`,
+      show_dashboard_metadata: item.show_dashboard_metadata
+    }));
+    if (subscriptions.length) {
+      next.subscriptions = subscriptions;
+    }
+    if (interfaceItems.length) {
+      next.interfaces = interfaceItems.map((item) => item.name || "").filter(Boolean);
+    }
+    if (urltestItems.length) {
+      const settings = {};
+      next.urltests = urltestItems.map((item) => item[".name"]);
+      urltestItems.forEach((item) => {
+        settings[item[".name"]] = {
+          display_name: item.name,
+          urltest_check_interval: item.check_interval,
+          urltest_tolerance: item.tolerance,
+          urltest_testing_url: item.testing_url,
+          expected_status: item.expected_status,
+          idle_timeout: item.idle_timeout,
+          interrupt_exist_connections: item.interrupt_exist_connections,
+          urltest_server_filter_mode: item.server_filter_mode,
+          urltest_include_outbounds: item.include_outbounds,
+          urltest_include_regex: item.include_regex,
+          urltest_exclude_outbounds: item.exclude_outbounds,
+          urltest_exclude_regex: item.exclude_regex
+        };
+      });
+      next.urltest_settings = compactSettingsMap(settings);
+    }
+    if (fallbackGroupItems.length) {
+      const settings = {};
+      next.fallback_groups = fallbackGroupItems.map((item) => item[".name"]);
+      fallbackGroupItems.forEach((item) => {
+        const groupId = item[".name"];
+        const levels = childSectionsByOwner(fallbackLevels, "group", groupId).map(
+          (level, index) => ({
+            id: level[".name"],
+            displayName: level.name || level[".name"],
+            order: Number.parseInt(level.order || `${index}`, 10) || 0
+          })
+        ).sort(
+          (left, right) => left.order === right.order ? left.id.localeCompare(right.id) : left.order - right.order
+        );
+        settings[groupId] = {
+          name: item.name,
+          health_check_url: item.health_check_url,
+          health_check_interval: item.health_check_interval,
+          health_check_timeout: item.health_check_timeout,
+          attempt_timeout: item.attempt_timeout,
+          expected_status: item.expected_status,
+          idle_timeout: item.idle_timeout,
+          interrupt_exist_connections: item.interrupt_exist_connections,
+          levels
+        };
+      });
+      next.fallback_group_settings = compactSettingsMap(settings);
+    }
+    if (tunnelItems.length) {
+      next.tunnels = tunnelItems.map((item) => item[".name"]);
+    }
+    return next;
+  });
+}
+function getManualProxyLinks(section) {
+  return section.connection_links || [];
+}
+function getConnectionInterfaces(section) {
+  return getListValues(section.interfaces);
+}
+function getConnectionTunnels(section) {
+  return getListValues(section.tunnels);
+}
+function getJsonOutbounds(section) {
+  return getListValues(section.outbound_jsons);
+}
+function isConnectionAction(action) {
+  return action === "connection";
+}
+function hasRemoteLists(section) {
+  return section[".type"] === "section" && section.enabled !== "0" && (getListValues(section.community_lists).length > 0 || [
+    ...getListValues(section.rule_set),
+    ...getListValues(section.rule_set_with_subnets)
+  ].some((reference) => !reference.startsWith("/")));
+}
+function hasSubscriptionSources(section) {
+  return getSubscriptionSourceCount(section) > 0;
+}
+function getSubscriptionSourceCount(section) {
+  return (section.subscriptions || []).length;
+}
+function hasConfiguredFallbackList(section) {
+  return getListValues(section.fallback_groups).length > 0;
+}
+function getUrlTestIds(section) {
+  return getListValues(section.urltests);
+}
+function isUrlTestEnabled(section) {
+  return getUrlTestIds(section).length > 0;
+}
+function shouldUseProxyGroup(section) {
+  return getManualProxyLinks(section).length > 0 || hasSubscriptionSources(section) || getConnectionInterfaces(section).length > 0 || getConnectionTunnels(section).length > 0 || getJsonOutbounds(section).length > 0;
+}
+function getSectionProxyConfigType(section) {
+  if (hasSubscriptionSources(section)) {
+    return "subscription";
+  }
+  if (isUrlTestEnabled(section) && shouldUseProxyGroup(section)) {
+    return "urltest";
+  }
+  if (getManualProxyLinks(section).length > 0) {
+    return "selector";
+  }
+  if (getConnectionTunnels(section).length > 0) {
+    return "selector";
+  }
+  if (getJsonOutbounds(section).length > 0) {
+    return "outbound";
+  }
+  if (getConnectionInterfaces(section).length > 0) {
+    return "interface";
+  }
+  if (hasConfiguredFallbackList(section)) {
+    return "selector";
+  }
+  return void 0;
+}
+function buildManualLinkByCode(section, selectorCodes) {
+  const available = new Set(selectorCodes);
+  const sectionPrefix = `${getDisplayName(section)}/`;
+  return new Map(
+    getManualProxyLinks(section).flatMap(({ name, uri }) => {
+      const code = `${sectionPrefix}${name}`;
+      return available.has(code) && isCopyableProxyLink(uri) ? [[code, uri]] : [];
+    })
+  );
+}
+function canExportProviderProxyLink(code, type, providerTags) {
+  return EXPORTABLE_PROVIDER_PROXY_TYPES.has(type.toLowerCase()) && providerTags.some((tag) => code.startsWith(`${tag}/`));
+}
+function getProxyEntryByCode(proxies) {
+  return new Map(proxies.map((proxy) => [proxy.code, proxy]));
+}
+function uniqueCodes(codes) {
+  return Array.from(new Set(codes.filter(Boolean)));
+}
+function isUrlTestProxyEntry(entry) {
+  return entry?.value?.type?.toLowerCase() === "urltest";
+}
+function getLatencySortValue(outbound) {
+  const latency = Number(outbound.latency);
+  return Number.isFinite(latency) && latency > 0 ? latency : Number.POSITIVE_INFINITY;
+}
+function sortUrlTestMembers(outbounds) {
+  return outbounds.map((outbound, index) => ({ outbound, index })).sort((left, right) => {
+    if (left.outbound.selected !== right.outbound.selected) {
+      return left.outbound.selected ? -1 : 1;
+    }
+    const latencyDiff = getLatencySortValue(left.outbound) - getLatencySortValue(right.outbound);
+    if (latencyDiff !== 0) {
+      return latencyDiff;
+    }
+    return left.index - right.index;
+  }).map((item) => item.outbound);
+}
+function itemSettingsMap(value) {
+  if (!value) {
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        ([, item]) => item && typeof item === "object" && !Array.isArray(item)
+      )
+    );
+  } catch (_error) {
+    return {};
+  }
+}
+function itemSettingString(settings, key, fallback = "") {
+  const value = settings?.[key];
+  return typeof value === "string" ? value : fallback;
+}
+function itemSettingBoolean(settings, key, fallback) {
+  const value = settings?.[key];
+  if (value === void 0 || value === null || value === "") {
+    return fallback;
+  }
+  return value === "1" || value === "true";
+}
+function itemSettingNumber(settings, key, fallback) {
+  const raw = settings?.[key];
+  if (raw === void 0 || raw === null || raw === "" || Array.isArray(raw)) {
+    return fallback;
+  }
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : fallback;
+}
+function getChildTag(section, displayName) {
+  return `${getDisplayName(section)}/${displayName}`;
+}
+function getUrlTestDisplayName(id, settings) {
+  return itemSettingString(settings, "display_name", id);
+}
+var URLTEST_DEFAULTS = {
+  testing_url: DEFAULT_LATENCY_TEST_URL,
+  expected_status: "*",
+  check_interval: "3m",
+  tolerance: 50,
+  // Not written when unset; this is what sing-box then applies.
+  idle_timeout: "30m",
+  interrupt_exist_connections: false
+};
+var FALLBACK_DEFAULTS = {
+  health_check_url: DEFAULT_LATENCY_TEST_URL,
+  health_check_interval: "5m",
+  health_check_timeout: "5s",
+  attempt_timeout: "5s",
+  expected_status: "*",
+  idle_timeout: "5m",
+  interrupt_exist_connections: false
+};
+function getUrlTestConfigs(section) {
+  const settingsMap = itemSettingsMap(section.urltest_settings);
+  return getUrlTestIds(section).map((id) => {
+    const settings = settingsMap[id] || {};
+    const displayName = getUrlTestDisplayName(id, settings);
+    return {
+      id,
+      code: getChildTag(section, displayName),
+      displayName,
+      testingUrl: itemSettingString(
+        settings,
+        "urltest_testing_url",
+        URLTEST_DEFAULTS.testing_url
+      ),
+      expectedStatus: itemSettingString(
+        settings,
+        "expected_status",
+        URLTEST_DEFAULTS.expected_status
+      ),
+      checkInterval: itemSettingString(
+        settings,
+        "urltest_check_interval",
+        URLTEST_DEFAULTS.check_interval
+      ),
+      tolerance: itemSettingNumber(
+        settings,
+        "urltest_tolerance",
+        URLTEST_DEFAULTS.tolerance
+      ),
+      idleTimeout: itemSettingString(
+        settings,
+        "idle_timeout",
+        URLTEST_DEFAULTS.idle_timeout
+      ),
+      interruptExistConnections: itemSettingBoolean(
+        settings,
+        "interrupt_exist_connections",
+        URLTEST_DEFAULTS.interrupt_exist_connections
+      )
+    };
+  });
+}
+function fallbackLevelConfigsFromSettings(settings) {
+  const value = settings?.levels;
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.flatMap((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return [];
+    }
+    const level = item;
+    const id = `${level.id || ""}`.trim();
+    if (!id) {
+      return [];
+    }
+    return [
+      {
+        id,
+        displayName: `${level.displayName || id}`,
+        order: typeof level.order === "number" && Number.isFinite(level.order) ? level.order : index,
+        outbounds: getListValues(level.outbounds)
+      }
+    ];
+  }).sort(
+    (left, right) => left.order === right.order ? left.id.localeCompare(right.id) : left.order - right.order
+  );
+}
+function getFallbackGroupIds(section) {
+  return getListValues(section.fallback_groups);
+}
+function getFallbackConfigs(section) {
+  const settingsMap = itemSettingsMap(section.fallback_group_settings);
+  const sectionName = section[".name"];
+  return getFallbackGroupIds(section).map((id) => {
+    const settings = settingsMap[id] || {};
+    const levels = fallbackLevelConfigsFromSettings(settings);
+    const displayName = itemSettingString(settings, "name", id);
+    return {
+      id,
+      sectionName,
+      code: getChildTag(section, displayName),
+      displayName,
+      healthCheckUrl: itemSettingString(
+        settings,
+        "health_check_url",
+        FALLBACK_DEFAULTS.health_check_url
+      ),
+      healthCheckInterval: itemSettingString(
+        settings,
+        "health_check_interval",
+        FALLBACK_DEFAULTS.health_check_interval
+      ),
+      healthCheckTimeout: itemSettingString(
+        settings,
+        "health_check_timeout",
+        FALLBACK_DEFAULTS.health_check_timeout
+      ),
+      attemptTimeout: itemSettingString(
+        settings,
+        "attempt_timeout",
+        FALLBACK_DEFAULTS.attempt_timeout
+      ),
+      expectedStatus: itemSettingString(
+        settings,
+        "expected_status",
+        FALLBACK_DEFAULTS.expected_status
+      ),
+      idleTimeout: itemSettingString(
+        settings,
+        "idle_timeout",
+        FALLBACK_DEFAULTS.idle_timeout
+      ),
+      interruptExistConnections: itemSettingBoolean(
+        settings,
+        "interrupt_exist_connections",
+        FALLBACK_DEFAULTS.interrupt_exist_connections
+      ),
+      levels
+    };
+  });
+}
+function getOutboundPresentation(code, sectionDisplayName, subscriptionTags) {
+  const sectionPrefix = `${sectionDisplayName}/`;
+  const relativeCode = code.startsWith(sectionPrefix) ? code.slice(sectionPrefix.length) : code;
+  const subscription = subscriptionTags.find(
+    (item) => item.outboundCodes.has(code)
+  );
+  return {
+    displayName: subscription ? code.slice(subscription.runtimeTag.length + 1) : relativeCode,
+    subscriptionTag: subscription?.displayTag
+  };
+}
+function getOutboundDisplayType(entry) {
+  return entry?.value?.type || "";
+}
+function buildUrlTestInfo({
+  config,
+  entry,
+  proxyByCode,
+  sectionDisplayName,
+  subscriptionTags
+}) {
+  const childCodes = uniqueCodes(entry?.value.all || []);
+  const selectedCode = entry?.value.now || "";
+  const outbounds = sortUrlTestMembers(
+    childCodes.flatMap((childCode) => {
+      const childEntry = proxyByCode.get(childCode);
+      const presentation = getOutboundPresentation(
+        childCode,
+        sectionDisplayName,
+        subscriptionTags
+      );
+      return [
+        {
+          code: childCode,
+          ...presentation,
+          latency: childEntry?.value?.history?.[0]?.delay || 0,
+          type: getOutboundDisplayType(childEntry),
+          selected: selectedCode === childCode
+        }
+      ];
+    })
+  );
+  const selectedName = outbounds.find((outbound) => outbound.code === selectedCode)?.displayName || selectedCode;
+  return {
+    code: config.code,
+    displayName: config.displayName,
+    selectedCode: selectedCode || void 0,
+    selectedName: selectedName || void 0,
+    url: entry?.value.url || config.testingUrl,
+    expectedStatus: config.expectedStatus || "*",
+    interval: entry?.value.interval || config.checkInterval,
+    tolerance: config.tolerance,
+    idleTimeout: entry?.value.idle_timeout || config.idleTimeout || "30m",
+    interruptExistConnections: config.interruptExistConnections,
+    outbounds
+  };
+}
+function buildFallbackInfo({
+  config,
+  entry,
+  proxyByCode,
+  sectionDisplayName,
+  subscriptionTags
+}) {
+  const selectedCode = entry?.value.now || "";
+  const pinnedCode = entry?.value.fixed || "";
+  const configuredLevels = config.levels;
+  const runtimeGroups = Array.isArray(entry?.value.groups) ? entry.value.groups : [];
+  const levels = runtimeGroups.map((runtimeGroup, index) => {
+    const metadata = configuredLevels[index];
+    return {
+      id: metadata?.id || `level-${index + 1}`,
+      displayName: metadata?.displayName || `${index + 1}`,
+      order: typeof metadata?.order === "number" && Number.isFinite(metadata.order) ? metadata.order : index,
+      outbounds: uniqueCodes(runtimeGroup.outbounds || [])
+    };
+  }).sort(
+    (left, right) => left.order === right.order ? left.id.localeCompare(right.id) : left.order - right.order
+  );
+  const outbounds = levels.flatMap((level, levelIndex) => {
+    const members = uniqueCodes(level.outbounds || []).map((childCode) => {
+      const childEntry = proxyByCode.get(childCode);
+      const presentation = getOutboundPresentation(
+        childCode,
+        sectionDisplayName,
+        subscriptionTags
+      );
+      return {
+        code: childCode,
+        ...presentation,
+        latency: childEntry?.value?.history?.[0]?.delay || 0,
+        type: getOutboundDisplayType(childEntry),
+        selected: selectedCode === childCode,
+        pinned: pinnedCode === childCode,
+        levelIndex,
+        levelName: level.displayName,
+        levelId: level.id
+      };
+    });
+    return members;
+  });
+  const selectedName = outbounds.find((outbound) => outbound.code === selectedCode)?.displayName || selectedCode;
+  return {
+    code: config.code,
+    displayName: config.displayName,
+    selectedCode: selectedCode || void 0,
+    selectedName: selectedName || void 0,
+    healthCheckUrl: config.healthCheckUrl,
+    healthCheckInterval: config.healthCheckInterval,
+    healthCheckTimeout: config.healthCheckTimeout,
+    attemptTimeout: config.attemptTimeout,
+    expectedStatus: config.expectedStatus,
+    idleTimeout: config.idleTimeout,
+    interruptExistConnections: config.interruptExistConnections,
+    outbounds
+  };
+}
+function buildProxyGroupOutbounds(section, proxies, subscriptionTags) {
+  const sectionDisplayName = getDisplayName(section);
+  const exportableProviderTags = subscriptionTags.map(
+    (item) => item.runtimeTag
+  );
+  const proxyByCode = getProxyEntryByCode(proxies);
+  const selector = proxyByCode.get(sectionDisplayName);
+  const selectorCodes = selector?.value?.all ?? [];
+  const urlTestConfigByCode = new Map(
+    getUrlTestConfigs(section).map((config) => [config.code, config])
+  );
+  const fallbackConfigByCode = new Map(
+    getFallbackConfigs(section).map((config) => [config.code, config])
+  );
+  const manualLinkByCode = buildManualLinkByCode(section, selectorCodes);
+  const outbounds = uniqueCodes(selectorCodes).flatMap((code) => {
+    const item = proxyByCode.get(code);
+    const urlTestConfig = urlTestConfigByCode.get(code);
+    const fallbackConfig = fallbackConfigByCode.get(code);
+    if (!item) {
+      return [];
+    }
+    const link = manualLinkByCode.get(code) || "";
+    const canCopyLink = isCopyableProxyLink(link) || canExportProviderProxyLink(
+      code,
+      item.value?.type || "",
+      exportableProviderTags
+    );
+    const presentation = getOutboundPresentation(
+      code,
+      sectionDisplayName,
+      subscriptionTags
+    );
+    const displayName = fallbackConfig?.displayName || urlTestConfig?.displayName || presentation.displayName;
+    const isRuntimeUrlTest = isUrlTestProxyEntry(item);
+    const effectiveUrlTestConfig = urlTestConfig || (isRuntimeUrlTest ? {
+      id: code,
+      code,
+      displayName
+    } : void 0);
+    const urlTestInfo = effectiveUrlTestConfig ? buildUrlTestInfo({
+      config: effectiveUrlTestConfig,
+      entry: item,
+      proxyByCode,
+      sectionDisplayName,
+      subscriptionTags
+    }) : void 0;
+    const fallbackInfo = fallbackConfig ? buildFallbackInfo({
+      config: fallbackConfig,
+      entry: item,
+      proxyByCode,
+      sectionDisplayName,
+      subscriptionTags
+    }) : void 0;
+    const groupInfo = urlTestInfo || fallbackInfo;
+    const selectedGroupMember = groupInfo?.outbounds.find(
+      (member) => member.selected
+    );
+    return [
+      {
+        code,
+        displayName,
+        subscriptionTag: fallbackConfig || urlTestConfig ? void 0 : presentation.subscriptionTag,
+        latency: selectedGroupMember?.latency || item.value.history?.[0]?.delay || 0,
+        type: fallbackConfig ? "Fallback" : getOutboundDisplayType(item) || "URLTest",
+        selected: selector?.value?.now === code,
+        link,
+        canCopyLink,
+        urlTestInfo,
+        fallbackInfo
+      }
+    ];
+  });
+  return {
+    selector,
+    outbounds
+  };
+}
+function isSubscriptionMetadataVisible(section, sourceIndex) {
+  return (section.subscriptions || [])[sourceIndex - 1]?.show_dashboard_metadata !== "0";
+}
+function getSectionSubscriptionTags(section, providers) {
+  const sectionDisplayName = getDisplayName(section);
+  return (section.subscriptions || []).map((subscription) => {
+    const displayTag = subscription.tag.trim();
+    const runtimeTag = `${sectionDisplayName}/${displayTag}`;
+    return {
+      runtimeTag,
+      displayTag,
+      outboundCodes: new Set(
+        (providers[runtimeTag]?.proxies || []).map((proxy) => proxy.name)
+      )
+    };
+  });
+}
+function providerNumber(value, lower) {
+  const upper = `${lower[0].toUpperCase()}${lower.slice(1)}`;
+  const number4 = Number(value?.[lower] ?? value?.[upper] ?? 0);
+  return Number.isFinite(number4) ? number4 : 0;
+}
+function providerUpdatedAt(provider) {
+  const milliseconds = Date.parse(
+    (provider.updatedAt || "").replace(/(\.\d{3})\d+/, "$1")
+  );
+  return milliseconds > 0 ? milliseconds / 1e3 : void 0;
+}
+function providerSubscriptionMetadata(provider, sourceIndex, subscriptionTag) {
+  const metadata = provider.subscriptionMetadata || {};
+  const upload = providerNumber(provider.subscriptionInfo, "upload");
+  const download = providerNumber(provider.subscriptionInfo, "download");
+  const total = providerNumber(provider.subscriptionInfo, "total");
+  const expire = providerNumber(provider.subscriptionInfo, "expire");
+  const used = upload + download;
+  const updatedAt = providerUpdatedAt(provider);
+  if (!upload && !download && !total && !expire && !Object.keys(metadata).length) {
+    return void 0;
+  }
+  return {
+    ...metadata,
+    sourceIndex,
+    sourceSection: provider.name,
+    ...subscriptionTag ? { subscriptionTag } : {},
+    ...upload || download || total ? {
+      traffic: {
+        upload,
+        download,
+        used,
+        total,
+        remaining: total > 0 ? Math.max(total - used, 0) : void 0,
+        isUnlimited: total <= 0
+      }
+    } : {},
+    ...expire ? { expire } : {},
+    ...updatedAt ? { updatedAt } : {}
+  };
+}
+function getSubscriptionMetadata(section, sourceCount, subscriptionTags, providers) {
+  const items = subscriptionTags.slice(0, sourceCount).flatMap((tag, index) => {
+    const sourceIndex = index + 1;
+    const provider = providers[tag.runtimeTag];
+    if (!provider || provider.subscriptionInfo === void 0 && provider.subscriptionMetadata === void 0) {
+      return [];
+    }
+    const metadata = providerSubscriptionMetadata(
+      provider,
+      sourceIndex,
+      tag.displayTag
+    );
+    return metadata && isSubscriptionMetadataVisible(section, sourceIndex) ? [metadata] : [];
+  });
+  return items.length ? items : void 0;
+}
+async function getDashboardSections() {
+  const configSections = hydrateConfigSections(await getConfigSections());
+  setClashApiConfigSections(configSections);
+  const hasSubscriptions = configSections.some(hasSubscriptionSources);
+  const remoteLists = configSections.some(hasRemoteLists);
+  const [clashProxies, clashProviders] = await Promise.all([
+    getClashApiProxies(),
+    hasSubscriptions ? getClashApiProxyProviders() : Promise.resolve({
+      success: true,
+      data: { providers: {} }
+    })
+  ]);
+  if (!clashProxies.success || !clashProxies.data?.proxies) {
+    return {
+      success: false,
+      data: [],
+      hasRemoteLists: remoteLists
+    };
+  }
+  const proxies = Object.entries(clashProxies.data.proxies).map(
+    ([key, value]) => ({
+      code: key,
+      value
+    })
+  );
+  const providers = clashProviders.success ? clashProviders.data?.providers || {} : {};
+  const activeSections = configSections.filter(
+    (section) => section.enabled !== "0" && isConnectionAction(section.action)
+  );
+  const data = activeSections.map((section) => {
+    const displayName = getDisplayName(section);
+    const sectionName = section[".name"];
+    const sectionAction = section.action;
+    const proxyConfigType = getSectionProxyConfigType(section);
+    if (isConnectionAction(sectionAction) && shouldUseProxyGroup(section)) {
+      const subscriptionSourceCount = getSubscriptionSourceCount(section);
+      const subscriptionEnabled = subscriptionSourceCount > 0;
+      const subscriptionTags = getSectionSubscriptionTags(section, providers);
+      const subscriptionMetadata = subscriptionEnabled ? getSubscriptionMetadata(
+        section,
+        subscriptionSourceCount,
+        subscriptionTags,
+        providers
+      ) : void 0;
+      const { selector, outbounds } = buildProxyGroupOutbounds(
+        section,
+        proxies,
+        subscriptionTags
+      );
+      return {
+        withTagSelect: true,
+        code: selector?.code || displayName,
+        sectionName,
+        displayName,
+        action: sectionAction,
+        proxyConfigType,
+        subscriptionSourceCount,
+        subscriptionProviderTags: subscriptionTags.map(
+          (item) => item.runtimeTag
+        ),
+        subscriptionMetadata,
+        outbounds
+      };
+    }
+    return {
+      withTagSelect: false,
+      code: displayName,
+      sectionName,
+      displayName,
+      action: sectionAction,
+      outbounds: []
+    };
+  });
+  return {
+    success: true,
+    data,
+    hasRemoteLists: remoteLists
+  };
+}
+
+// src/yuroray/methods/custom/index.ts
+var CustomForkopMethods = {
+  getConfigSections,
+  getDashboardSections,
+  getClashApiConnections,
+  getClashApiConnectionsSummary,
+  getClashApiGroupLatency,
+  getClashApiProxyExit,
+  getClashApiProxyLink,
+  getClashApiProxyLatency,
+  getClashApiTailscale,
+  pingClashApiTailscalePeer,
+  setClashApiGroupProxy,
+  updateClashApiProxyProviders,
+  updateClashApiRuleProviders,
+  closeClashApiConnection,
+  closeAllClashApiConnections
+};
+
 // src/yuroray/tabs/sections/tunnels/exitNodes.ts
 var ABSENT = { state: "absent", candidates: [] };
 async function loadTunnelExitNodes(sectionId, tunnelId) {
@@ -15821,6 +15375,11 @@ var HEADER_FIELDS = [
     key: "sub_device_model",
     title: _("Subscription Device Model (X-Device-Model)"),
     desc: _("Router/device model sent in subscription requests. Empty by default")
+  },
+  {
+    key: "sub_device_locale",
+    title: _("Subscription Device Locale (X-Device-Locale)"),
+    desc: _("Device locale sent in subscription requests (e.g. ru-RU, en-US). Empty by default")
   },
   {
     key: "sub_user_agent",

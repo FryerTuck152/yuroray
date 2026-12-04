@@ -72,12 +72,26 @@ function main(argv, _library) {
         return 0;
     }
 
+    if (cmd == "enable") {
+        let ok = exec.ok([ "/etc/init.d/yuroray", "enable" ]);
+        return print_json({ ok, enabled: health.service_enabled() });
+    }
+    if (cmd == "disable") {
+        let ok = exec.ok([ "/etc/init.d/yuroray", "disable" ]);
+        return print_json({ ok, enabled: health.service_enabled() });
+    }
     if (cmd == "core_features")
         return print_json(xray_features.capabilities());
     if (cmd == "validate")
         return print_json(validator.validate());
     if (cmd == "diagnostics")
         return print_json(checks.run_all());
+    if (cmd == "check_service")
+        return print_json(checks.service());
+    if (cmd == "check_dns")
+        return print_json(checks.dns());
+    if (cmd == "check_traffic")
+        return print_json(checks.traffic());
     if (cmd == "wan_isp_check")
         return print_json(checks.wan_isp());
     if (cmd == "dashboard")
@@ -85,7 +99,7 @@ function main(argv, _library) {
     if (cmd == "connections")
         return print_json(monitoring.get_connections());
     if (cmd == "test_latency")
-        return print_json({ ok: true, latencies: xray_api.refresh_observatory_latencies() });
+        return print_json({ ok: true, latencies: xray_api.refresh_observatory_latencies(argv[1] || "") });
     if (cmd == "select_node") {
         let sec_id = argv[1] || "";
         let tag = argv[2] || "";

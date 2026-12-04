@@ -74,22 +74,58 @@ function core() {
 function service() {
     let pid = health.xray_pid();
     let running = pid > 0;
+    let enabled = health.service_enabled();
     let rss_kb = 0;
+    let uptime = -1;
     if (running) {
         let st = fs.readfile(paths.proc + "/" + pid + "/status") ?? "";
         rss_kb = int(match(st, /VmRSS:\s+([0-9]+)/)?.[1] ?? 0);
+        let stat_line = fs.readfile(paths.proc + "/" + pid + "/stat") ?? "";
+        let rparen = rindex(stat_line, ")");
+        if (rparen > 0) {
+            let fields = split(trim(substr(stat_line, rparen + 1)), /\s+/);
+            // field[19] after state is starttime in clock ticks (100 Hz on OpenWrt)
+            let start_ticks = int(fields[19] ?? 0);
+            if (start_ticks > 0) {
+                let up = uptime_seconds() - int(start_ticks / 100);
+                if (up >= 0) uptime = up;
+            }
+        }
     }
+
+    let conflicts = [];
+    let tables = output([ "nft", "list", "tables" ]);
+    for (let line in split(tables, "\n")) {
+        let m = match(line, /^table\s+\S+\s+(\S+)/);
+        if (!m) continue;
+        let tbl = m[1];
+        if (tbl == "PodkopTable" || tbl == "ForkopTable")
+            push(conflicts, { table: tbl, kind: "tproxy" });
+    }
+
+    let log_text = output([ "logread", "-e", "yuroray\\|xray" ]);
     return {
         running,
+        enabled,
         pid,
         rss_kb,
-        uptime: uptime_seconds(),
+        uptime,
+        last_error: last_error(log_text),
+        core: core(),
+        conflicts,
+        router_uptime: uptime_seconds(),
         mem: meminfo()
     };
 }
 
-function dns_check() {
-    let reply = resolv.query([ "example.com" ], { type: [ "A" ], timeout: 2500, retries: 1 });
+function dns_query_server(domain, servers) {
+    let opts = { type: [ "A" ], timeout: 2500, retries: 1 };
+    if (type(servers) == "array" && length(servers) > 0)
+        opts.nameserver = servers;
+    let t0 = clock();
+    let reply = resolv.query([ domain ], opts);
+    let t1 = clock();
+    let ms = int((t1[0] - t0[0]) * 1000 + (t1[1] - t0[1]) / 1000000);
     let addrs = [];
     if (type(reply) == "object") {
         for (let k, v in reply) {
@@ -100,8 +136,43 @@ function dns_check() {
         }
     }
     return {
-        ok: length(addrs) > 0,
+        answered: length(addrs) > 0,
+        status: length(addrs) > 0 ? join(", ", addrs) : "NXDOMAIN / Timeout",
+        ms,
         resolved: addrs
+    };
+}
+
+function dns_check() {
+    let s = settings();
+    let main_servers = common.list_option(s, "dns_server");
+    let boot_servers = common.list_option(s, "bootstrap_dns_server");
+
+    let main_q = dns_query_server("example.com", main_servers);
+    let local_q = dns_query_server("example.com", [ "127.0.0.1" ]);
+    let boot_q = length(boot_servers) > 0 ? dns_query_server("dns.google", boot_servers) : null;
+
+    return {
+        ok: main_q.answered,
+        resolved: main_q.resolved,
+        main: {
+            servers: join(", ", main_servers),
+            answered: main_q.answered,
+            status: main_q.status,
+            ms: main_q.ms
+        },
+        bootstrap: boot_q ? {
+            servers: join(", ", boot_servers),
+            host: "dns.google",
+            answered: boot_q.answered,
+            status: boot_q.status,
+            ms: boot_q.ms
+        } : null,
+        local: {
+            answered: local_q.answered,
+            status: local_q.status,
+            ms: local_q.ms
+        }
     };
 }
 
@@ -203,10 +274,28 @@ function wan_isp() {
 }
 
 function traffic() {
+    let s = settings();
+    let excluded_words = common.words(common.option(s, "routing_excluded_ips", ""));
+    let router_excluded = index(excluded_words, "@system") >= 0;
     let ip = trim(output([ "uclient-fetch", "-q", "-T", "6", "-O", "-", "https://api.ipify.org" ]));
+    let answered = ip != "";
+    let fakeip = substr(ip, 0, 7) == "198.18.";
+
     return {
         exit_ip: ip,
-        answered: ip != ""
+        answered,
+        router: {
+            excluded: router_excluded,
+            dns_fakeip: fakeip,
+            answered,
+            fakeip,
+            ip
+        },
+        exit: {
+            section: "default",
+            answered,
+            ip
+        }
     };
 }
 

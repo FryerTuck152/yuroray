@@ -1,35 +1,42 @@
+import { callUbus } from '../../helpers/callUbus';
+import { isDocumentVisible } from '../../helpers/isDocumentVisible';
 import { TabServiceInstance } from './tab.service';
 import { store } from './store.service';
 import { logger } from './logger.service';
-import {
-  getForkopLogCursor,
-  startForkopLogFeed,
-} from './forkopLogFeed.service';
-import { ForkopLogNotification } from './logNotificationDeduper.service';
-import { LogAlerts } from './logAlerts.service';
-import {
-  dropLogNotificationHandoff,
-  saveLogNotificationHandoff,
-  takeLogNotificationHandoff,
-} from './logNotificationHandoff.service';
-import {
-  registerRuntimeStateResumeRefresh,
-  startRuntimeUiStatePolling,
-} from './runtimeUiState.service';
-import { ensureSystemInfo } from './systemInfo.service';
-import { E } from '../../helpers/element';
 
-// Collecting the versions takes seconds, so they are warmed once per page, after a delay that
-// lets the first state poll go first.
-const SYSTEM_INFO_PREFETCH_DELAY_MS = 2000;
+const STATE_POLL_INTERVAL_MS = 10000;
+let statePollTimer: ReturnType<typeof setInterval> | null = null;
 
-function showLogNotification(notification: ForkopLogNotification) {
-  return ui.addNotification(
-    _('Forkop Error'),
-    E('div', {}, notification.message),
-    'error',
-    'fkp-log-error-notification',
-  );
+interface UbusStateReply {
+  version?: string;
+  enabled?: boolean;
+  service?: {
+    running?: boolean;
+  };
+}
+
+export async function refreshYurorayServiceState() {
+  const res = await callUbus<UbusStateReply>({
+    object: 'yuroray',
+    method: 'state',
+    timeoutMs: 3000,
+  });
+  if (res.success && res.data) {
+    const running = res.data.service?.running ? 1 : 0;
+    const enabled = res.data.enabled ? 1 : 0;
+    store.set({
+      serviceState: {
+        loading: false,
+        failed: false,
+        data: {
+          singbox: running,
+          forkopRunning: running,
+          forkopEnabled: enabled,
+          forkopBusy: null,
+        },
+      },
+    });
+  }
 }
 
 export function coreService() {
@@ -43,27 +50,14 @@ export function coreService() {
     });
   });
 
-  const logAlerts = new LogAlerts(showLogNotification);
-  const handoff = takeLogNotificationHandoff();
-  logAlerts.reopen(handoff?.lines ?? []);
+  void refreshYurorayServiceState();
 
-  window.addEventListener('pagehide', () => {
-    saveLogNotificationHandoff({
-      cursor: getForkopLogCursor() || handoff?.cursor || 0,
-      lines: logAlerts.openLines(),
-    });
-  });
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) {
-      dropLogNotificationHandoff();
+  if (statePollTimer) {
+    clearInterval(statePollTimer);
+  }
+  statePollTimer = setInterval(() => {
+    if (isDocumentVisible()) {
+      void refreshYurorayServiceState();
     }
-  });
-
-  startForkopLogFeed((line) => logAlerts.read(line), handoff?.cursor ?? 0);
-  window.setTimeout(() => {
-    void ensureSystemInfo().catch(() => null);
-  }, SYSTEM_INFO_PREFETCH_DELAY_MS);
-
-  registerRuntimeStateResumeRefresh();
-  startRuntimeUiStatePolling();
+  }, STATE_POLL_INTERVAL_MS);
 }

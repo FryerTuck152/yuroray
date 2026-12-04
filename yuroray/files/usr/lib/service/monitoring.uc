@@ -4,6 +4,7 @@
 let fs = require("fs");
 let common = require("core.common");
 let constants = require("core.constants");
+let uci = require("core.uci");
 
 const CONNTRACK_PATH = "/proc/net/nf_conntrack";
 const DHCP_LEASES_PATH = "/tmp/dhcp.leases";
@@ -14,17 +15,71 @@ const FAKEIP_MARK_INT = hex(constants.NFT_FAKEIP_MARK);
 let prev_active = {};
 let closed_history = [];
 
-function load_device_names() {
-    let map = {};
-    let text = fs.readfile(DHCP_LEASES_PATH);
-    if (!text)
-        return map;
-    for (let line in split(text, "\n")) {
-        let parts = split(trim(line), /\s+/);
-        if (length(parts) >= 4 && parts[2] && parts[3] && parts[3] != "*")
-            map[parts[2]] = parts[3];
+function load_device_info() {
+    let by_ip = {};
+    let by_mac = {};
+    let mac_by_ip = {};
+
+    let dhcp_text = fs.readfile(DHCP_LEASES_PATH);
+    if (dhcp_text) {
+        for (let line in split(dhcp_text, "\n")) {
+            let parts = split(trim(line), /\s+/);
+            if (length(parts) >= 4) {
+                let mac = lc(parts[1] || "");
+                let ip = parts[2] || "";
+                let host = parts[3] || "";
+                if (mac != "" && ip != "")
+                    mac_by_ip[ip] = mac;
+                if (host != "" && host != "*") {
+                    if (ip != "")
+                        by_ip[ip] = host;
+                    if (mac != "")
+                        by_mac[mac] = host;
+                }
+            }
+        }
     }
-    return map;
+
+    for (let h in uci.section_objects("dhcp", "host")) {
+        let name = trim(common.option(h, "name", ""));
+        let ip = trim(common.option(h, "ip", ""));
+        let mac = lc(trim(common.option(h, "mac", "")));
+        if (name != "") {
+            if (ip != "" && !by_ip[ip])
+                by_ip[ip] = name;
+            if (mac != "" && !by_mac[mac])
+                by_mac[mac] = name;
+        }
+    }
+
+    let hosts_text = fs.readfile("/etc/hosts");
+    if (hosts_text) {
+        for (let line in split(hosts_text, "\n")) {
+            line = trim(line);
+            if (line == "" || substr(line, 0, 1) == "#")
+                continue;
+            let parts = split(line, /\s+/);
+            if (length(parts) >= 2 && parts[0] && parts[1] && parts[1] != "localhost" && !by_ip[parts[0]])
+                by_ip[parts[0]] = parts[1];
+        }
+    }
+
+    let arp_text = fs.readfile("/proc/net/arp");
+    if (arp_text) {
+        for (let line in split(arp_text, "\n")) {
+            let parts = split(trim(line), /\s+/);
+            if (length(parts) >= 4 && parts[0] != "IP" && parts[3] && parts[3] != "00:00:00:00:00:00") {
+                let ip = parts[0];
+                let mac = lc(parts[3]);
+                if (!mac_by_ip[ip])
+                    mac_by_ip[ip] = mac;
+                if (!by_ip[ip] && by_mac[mac])
+                    by_ip[ip] = by_mac[mac];
+            }
+        }
+    }
+
+    return { by_ip, by_mac, mac_by_ip };
 }
 
 function parse_conntrack() {
@@ -32,7 +87,7 @@ function parse_conntrack() {
     if (!text)
         return [];
 
-    let devices = load_device_names();
+    let dev_info = load_device_info();
     let now = time();
     let active_list = [];
     let current_map = {};
@@ -75,12 +130,18 @@ function parse_conntrack() {
 
         let id = proto + ":" + src + ":" + sport + "->" + dst + ":" + dport;
         let prev = prev_active[id];
+        let dev_name = dev_info.by_ip[src] || "";
+        let dev_mac = dev_info.mac_by_ip[src] || "";
+        if (dev_name == "" && dev_mac != "")
+            dev_name = dev_info.by_mac[dev_mac] || "";
         let item = {
             id,
             protocol: proto,
             source_ip: src,
             source_port: sport,
-            device: devices[src] || src,
+            device: dev_name != "" ? dev_name : src,
+            device_name: dev_name,
+            mac: dev_mac,
             destination_ip: dst,
             destination_port: dport,
             upload: up,

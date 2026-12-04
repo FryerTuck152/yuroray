@@ -2,8 +2,11 @@
 // Throttled and cached to avoid spawning xray subprocesses in tight loops on weak routers.
 
 let fs = require("fs");
+let socket = require("socket");
 let common = require("core.common");
 let exec = require("core.exec");
+let uci = require("core.uci");
+let constants = require("core.constants");
 let xray_constants = require("xray.constants");
 let xray_features = require("xray.features");
 
@@ -67,31 +70,73 @@ function write_latencies(map) {
     common.write_file_atomic(xray_constants.LATENCIES_CACHE_PATH, sprintf("%J\n", map));
 }
 
-// Queries Xray's built-in Observatory status (single lightweight call, no extra sockets).
-function refresh_observatory_latencies() {
-    if (!xray_features.installed())
-        return read_latencies();
+function outbound_endpoint(outbound) {
+    if (type(outbound) != "object" || type(outbound.settings) != "object")
+        return null;
+    let s = outbound.settings;
+    if (type(s.vnext) == "array" && length(s.vnext) > 0) {
+        let v = s.vnext[0];
+        if (v?.address && int(v?.port || 0) > 0)
+            return { host: common.as_string(v.address), port: int(v.port) };
+    }
+    if (type(s.servers) == "array" && length(s.servers) > 0) {
+        let srv = s.servers[0];
+        if (srv?.address && int(srv?.port || 0) > 0)
+            return { host: common.as_string(srv.address), port: int(srv.port) };
+    }
+    if (s.address && int(s.port || 0) > 0)
+        return { host: common.as_string(s.address), port: int(s.port) };
+    if (type(s.peers) == "array" && length(s.peers) > 0 && s.peers[0]?.endpoint) {
+        let ep = common.as_string(s.peers[0].endpoint);
+        let colon = rindex(ep, ":");
+        if (colon > 0)
+            return { host: substr(ep, 0, colon), port: int(substr(ep, colon + 1)) };
+    }
+    return null;
+}
 
-    let raw = exec.output([ xray_features.paths.binary, "api", "obs", "--server=" + API_SERVER ]);
-    let parsed = common.parse_json(raw);
+function tcp_ping_ms(host, port, timeout_ms) {
+    let t0 = clock();
+    let sk = socket.connect(host, port, null, timeout_ms);
+    let t1 = clock();
+    if (!sk)
+        return -1;
+    try { sk.close(); } catch (e) {}
+    let ms = int((t1[0] - t0[0]) * 1000 + (t1[1] - t0[1]) / 1000000);
+    return ms < 1 ? 1 : ms;
+}
+
+// Measures TCP connect RTT to each proxy outbound in generated config.json (or a single target_tag).
+function refresh_observatory_latencies(target_tag) {
     let latencies = read_latencies();
+    let settings = uci.get_all(constants.YURORAY_CONFIG_NAME, "settings") ?? {};
+    let config_path = common.option(settings, "config_path", xray_constants.DEFAULT_CONFIG_PATH);
+    let cfg = common.read_json_file(config_path);
+    if (type(cfg) != "object" || type(cfg.outbounds) != "array")
+        return latencies;
 
-    if (type(parsed) == "object" && type(parsed.status) == "array") {
-        for (let st in parsed.status) {
-            let tag = common.as_string(st.outbound_tag || st.outboundTag);
-            if (tag == "")
-                continue;
-            let alive = st.alive === true;
-            let delay = alive ? int(st.delay || 0) : -1;
-            latencies[tag] = {
-                alive,
-                delay,
-                checked_at: int(st.last_try_time || time())
-            };
-        }
-        write_latencies(latencies);
+    let now = time();
+    for (let ob in cfg.outbounds) {
+        let tag = common.as_string(ob?.tag);
+        if (tag == "" || tag == xray_constants.DIRECT_OUTBOUND_TAG ||
+            tag == xray_constants.BLOCK_OUTBOUND_TAG || tag == xray_constants.DNS_OUTBOUND_TAG || tag == "api")
+            continue;
+        if (target_tag && target_tag != "" && tag != target_tag)
+            continue;
+
+        let ep = outbound_endpoint(ob);
+        if (!ep)
+            continue;
+
+        let delay = tcp_ping_ms(ep.host, ep.port, 1500);
+        latencies[tag] = {
+            alive: delay > 0,
+            delay,
+            checked_at: now
+        };
     }
 
+    write_latencies(latencies);
     return latencies;
 }
 

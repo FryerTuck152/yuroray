@@ -6,6 +6,7 @@ let uloop = require("uloop");
 let exec = require("core.exec");
 let constants = require("core.constants");
 let checks = require("diagnostics.checks");
+let health = require("service.health");
 let xray_api = require("xray.api");
 let monitoring = require("service.monitoring");
 
@@ -23,6 +24,7 @@ function run() {
             call: function() {
                 return {
                     version: constants.YURORAY_VERSION,
+                    enabled: health.service_enabled(),
                     core: checks.core(),
                     service: checks.service()
                 };
