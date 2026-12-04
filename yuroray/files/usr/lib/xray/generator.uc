@@ -391,8 +391,43 @@ function build_section_outbounds(sec, settings, outbounds, selected_map, bootstr
         if (length(level_tag_lists) == 0)
             continue;
 
+        let all_fb_tags = [];
+        for (let t_list in level_tag_lists)
+            for (let t in t_list)
+                if (index(all_fb_tags, t) < 0)
+                    push(all_fb_tags, t);
+
+        let fb_strategy = option(settings, "fallback_strategy", "least_ping");
+        let fb_limit_enabled = bool_option(settings, "fallback_ping_limit_enabled", false);
+        let fb_limit = int(option(settings, "fallback_ping_limit", "100"));
+
         let primary_tags = level_tag_lists[0];
         let fallback_tag = length(level_tag_lists) > 1 ? level_tag_lists[1][0] : "";
+
+        if (fb_strategy == "failover") {
+            primary_tags = [ all_fb_tags[0] ];
+            fallback_tag = length(all_fb_tags) > 1 ? all_fb_tags[1] : "";
+        }
+        else if (fb_limit_enabled && fb_limit > 0) {
+            let latencies = common.read_json_file(xray_constants.LATENCIES_CACHE_PATH);
+            if (type(latencies) == "object") {
+                let within_limit = [];
+                let over_limit = [];
+                for (let t in primary_tags) {
+                    let d = latencies[t]?.delay;
+                    if (d != null && d > 0 && d <= fb_limit)
+                        push(within_limit, t);
+                    else
+                        push(over_limit, t);
+                }
+                if (length(within_limit) > 0) {
+                    primary_tags = within_limit;
+                    if (fallback_tag == "" && length(over_limit) > 0)
+                        fallback_tag = over_limit[0];
+                }
+            }
+        }
+
         let balancer = {
             tag: fg_tag,
             selector: primary_tags,

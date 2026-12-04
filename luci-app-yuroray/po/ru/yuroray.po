@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: YURORAY\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 23:23+0300\n"
-"PO-Revision-Date: 2026-12-04 23:23+0300\n"
+"POT-Creation-Date: 2026-12-04 23:38+0300\n"
+"PO-Revision-Date: 2026-12-04 23:38+0300\n"
 "Last-Translator: FryerTuck152\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -316,6 +316,12 @@ msgstr "По умолчанию из набора правил применяю�
 
 msgid "By default the router's routes choose it"
 msgstr "По умолчанию его выбирают маршруты роутера"
+
+msgid "By ping (lowest latency)"
+msgstr "По пингу (наименьшая задержка)"
+
+msgid "By server availability (in list order)"
+msgstr "По работе сервера (по порядку в списке)"
 
 msgid "CA certificate"
 msgstr "Сертификат центра сертификации"
@@ -632,6 +638,9 @@ msgstr "Включить автозапуск"
 msgid "Enable built-in DNS resolver for domains handled by this section"
 msgstr "Включить встроенный DNS-резолвер для доменов, обрабатываемых этой секцией"
 
+msgid "Enable fallback ping limit"
+msgstr "Включить лимит пинга для фолбека"
+
 msgid "Enable Output Network Interface"
 msgstr "Включить выходной сетевой интерфейс"
 
@@ -719,8 +728,14 @@ msgstr "Fallback"
 msgid "Fallback cipher"
 msgstr "Резервный шифр"
 
+msgid "Fallback ping limit (ms)"
+msgstr "Лимит пинга фолбека (мс)"
+
 msgid "Fallback settings"
 msgstr "Настройки Fallback"
+
+msgid "Fallback strategy"
+msgstr "Стратегия фолбека"
 
 msgid "Fallback: %s"
 msgstr "Fallback: %s"
@@ -835,6 +850,9 @@ msgstr "Хост и порт. Перед сервером на другом тр
 
 msgid "Host, with a port and a group path if the server has them: vpn.example.com:8443/staff"
 msgstr "Хост, с портом и путём группы, если они есть у сервера: vpn.example.com:8443/staff"
+
+msgid "How Fallback groups choose the active server"
+msgstr "Как группы фолбека выбирают активный сервер"
 
 msgid "How long DNS records are cached, in seconds"
 msgstr "Время кэширования DNS-записей в секундах"
@@ -1132,6 +1150,9 @@ msgstr "Совпадение по доменам и адресам назнач�
 
 msgid "Match the domains of DNS queries"
 msgstr "Совпадение по доменам DNS-запросов"
+
+msgid "Maximum allowed ping before switching to the next server"
+msgstr "Максимально допустимый пинг перед переключением на следующий сервер"
 
 msgid "Maximum time to wait for a DNS response"
 msgstr "Максимальное время ожидания ответа DNS"
@@ -1840,6 +1861,9 @@ msgstr "Подписки успешно обновлены"
 
 msgid "Supported URIs: %s"
 msgstr "Поддерживаются URI: %s"
+
+msgid "Switch to the next server when ping exceeds the specified limit"
+msgstr "Переключаться на следующий сервер, если пинг превышает указанный лимит"
 
 msgid "Switching threshold in ms at which to move to a faster server"
 msgstr "Порог переключения в мс, при которой переключаться на более быстрый сервер"

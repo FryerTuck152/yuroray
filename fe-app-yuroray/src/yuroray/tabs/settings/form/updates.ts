@@ -69,6 +69,43 @@ export function addUpdateOptions(section: CBISection) {
   o.validate = required(wholeNumberField(1));
 
   o = section.option(
+    form.ListValue,
+    'fallback_strategy',
+    _('Fallback strategy'),
+    _('How Fallback groups choose the active server'),
+  );
+  o.value('least_ping', _('By ping (lowest latency)'));
+  o.value('failover', _('By server availability (in list order)'));
+  o.default = 'least_ping';
+  o.rmempty = false;
+
+  o = section.option(
+    form.Flag,
+    'fallback_ping_limit_enabled',
+    _('Enable fallback ping limit'),
+    _('Switch to the next server when ping exceeds the specified limit'),
+  );
+  o.depends('fallback_strategy', 'least_ping');
+  o.default = '0';
+  o.rmempty = false;
+
+  o = section.option(
+    form.Value,
+    'fallback_ping_limit',
+    _('Fallback ping limit (ms)'),
+    _('Maximum allowed ping before switching to the next server'),
+  );
+  o.depends({
+    fallback_strategy: 'least_ping',
+    fallback_ping_limit_enabled: '1',
+  });
+  o.default = '100';
+  o.placeholder = '100';
+  o.datatype = 'uinteger';
+  o.rmempty = false;
+  o.validate = required(wholeNumberField(1));
+
+  o = section.option(
     form.Flag,
     'download_lists_via_proxy',
     _('Download lists through a section'),

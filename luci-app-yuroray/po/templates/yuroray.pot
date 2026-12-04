@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: YURORAY\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 23:23+0300\n"
-"PO-Revision-Date: 2026-12-04 23:23+0300\n"
+"POT-Creation-Date: 2026-12-04 23:38+0300\n"
+"PO-Revision-Date: 2026-12-04 23:38+0300\n"
 "Last-Translator: FryerTuck152 <251702400+FryerTuck152@users.noreply.github.com>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -421,6 +421,14 @@ msgstr ""
 
 #: fe-app-yuroray/src/yuroray/tabs/settings/form/network.ts
 msgid "By default the router's routes choose it"
+msgstr ""
+
+#: fe-app-yuroray/src/yuroray/tabs/settings/form/updates.ts
+msgid "By ping (lowest latency)"
+msgstr ""
+
+#: fe-app-yuroray/src/yuroray/tabs/settings/form/updates.ts
+msgid "By server availability (in list order)"
 msgstr ""
 
 #: fe-app-yuroray/src/yuroray/tabs/sections/tunnels/openconnectForm.ts
@@ -866,6 +874,10 @@ msgstr ""
 msgid "Enable built-in DNS resolver for domains handled by this section"
 msgstr ""
 
+#: fe-app-yuroray/src/yuroray/tabs/settings/form/updates.ts
+msgid "Enable fallback ping limit"
+msgstr ""
+
 #: fe-app-yuroray/src/yuroray/tabs/settings/form/network.ts
 msgid "Enable Output Network Interface"
 msgstr ""
@@ -983,8 +995,16 @@ msgstr ""
 msgid "Fallback cipher"
 msgstr ""
 
+#: fe-app-yuroray/src/yuroray/tabs/settings/form/updates.ts
+msgid "Fallback ping limit (ms)"
+msgstr ""
+
 #: fe-app-yuroray/src/yuroray/tabs/sections/fallback.ts
 msgid "Fallback settings"
+msgstr ""
+
+#: fe-app-yuroray/src/yuroray/tabs/settings/form/updates.ts
+msgid "Fallback strategy"
 msgstr ""
 
 #: fe-app-yuroray/src/yuroray/tabs/sections/fallback.ts
@@ -1139,6 +1159,10 @@ msgstr ""
 
 #: fe-app-yuroray/src/yuroray/tabs/sections/tunnels/openconnectForm.ts
 msgid "Host, with a port and a group path if the server has them: vpn.example.com:8443/staff"
+msgstr ""
+
+#: fe-app-yuroray/src/yuroray/tabs/settings/form/updates.ts
+msgid "How Fallback groups choose the active server"
 msgstr ""
 
 #: fe-app-yuroray/src/yuroray/tabs/settings/form/dns.ts
@@ -1541,6 +1565,10 @@ msgstr ""
 
 #: fe-app-yuroray/src/yuroray/tabs/sections/form.ts
 msgid "Match the domains of DNS queries"
+msgstr ""
+
+#: fe-app-yuroray/src/yuroray/tabs/settings/form/updates.ts
+msgid "Maximum allowed ping before switching to the next server"
 msgstr ""
 
 #: fe-app-yuroray/src/yuroray/tabs/settings/form/dns.ts
@@ -2510,6 +2538,10 @@ msgstr ""
 
 #: fe-app-yuroray/src/yuroray/tabs/sections/coreSupport.ts
 msgid "Supported URIs: %s"
+msgstr ""
+
+#: fe-app-yuroray/src/yuroray/tabs/settings/form/updates.ts
+msgid "Switch to the next server when ping exceeds the specified limit"
 msgstr ""
 
 #: fe-app-yuroray/src/yuroray/tabs/sections/urltest.ts
