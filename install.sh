@@ -1,5 +1,5 @@
 #!/bin/sh
-# Yuroray installer for OpenWrt 25.x / Snapshot (apk + nftables/fw4 + Xray-core)
+# Yuroray unified installer for OpenWrt 24.10 (opkg/.ipk) and OpenWrt 25.x/Snapshot (apk/.apk)
 set -eu
 
 REPO="${YURORAY_REPO:-FryerTuck152/yuroray}"
@@ -7,7 +7,6 @@ API_URL="https://api.github.com/repos/${REPO}/releases/latest"
 MODE="${YURORAY_MODE:-}"
 CUSTOM_WORK_DIR="${YURORAY_WORK_DIR:-}"
 
-# Parse optional CLI flags (--mode ram|disk, --dir /path)
 while [ $# -gt 0 ]; do
     case "$1" in
         --mode=*)
@@ -35,7 +34,18 @@ done
 log() { printf '[yuroray] %s\n' "$*"; }
 err() { printf '[yuroray] ERROR: %s\n' "$*" >&2; exit 1; }
 
-command -v apk >/dev/null 2>&1 || err "OpenWrt apk package manager is required (OpenWrt 25.x / Snapshot)"
+# Auto-detect OpenWrt package manager (apk = 25.x/Snapshot, opkg = 24.10/23.05)
+if command -v apk >/dev/null 2>&1; then
+    PKG_MGR="apk"
+    PKG_EXT="apk"
+    log "Detected OpenWrt 25.x / Snapshot (apk)"
+elif command -v opkg >/dev/null 2>&1; then
+    PKG_MGR="opkg"
+    PKG_EXT="ipk"
+    log "Detected OpenWrt 24.x (opkg)"
+else
+    err "Neither apk nor opkg package manager found"
+fi
 
 # Interactive mode selection if not specified via env or flag
 if [ -z "$MODE" ]; then
@@ -90,30 +100,50 @@ if [ -n "$AVAIL_KB" ] && [ "$AVAIL_KB" -gt 0 ] 2>/dev/null; then
     fi
 fi
 
-APK_CACHE_DIR="${WORK_DIR}/apk-cache"
-mkdir -p "$APK_CACHE_DIR"
+if [ "$PKG_MGR" = "apk" ]; then
+    CACHE_DIR="${WORK_DIR}/apk-cache"
+    mkdir -p "$CACHE_DIR"
 
-log "Updating apk package lists..."
-apk update --cache-dir "$APK_CACHE_DIR"
+    log "Updating apk package lists..."
+    apk update --cache-dir "$CACHE_DIR"
 
-log "Installing required OpenWrt dependencies..."
-apk add --cache-dir "$APK_CACHE_DIR" \
-    ca-bundle ip kmod-nft-nat kmod-nft-tproxy nftables uclient-fetch \
-    ucode ucode-mod-fs ucode-mod-resolv ucode-mod-socket ucode-mod-ubus \
-    ucode-mod-uci ucode-mod-uloop luci-base
+    log "Installing required OpenWrt dependencies..."
+    apk add --cache-dir "$CACHE_DIR" \
+        ca-bundle ip kmod-nft-nat kmod-nft-tproxy nftables uclient-fetch \
+        ucode ucode-mod-fs ucode-mod-resolv ucode-mod-socket ucode-mod-ubus \
+        ucode-mod-uci ucode-mod-uloop luci-base
 
-if [ ! -x /usr/bin/xray ]; then
-    log "Installing Xray-core..."
-    apk add --cache-dir "$APK_CACHE_DIR" xray-core || \
-        log "Warning: xray-core not found in apk feed; install it via LuCI -> Services -> Yuroray -> Status -> Update Xray-core"
+    if [ ! -x /usr/bin/xray ]; then
+        log "Installing Xray-core..."
+        apk add --cache-dir "$CACHE_DIR" xray-core || \
+            log "Warning: xray-core not found in apk feed; install it via LuCI -> Services -> Yuroray -> Status -> Update Xray-core"
+    fi
+else
+    CACHE_DIR="${WORK_DIR}/opkg-cache"
+    mkdir -p "$CACHE_DIR"
+
+    log "Updating opkg package lists..."
+    opkg update
+
+    log "Installing required OpenWrt dependencies..."
+    opkg --cache "$CACHE_DIR" install \
+        ca-bundle ip-tiny kmod-nft-nat kmod-nft-tproxy nftables uclient-fetch \
+        ucode ucode-mod-fs ucode-mod-resolv ucode-mod-socket ucode-mod-ubus \
+        ucode-mod-uci ucode-mod-uloop luci-base
+
+    if [ ! -x /usr/bin/xray ]; then
+        log "Installing Xray-core..."
+        opkg --cache "$CACHE_DIR" install xray-core || \
+            log "Warning: xray-core not found in opkg feed; install it via LuCI -> Services -> Yuroray -> Status -> Update Xray-core"
+    fi
 fi
 
 log "Fetching latest Yuroray release from ${REPO}..."
 uclient-fetch -q -T 20 -O "${WORK_DIR}/release.json" "$API_URL" || \
-    err "Cannot fetch release metadata from ${API_URL}. Make sure a release with .apk packages exists."
+    err "Cannot fetch release metadata from ${API_URL}. Make sure a release with .${PKG_EXT} packages exists."
 
-URLS=$(grep -oE 'https://[^"]+\.apk' "${WORK_DIR}/release.json" || true)
-[ -n "$URLS" ] || err "No .apk packages found in latest release of ${REPO}"
+URLS=$(grep -oE "https://[^\"]+\.${PKG_EXT}" "${WORK_DIR}/release.json" || true)
+[ -n "$URLS" ] || err "No .${PKG_EXT} packages found in latest release of ${REPO}"
 
 PKGS=""
 for url in $URLS; do
@@ -124,8 +154,13 @@ for url in $URLS; do
 done
 
 log "Installing Yuroray packages..."
-# shellcheck disable=SC2086
-apk add --cache-dir "$APK_CACHE_DIR" --allow-untrusted $PKGS
+if [ "$PKG_MGR" = "apk" ]; then
+    # shellcheck disable=SC2086
+    apk add --cache-dir "$CACHE_DIR" --allow-untrusted $PKGS
+else
+    # shellcheck disable=SC2086
+    opkg --cache "$CACHE_DIR" install --force-reinstall $PKGS
+fi
 
 log "Enabling and starting Yuroray services..."
 /etc/init.d/yuroray-state enable
