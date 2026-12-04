@@ -1,10 +1,5 @@
 #!/bin/sh
 # Yuroray installer for OpenWrt 25.x / Snapshot (apk + nftables/fw4 + Xray-core)
-#
-# Modes:
-#   YURORAY_MODE=ram   (default) - downloads into RAM (/tmp/yuroray-install), installs to disk, cleans RAM
-#   YURORAY_MODE=disk            - downloads into persistent storage (/root/.yuroray-tmp or YURORAY_WORK_DIR),
-#                                  installs cleanly, then removes temporary files
 set -eu
 
 REPO="${YURORAY_REPO:-FryerTuck152/yuroray}"
@@ -37,12 +32,31 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-[ -n "$MODE" ] || MODE="ram"
-
 log() { printf '[yuroray] %s\n' "$*"; }
 err() { printf '[yuroray] ERROR: %s\n' "$*" >&2; exit 1; }
 
 command -v apk >/dev/null 2>&1 || err "OpenWrt apk package manager is required (OpenWrt 25.x / Snapshot)"
+
+# Interactive mode selection if not specified via env or flag
+if [ -z "$MODE" ]; then
+    printf '\n'
+    printf 'Выберите вариант установки Yuroray:\n'
+    printf '  1) В оперативную память (RAM /tmp) — рекомендуется, меньше износ флешки\n'
+    printf '  2) На постоянную память (Disk /root/.yuroray-tmp) — если мало RAM\n'
+    printf 'Введите 1 или 2 [1]: '
+    read -r CHOICE </dev/tty 2>/dev/null || CHOICE="1"
+    case "$CHOICE" in
+        2|disk|DISK)
+            MODE="disk"
+            ;;
+        ""|1|ram|RAM)
+            MODE="ram"
+            ;;
+        *)
+            err "Неверный выбор: '${CHOICE}'. Введите 1 или 2."
+            ;;
+    esac
+fi
 
 case "$MODE" in
     ram)
@@ -50,12 +64,11 @@ case "$MODE" in
         log "Install mode: RAM (tmpfs) -> ${WORK_DIR}"
         ;;
     disk)
-        # On OpenWrt /tmp and /var are tmpfs (RAM), whereas /root resides on persistent flash/overlay.
         WORK_DIR="${CUSTOM_WORK_DIR:-/root/.yuroray-tmp}"
         log "Install mode: Disk (persistent storage) -> ${WORK_DIR}"
         ;;
     *)
-        err "Unknown install mode '${MODE}'. Use YURORAY_MODE=ram or YURORAY_MODE=disk"
+        err "Unknown install mode '${MODE}'. Use ram or disk."
         ;;
 esac
 
@@ -69,16 +82,14 @@ trap cleanup EXIT INT TERM
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
 
-# Verify free space in target working directory (at least ~4 MB recommended)
 AVAIL_KB=$(df -k "$WORK_DIR" 2>/dev/null | awk 'NR==2 {print $4}' || echo 0)
 if [ -n "$AVAIL_KB" ] && [ "$AVAIL_KB" -gt 0 ] 2>/dev/null; then
     log "Available space in ${WORK_DIR}: $((AVAIL_KB / 1024)) MB"
     if [ "$AVAIL_KB" -lt 4096 ]; then
-        log "Warning: less than 4 MB free in ${WORK_DIR}. If installation fails, switch mode (ram <-> disk) or set YURORAY_WORK_DIR."
+        log "Warning: less than 4 MB free in ${WORK_DIR}."
     fi
 fi
 
-# Point apk cache to the chosen WORK_DIR so package downloads respect RAM vs Disk mode
 APK_CACHE_DIR="${WORK_DIR}/apk-cache"
 mkdir -p "$APK_CACHE_DIR"
 
@@ -94,7 +105,7 @@ apk add --cache-dir "$APK_CACHE_DIR" \
 if [ ! -x /usr/bin/xray ]; then
     log "Installing Xray-core..."
     apk add --cache-dir "$APK_CACHE_DIR" xray-core || \
-        log "Warning: xray-core not found in apk feed; you can install it from LuCI -> Services -> Yuroray -> Status -> Update Xray-core"
+        log "Warning: xray-core not found in apk feed; install it via LuCI -> Services -> Yuroray -> Status -> Update Xray-core"
 fi
 
 log "Fetching latest Yuroray release from ${REPO}..."
@@ -112,7 +123,7 @@ for url in $URLS; do
     PKGS="${PKGS} ${WORK_DIR}/${name}"
 done
 
-log "Installing Yuroray packages onto router storage..."
+log "Installing Yuroray packages..."
 # shellcheck disable=SC2086
 apk add --cache-dir "$APK_CACHE_DIR" --allow-untrusted $PKGS
 
