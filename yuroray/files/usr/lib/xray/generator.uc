@@ -202,8 +202,7 @@ function match_regex_safe(text, pattern) {
     }
 }
 
-function match_fallback_level_tags(fg_id, lvl, section_nodes, used_tags) {
-    let lvl_id = lvl[".name"];
+function match_fallback_level_tags(fg_id, lvl_id, section_nodes, used_tags) {
     let mode = connections.fallback_level_mode(fg_id, lvl_id);
     if (mode == "direct")
         return [ xray_constants.DIRECT_OUTBOUND_TAG ];
@@ -381,11 +380,11 @@ function build_section_outbounds(sec, settings, outbounds, selected_map, bootstr
     for (let fg_id in connections.fallback_groups(sec)) {
         let fg_name = connections.fallback_group_display_name(sec, fg_id);
         let fg_tag = sec_tag + "::fallback::" + fg_id;
-        let levels = connections.fallback_level_items(fg_id);
+        let levels = connections.fallback_levels(fg_id);
         let used_tags = {};
         let level_tag_lists = [];
-        for (let lvl in levels) {
-            let tags = match_fallback_level_tags(fg_id, lvl, section_nodes, used_tags);
+        for (let lvl_id in levels) {
+            let tags = match_fallback_level_tags(fg_id, lvl_id, section_nodes, used_tags);
             if (length(tags) > 0)
                 push(level_tag_lists, tags);
         }
