@@ -64,11 +64,11 @@ describe('a remote subscription', () => {
 
 describe('a local subscription', () => {
   it.each(REMOTE_ONLY)('is not offered %s', (name) => {
-    expect(shownFor('/etc/forkop/subscription.txt')).not.toContain(name);
+    expect(shownFor('/etc/yuroray/subscription.txt')).not.toContain(name);
   });
 
   it.each(ALWAYS)('is offered %s', (name) => {
-    expect(shownFor('/etc/forkop/subscription.txt')).toContain(name);
+    expect(shownFor('/etc/yuroray/subscription.txt')).toContain(name);
   });
 });
 
@@ -81,7 +81,7 @@ describe('validateSubscriptionUrlEntry', () => {
 
   it('accepts an absolute local path', () => {
     expect(
-      validateSubscriptionUrlEntry('settings', '/etc/forkop/subscription.txt'),
+      validateSubscriptionUrlEntry('settings', '/etc/yuroray/subscription.txt'),
     ).toBe(true);
   });
 

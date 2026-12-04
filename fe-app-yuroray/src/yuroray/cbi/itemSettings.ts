@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../constants';
 
 const sharedChildPendingSettings = new Map<
   string,
@@ -9,7 +9,7 @@ export function readItemSettingsMap(
   section_id: string,
   settingsKey: string,
 ): Record<string, ChildSettings> {
-  const raw = uci.get(FORKOP_UCI_PACKAGE, section_id, settingsKey);
+  const raw = uci.get(YURORAY_UCI_PACKAGE, section_id, settingsKey);
 
   if (!raw) {
     return {};
@@ -59,7 +59,7 @@ export function readChildSettings(
   const result = Object.assign({}, defaults || {});
 
   keys.forEach((key: string) => {
-    const value = uci.get(FORKOP_UCI_PACKAGE, itemId, key);
+    const value = uci.get(YURORAY_UCI_PACKAGE, itemId, key);
     if (value !== null && value !== undefined) {
       result[key] = Array.isArray(value) ? value.slice() : value;
     }

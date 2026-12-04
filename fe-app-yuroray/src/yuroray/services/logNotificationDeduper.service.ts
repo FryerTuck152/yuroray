@@ -1,21 +1,21 @@
 import { getSessionStorage } from './browserStorage.service';
-const LOG_NOTIFICATION_STORAGE_KEY = 'forkop:shown-log-error-notifications:v1';
+const LOG_NOTIFICATION_STORAGE_KEY = 'yuroray:shown-log-error-notifications:v1';
 const MAX_STORED_LOG_NOTIFICATIONS = 500;
-// A Forkop error as logread prints it: the date, the facility, the tag and the
+// A Yuroray error as logread prints it: the date, the facility, the tag and the
 // level before the message the alert shows.
-const FORKOP_ERROR_LINE_PATTERN = /\bforkop(?:\[\d+\])?:\s+\[error\]\s+(.*)$/i;
-const FORKOP_INFO_LINE_PATTERN = /\bforkop(?:\[\d+\])?:\s+\[info\]\s+(.*)$/i;
+const YURORAY_ERROR_LINE_PATTERN = /\byuroray(?:\[\d+\])?:\s+\[error\]\s+(.*)$/i;
+const YURORAY_INFO_LINE_PATTERN = /\byuroray(?:\[\d+\])?:\s+\[info\]\s+(.*)$/i;
 
-// The first line of each Forkop action: a start, a stop, an apply and a reapply.
+// The first line of each Yuroray action: a start, a stop, an apply and a reapply.
 // A restart is a stop and a start.
-export const FORKOP_ACTION_OPENINGS = [
-  'Starting Forkop',
-  'Stopping Forkop',
+export const YURORAY_ACTION_OPENINGS = [
+  'Starting Yuroray',
+  'Stopping Yuroray',
   'Applying configuration',
   'Reapplying configuration',
 ];
 
-export type ForkopLogNotification = {
+export type YurorayLogNotification = {
   kind: 'error';
   line: string;
   message: string;
@@ -52,21 +52,21 @@ function writeStoredKeys(storage: Storage | null, keys: string[]) {
 }
 
 export function isErrorLogLine(line: string) {
-  return FORKOP_ERROR_LINE_PATTERN.test(line);
+  return YURORAY_ERROR_LINE_PATTERN.test(line);
 }
 
-export function getForkopLogNotification(
+export function getYurorayLogNotification(
   line: string,
-): ForkopLogNotification | null {
-  const error = line.match(FORKOP_ERROR_LINE_PATTERN);
+): YurorayLogNotification | null {
+  const error = line.match(YURORAY_ERROR_LINE_PATTERN);
   return error ? { kind: 'error', line, message: error[1].trim() } : null;
 }
 
-export function opensForkopAction(line: string) {
-  const info = line.match(FORKOP_INFO_LINE_PATTERN);
+export function opensYurorayAction(line: string) {
+  const info = line.match(YURORAY_INFO_LINE_PATTERN);
   return (
     !!info &&
-    FORKOP_ACTION_OPENINGS.some((opening) => info[1].startsWith(opening))
+    YURORAY_ACTION_OPENINGS.some((opening) => info[1].startsWith(opening))
   );
 }
 
@@ -86,7 +86,7 @@ export class LogNotificationDeduper {
   }
 
   shouldNotify(line: string) {
-    if (!getForkopLogNotification(line)) {
+    if (!getYurorayLogNotification(line)) {
       return false;
     }
 

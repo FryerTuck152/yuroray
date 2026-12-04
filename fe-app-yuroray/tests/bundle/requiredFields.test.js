@@ -8,7 +8,7 @@ const WG_PUB = 'AKR8dq2b9o7/cO8d5mAzxvuxRhhw4DXi1pfUC3IPGWo=';
 let harness;
 
 function add(type, sid, values) {
-  harness.uci.add('forkop', type, sid);
+  harness.uci.add('yuroray', type, sid);
   Object.assign(harness.store.get(sid), values);
 }
 
@@ -48,7 +48,7 @@ const option = (section, name) =>
 const fields = (dialog) => dialog.map.children[0];
 
 function grid(type, build) {
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const section = map.section(harness.form.GridSection, type);
   delete section.load;
   build(section);
@@ -60,7 +60,7 @@ async function everyForm() {
     harness.bundle.createSectionContent(s),
   );
   const servers = grid('server', (s) => harness.bundle.createServerContent(s));
-  const settingsMap = new harness.form.Map('forkop');
+  const settingsMap = new harness.form.Map('yuroray');
   const settings = settingsMap.section(harness.form.TypedSection, 'settings');
   settings.cfgsections = () => ['settings'];
   harness.bundle.createSettingsContent(settings);

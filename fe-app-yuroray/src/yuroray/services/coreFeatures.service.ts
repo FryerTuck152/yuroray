@@ -1,19 +1,19 @@
 import { callUbus } from '../../helpers/callUbus';
-import { ForkopShellMethods } from '../methods/shell';
-import type { Forkop } from '../types';
+import { YurorayShellMethods } from '../methods/shell';
+import type { Yuroray } from '../types';
 import {
-  FORKOP_CALL_TIMEOUT_MS,
-  FORKOP_SERVICE_OBJECT,
-} from './forkopWaitTransport';
+  YURORAY_CALL_TIMEOUT_MS,
+  YURORAY_SERVICE_OBJECT,
+} from './yurorayWaitTransport';
 
 type CoreTypeKind = 'outbound' | 'inbound' | 'endpoint';
 
 // What the installed sing-box can do, as singbox/features.uc reads it. Until the router answers,
 // and without a core, everything counts as available: the router still refuses what it cannot run.
-let report: Forkop.CoreFeatures | null = null;
+let report: Yuroray.CoreFeatures | null = null;
 
 // Answers from the state service carry the report; the CLI's leave the last one in place.
-export function setCoreFeatures(value: Forkop.CoreFeatures | null | undefined) {
+export function setCoreFeatures(value: Yuroray.CoreFeatures | null | undefined) {
   if (value === undefined) {
     return;
   }
@@ -206,10 +206,10 @@ export function linkCoreFeatures(link: string) {
 
 // The state service answers from memory; the CLI, which runs the core, answers without it.
 export async function loadCoreFeatures() {
-  const served = await callUbus<Forkop.UiState>({
-    object: FORKOP_SERVICE_OBJECT,
+  const served = await callUbus<Yuroray.UiState>({
+    object: YURORAY_SERVICE_OBJECT,
     method: 'state',
-    timeoutMs: FORKOP_CALL_TIMEOUT_MS,
+    timeoutMs: YURORAY_CALL_TIMEOUT_MS,
     retryUnavailable: false,
   });
   if (served.success && served.data?.capabilities?.core) {
@@ -217,7 +217,7 @@ export async function loadCoreFeatures() {
     return;
   }
 
-  const answer = await ForkopShellMethods.getCoreFeatures();
+  const answer = await YurorayShellMethods.getCoreFeatures();
   if (answer.success) {
     setCoreFeatures(answer.data);
   }

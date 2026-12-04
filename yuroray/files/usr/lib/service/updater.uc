@@ -138,7 +138,9 @@ function update_app() {
 
     for (let asset in rel.assets) {
         let name = common.as_string(asset.name);
-        if ((substr(name, 0, 8) == "yuroray-" || substr(name, 0, 17) == "luci-app-yuroray-" || substr(name, 0, 21) == "luci-i18n-yuroray-ru-") &&
+        if ((substr(name, 0, 8) == "yuroray_" || substr(name, 0, 8) == "yuroray-" ||
+             substr(name, 0, 17) == "luci-app-yuroray_" || substr(name, 0, 17) == "luci-app-yuroray-" ||
+             substr(name, 0, 21) == "luci-i18n-yuroray-ru_" || substr(name, 0, 21) == "luci-i18n-yuroray-ru-") &&
             substr(name, length(name) - 4) == ext && asset.browser_download_url) {
             push(targets, { name, url: asset.browser_download_url });
         }

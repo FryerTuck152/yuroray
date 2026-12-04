@@ -1,5 +1,5 @@
 import {
-  FORKOP_UCI_PACKAGE,
+  YURORAY_UCI_PACKAGE,
   TAILSCALE_CONTROL_URL,
 } from '../../../../constants';
 import {
@@ -56,7 +56,7 @@ export function wireGuardPeerSettingsKeys() {
 export const WIREGUARD_PEER_FIELDS = new Set(wireGuardPeerSettingsKeys());
 
 function tunnelChild(sectionId: string, tunnelId: string) {
-  return (uci.sections(FORKOP_UCI_PACKAGE, 'tunnel') || []).find(
+  return (uci.sections(YURORAY_UCI_PACKAGE, 'tunnel') || []).find(
     (item) =>
       item['.name'] === `${tunnelId || ''}` &&
       item.section === `${sectionId || ''}`,
@@ -64,7 +64,7 @@ function tunnelChild(sectionId: string, tunnelId: string) {
 }
 
 function tunnelPeerIds(tunnelId: string) {
-  return (uci.sections(FORKOP_UCI_PACKAGE, 'tunnel_peer') || [])
+  return (uci.sections(YURORAY_UCI_PACKAGE, 'tunnel_peer') || [])
     .filter((item) => item.tunnel === `${tunnelId || ''}`)
     .sort((left, right) => {
       const order = (item: UciSectionObject) =>
@@ -356,9 +356,9 @@ export function createTunnelItem(
 ) {
   const itemId = isExistingChildItem(sectionId, tunnelId, 'tunnel', 'section')
     ? tunnelId
-    : uci.add(FORKOP_UCI_PACKAGE, 'tunnel', tunnelId) || tunnelId;
-  if (uci.get(FORKOP_UCI_PACKAGE, itemId, 'section') !== sectionId) {
-    uci.set(FORKOP_UCI_PACKAGE, itemId, 'section', sectionId);
+    : uci.add(YURORAY_UCI_PACKAGE, 'tunnel', tunnelId) || tunnelId;
+  if (uci.get(YURORAY_UCI_PACKAGE, itemId, 'section') !== sectionId) {
+    uci.set(YURORAY_UCI_PACKAGE, itemId, 'section', sectionId);
   }
   // The dialog owns every key, so unfilled ones are cleared; naming them all leaves unchanged values
   // alone, so a save that changed nothing writes nothing.
@@ -389,7 +389,7 @@ export function materializeTunnelPeers(
     values,
   );
   itemIds.forEach((itemId: string, index: number) => {
-    uci.set(FORKOP_UCI_PACKAGE, itemId, 'order', `${index}`);
+    uci.set(YURORAY_UCI_PACKAGE, itemId, 'order', `${index}`);
   });
   cleanupRemovedChildItems(tunnelId, 'tunnel_peer', itemIds, 'tunnel');
   clearChildPendingSettings(option, tunnelId);
@@ -397,7 +397,7 @@ export function materializeTunnelPeers(
 }
 
 function tunnelPeerFromChild(peerId: string) {
-  const peer = (uci.sections(FORKOP_UCI_PACKAGE, 'tunnel_peer') || []).find(
+  const peer = (uci.sections(YURORAY_UCI_PACKAGE, 'tunnel_peer') || []).find(
     (item) => item['.name'] === `${peerId || ''}`,
   );
   if (!peer) {

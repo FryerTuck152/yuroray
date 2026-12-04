@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../constants';
 import { message } from '../../validators/messages';
 import { getUciSectionLabel, getUciSectionName } from './uci';
 
@@ -16,7 +16,7 @@ export function keepUnavailableSectionChoice(
     return;
   }
 
-  const target = (uci.sections(FORKOP_UCI_PACKAGE, 'section') || []).find(
+  const target = (uci.sections(YURORAY_UCI_PACKAGE, 'section') || []).find(
     (section) => getUciSectionName(section) === value,
   );
 

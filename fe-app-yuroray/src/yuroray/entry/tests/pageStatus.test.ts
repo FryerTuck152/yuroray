@@ -30,9 +30,9 @@ function state(
     failed,
     data: {
       singbox: running,
-      forkopRunning: running,
-      forkopEnabled: 1,
-      forkopBusy: busy,
+      yurorayRunning: running,
+      yurorayEnabled: 1,
+      yurorayBusy: busy,
     },
   };
 }

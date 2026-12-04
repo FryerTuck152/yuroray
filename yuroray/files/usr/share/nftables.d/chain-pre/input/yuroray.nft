@@ -1,11 +1,10 @@
 # fw4 includes this file before the first rule of its own input chain.
 #
-# Yuroray marks proxied traffic in prerouting and hands it to the local Xray
-# TPROXY inbound. TPROXY does not rewrite the packet, so it still reaches the
-# input hook on the interface it arrived on. Accepting this mark scopes access
-# strictly to traffic Yuroray owns.
-meta mark & 0x04000000 == 0x04000000 counter accept comment "yuroray: TPROXY traffic"
+# Yuroray marks proxied traffic in prerouting (LAN) or output (router) and hands
+# it to local Xray TPROXY inbounds. Accepting these marks scopes access strictly
+# to traffic Yuroray owns.
+meta mark & 0x04000000 == 0x04000000 counter accept comment "yuroray: TPROXY LAN traffic"
+meta mark & 0x10000000 == 0x10000000 counter accept comment "yuroray: TPROXY router traffic"
 
-# Client DNS from configured source interfaces is redirected to the local Xray
-# DNS inbound and reaches input as a DNAT-ed packet on port 1603.
-ct status dnat meta l4proto { tcp, udp } th dport 1603 counter accept comment "yuroray: redirected DNS"
+# Client and router DNS redirected to local Xray DNS inbounds (ports 1603 and 1605).
+ct status dnat meta l4proto { tcp, udp } th dport { 1603, 1605 } counter accept comment "yuroray: redirected DNS"

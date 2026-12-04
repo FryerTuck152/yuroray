@@ -1,4 +1,4 @@
-// What Forkop hangs off a CBI option on top of LuCI's own members; merges into src/luci.d.ts.
+// What Yuroray hangs off a CBI option on top of LuCI's own members; merges into src/luci.d.ts.
 
 import type { Annotation } from './annotations';
 
@@ -36,7 +36,7 @@ declare global {
   }
 
   interface HTMLTextAreaElement {
-    __forkopAnnotatedTextareaController?: AnnotatedTextareaController;
+    __yurorayAnnotatedTextareaController?: AnnotatedTextareaController;
   }
 
   type ChildSettings = Record<string, unknown>;

@@ -97,7 +97,7 @@ describe('validateProxyUrl', () => {
     );
   });
 
-  it('leaves protocol-specific validation to sing-box-forkop', () => {
+  it('leaves protocol-specific validation to sing-box-yuroray', () => {
     expect(validateProxyUrl('vmess://opaque-native-payload')).toBe(true);
   });
 

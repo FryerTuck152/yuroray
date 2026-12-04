@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../methods', () => ({
-  ForkopShellMethods: {
+  YurorayShellMethods: {
     getSystemInfo: mocks.getSystemInfo,
   },
 }));
@@ -26,7 +26,7 @@ function systemInfoResponse(singBoxVersion: string) {
   return {
     success: true,
     data: {
-      forkop_version: '1.0.5',
+      yuroray_version: '1.0.5',
       sing_box_version: singBoxVersion,
     },
   };

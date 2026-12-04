@@ -12,7 +12,7 @@ vi.mock('../getConfigSections', () => ({
 }));
 
 vi.mock('../../shell', () => ({
-  ForkopShellMethods: {
+  YurorayShellMethods: {
     clashApi: mocks.clashApi,
     clashSummary: mocks.clashSummary,
   },
@@ -39,7 +39,7 @@ import {
   updateClashApiRuleProviders,
 } from '../clashApi';
 import { getDashboardSections } from '../getDashboardSections';
-import { ClashAPI, Forkop } from '../../../types';
+import { ClashAPI, Yuroray } from '../../../types';
 
 function proxy(
   type: string,
@@ -61,8 +61,8 @@ function proxy(
 }
 
 function section(
-  options: Partial<Forkop.ConfigSection> = {},
-): Forkop.ConfigSection {
+  options: Partial<Yuroray.ConfigSection> = {},
+): Yuroray.ConfigSection {
   return {
     '.name': 'main',
     '.type': 'section',
@@ -74,10 +74,10 @@ function section(
 }
 
 function child(
-  type: Forkop.ConfigSection['.type'],
+  type: Yuroray.ConfigSection['.type'],
   name: string,
-  options: Partial<Forkop.ConfigSection> = {},
-): Forkop.ConfigSection {
+  options: Partial<Yuroray.ConfigSection> = {},
+): Yuroray.ConfigSection {
   return {
     '.name': name,
     '.type': type,
@@ -822,7 +822,7 @@ describe('getDashboardSections', () => {
       Office: proxy('Selector', { all: ['Office/Node'] }),
       'Office/Node': proxy('VLESS'),
     });
-    const cases: Array<[Forkop.ConfigSection[], boolean]> = [
+    const cases: Array<[Yuroray.ConfigSection[], boolean]> = [
       [[section()], false],
       [
         [
@@ -850,7 +850,7 @@ describe('getDashboardSections', () => {
         [section({ rule_set_with_subnets: ['https://example.com/mixed.txt'] })],
         true,
       ],
-      [[section({ rule_set: ['/etc/forkop/local.srs'] })], false],
+      [[section({ rule_set: ['/etc/yuroray/local.srs'] })], false],
       [
         [
           section({ enabled: '0', community_lists: ['telegram'] }),

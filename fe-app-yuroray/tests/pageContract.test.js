@@ -10,37 +10,37 @@ import {
   FAKEIP_CHECK_DOMAIN,
   RESERVED_RUNTIME_TAGS,
 } from '../src/constants';
-import { RESERVED_PORTS } from '../src/forkop/tabs/servers/constants';
+import { RESERVED_PORTS } from '../src/yuroray/tabs/servers/constants';
 import {
   groupTypeChoices,
   providerTypeChoices,
-} from '../src/forkop/tabs/sections/providers';
-import { RESERVED_OVERRIDE_PATCH_PATHS } from '../src/forkop/tabs/sections/subscriptions/overrides';
+} from '../src/yuroray/tabs/sections/providers';
+import { RESERVED_OVERRIDE_PATCH_PATHS } from '../src/yuroray/tabs/sections/subscriptions/overrides';
 import {
   FALLBACK_DEFAULTS,
   URLTEST_DEFAULTS,
-} from '../src/forkop/methods/custom/getDashboardSections';
-import { FORKOP_WAIT_TIMEOUT_MS } from '../src/forkop/services/forkopWaitTransport';
-import { FORKOP_ACTION_OPENINGS } from '../src/forkop/services/logNotificationDeduper.service';
-import { tunnelStorageSettings } from '../src/forkop/tabs/sections/tunnels/model';
+} from '../src/yuroray/methods/custom/getDashboardSections';
+import { YURORAY_WAIT_TIMEOUT_MS } from '../src/yuroray/services/yurorayWaitTransport';
+import { YURORAY_ACTION_OPENINGS } from '../src/yuroray/services/logNotificationDeduper.service';
+import { tunnelStorageSettings } from '../src/yuroray/tabs/sections/tunnels/model';
 import { AMNEZIA_PARAMETERS } from '../src/helpers/wireguard';
 import {
   INSTALLER_ACTIONS,
   INSTALLER_OBJECT,
-} from '../src/forkop/tabs/components/installerApi';
+} from '../src/yuroray/tabs/components/installerApi';
 
 const contract = JSON.parse(
   fs.readFileSync(path.join(ROOT, 'tests/fixtures/page_contract.json'), 'utf8'),
 );
 
 describe('the tables the page carries', () => {
-  it('reserve the ports Forkop binds', () => {
+  it('reserve the ports Yuroray binds', () => {
     expect(
       RESERVED_PORTS.map(([port]) => Number(port)).sort((a, b) => a - b),
     ).toEqual(contract.reserved_ports);
   });
 
-  it('reserve the tags Forkop uses', () => {
+  it('reserve the tags Yuroray uses', () => {
     expect([...RESERVED_RUNTIME_TAGS].sort()).toEqual(contract.reserved_tags);
   });
 
@@ -107,9 +107,9 @@ describe('the tables the page carries', () => {
           continue;
         }
         opened.add(type);
-        harness.uci.add('forkop', type, `${type}_probe`);
+        harness.uci.add('yuroray', type, `${type}_probe`);
         harness.uci.set(
-          'forkop',
+          'yuroray',
           `${type}_probe`,
           option.ownerOption || 'section',
           ownerId,
@@ -125,9 +125,9 @@ describe('the tables the page carries', () => {
       }
     };
     const page = (kind, sectionClass, sid, values, render) => {
-      harness.uci.add('forkop', kind, sid);
+      harness.uci.add('yuroray', kind, sid);
       Object.assign(harness.store.get(sid), values);
-      const section = new harness.form.Map('forkop').section(sectionClass, sid);
+      const section = new harness.form.Map('yuroray').section(sectionClass, sid);
       render(section);
       return walk(kind, section.children, sid);
     };
@@ -158,11 +158,11 @@ describe('the tables the page carries', () => {
   });
 
   it('wait for a parked request longer than the state service holds it', () => {
-    expect(FORKOP_WAIT_TIMEOUT_MS).toBeGreaterThan(contract.state_wait_ms);
+    expect(YURORAY_WAIT_TIMEOUT_MS).toBeGreaterThan(contract.state_wait_ms);
   });
 
   it('close the alerts of earlier actions at the line a new one opens with', () => {
-    expect(FORKOP_ACTION_OPENINGS).toEqual(contract.action_openings);
+    expect(YURORAY_ACTION_OPENINGS).toEqual(contract.action_openings);
   });
 });
 
@@ -186,8 +186,8 @@ describe('a password field', () => {
       return;
     }
     const itemId = `${typeName}_probe`;
-    harness.uci.add('forkop', typeName, itemId);
-    harness.uci.set('forkop', itemId, option.ownerOption || 'section', ownerId);
+    harness.uci.add('yuroray', typeName, itemId);
+    harness.uci.set('yuroray', itemId, option.ownerOption || 'section', ownerId);
     const dialog = await harness.openDialog(option, ownerId, itemId);
     const options = dialog.map.children.flatMap((section) => section.children);
     for (const field of passwordFields(options)) {
@@ -200,23 +200,23 @@ describe('a password field', () => {
 
   async function renderedPasswordFields() {
     const view = harness.bundle;
-    harness.uci.add('forkop', 'settings', 'settings');
-    harness.uci.add('forkop', 'section', 'section_probe');
-    harness.uci.set('forkop', 'section_probe', 'action', 'connection');
-    harness.uci.add('forkop', 'server', 'server_probe');
-    harness.uci.set('forkop', 'server_probe', 'protocol', 'vless');
+    harness.uci.add('yuroray', 'settings', 'settings');
+    harness.uci.add('yuroray', 'section', 'section_probe');
+    harness.uci.set('yuroray', 'section_probe', 'action', 'connection');
+    harness.uci.add('yuroray', 'server', 'server_probe');
+    harness.uci.set('yuroray', 'server_probe', 'protocol', 'vless');
 
-    const sections = new harness.form.Map('forkop').section(
+    const sections = new harness.form.Map('yuroray').section(
       harness.form.GridSection,
       'section',
     );
     view.createSectionContent(sections);
-    const servers = new harness.form.Map('forkop').section(
+    const servers = new harness.form.Map('yuroray').section(
       harness.form.GridSection,
       'server',
     );
     view.createServerContent(servers);
-    const settings = new harness.form.Map('forkop').section(
+    const settings = new harness.form.Map('yuroray').section(
       harness.form.NamedSection,
       'settings',
     );
@@ -286,13 +286,13 @@ describe('the installer', () => {
       fs.readFileSync(
         path.join(
           ROOT,
-          'luci-app-forkop/root/usr/share/rpcd/acl.d/luci-app-forkop.json',
+          'luci-app-yuroray/root/usr/share/rpcd/acl.d/luci-app-yuroray.json',
         ),
         'utf8',
       ),
     );
     expect(
-      [...acl['luci-app-forkop'].read.ubus[INSTALLER_OBJECT]].sort(),
+      [...acl['luci-app-yuroray'].read.ubus[INSTALLER_OBJECT]].sort(),
     ).toEqual(contract.installer.methods);
   });
 });

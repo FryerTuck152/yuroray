@@ -23,14 +23,14 @@ beforeEach(() => {
 
 function addSections(list) {
   list.forEach(([type, sid, values]) => {
-    harness.uci.add('forkop', type, sid);
+    harness.uci.add('yuroray', type, sid);
     Object.assign(harness.store.get(sid), values);
   });
   harness.operations.length = 0;
 }
 
 function grid(type, build) {
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const section = map.section(harness.form.GridSection, type);
   build(section);
   return section;
@@ -301,7 +301,7 @@ describe('the Sections tab', () => {
 
 describe('the Settings tab', () => {
   function settings() {
-    const map = new harness.form.Map('forkop');
+    const map = new harness.form.Map('yuroray');
     const section = map.section(harness.form.TypedSection, 'settings');
     section.cfgsections = () => ['settings'];
     harness.bundle.createSettingsContent(section);

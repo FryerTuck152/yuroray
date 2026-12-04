@@ -220,9 +220,9 @@ function attachAnnotatedTextarea(
 
   ensureAnnotatedTextareaStyles();
 
-  if (textarea.__forkopAnnotatedTextareaController) {
-    textarea.__forkopAnnotatedTextareaController.analyzer = analyzer;
-    textarea.__forkopAnnotatedTextareaController.update();
+  if (textarea.__yurorayAnnotatedTextareaController) {
+    textarea.__yurorayAnnotatedTextareaController.analyzer = analyzer;
+    textarea.__yurorayAnnotatedTextareaController.update();
     return;
   }
 
@@ -253,7 +253,7 @@ function attachAnnotatedTextarea(
     },
   };
 
-  textarea.__forkopAnnotatedTextareaController = controller;
+  textarea.__yurorayAnnotatedTextareaController = controller;
 
   const updateAnnotatedTextarea = () => controller.update();
   textarea.addEventListener('input', updateAnnotatedTextarea);

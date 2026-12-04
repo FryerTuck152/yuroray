@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { ROOT, SRC } from './lib/paths.js';
 
-const PO = path.join(ROOT, 'luci-app-forkop/po/ru/forkop.po');
-const POT = path.join(ROOT, 'luci-app-forkop/po/templates/forkop.pot');
+const PO = path.join(ROOT, 'luci-app-yuroray/po/ru/yuroray.po');
+const POT = path.join(ROOT, 'luci-app-yuroray/po/templates/yuroray.pot');
 const po = fs.readFileSync(PO, 'utf8');
 
 function unescapePo(value) {

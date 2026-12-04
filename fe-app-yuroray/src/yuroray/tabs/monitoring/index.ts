@@ -175,6 +175,8 @@ export function render(): HTMLElement {
 export function initController() {
   onMount('yr-monitoring-root').then((root) => {
     if (!root) return;
+    if (root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
 
     const refresh = async () => {
       if (paused) return;

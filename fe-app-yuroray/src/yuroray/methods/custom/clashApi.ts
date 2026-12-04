@@ -1,10 +1,10 @@
 import { getConfigSections } from './getConfigSections';
-import { ClashAPI, Forkop } from '../../types';
+import { ClashAPI, Yuroray } from '../../types';
 import {
   canUseDirectClashApi,
   getClashApiUrl,
 } from '../../../helpers/getClashApiUrl';
-import { ForkopShellMethods } from '../shell';
+import { YurorayShellMethods } from '../shell';
 import { DEFAULT_LATENCY_TEST_URL } from '../../../constants';
 
 type ClashConnectionsSnapshot = {
@@ -30,21 +30,21 @@ const GROUP_LATENCY_SWEEP_OVERSHOOT_MS = 5000;
 // notices within this interval when the controller is reachable again.
 const DIRECT_CLASH_API_PROBE_INTERVAL_MS = 30000;
 const DIRECT_CLASH_API_PROBE_TIMEOUT_MS = 2000;
-let clashApiConfigSections: Forkop.ConfigSection[] = [];
-let clashApiConfigSectionsPromise: Promise<Forkop.ConfigSection[]> | undefined;
+let clashApiConfigSections: Yuroray.ConfigSection[] = [];
+let clashApiConfigSectionsPromise: Promise<Yuroray.ConfigSection[]> | undefined;
 let directClashApiSuspended = false;
 let directClashApiReachable = false;
 let directClashApiProbeAt = 0;
 let directClashApiProbe: Promise<void> | undefined;
 
-export function setClashApiConfigSections(sections: Forkop.ConfigSection[]) {
+export function setClashApiConfigSections(sections: Yuroray.ConfigSection[]) {
   clashApiConfigSections = sections;
 }
-function getSettingsSection(configSections: Forkop.ConfigSection[]) {
+function getSettingsSection(configSections: Yuroray.ConfigSection[]) {
   return configSections.find((section) => section['.type'] === 'settings');
 }
 
-function getClashApiSecret(configSections: Forkop.ConfigSection[]) {
+function getClashApiSecret(configSections: Yuroray.ConfigSection[]) {
   return getSettingsSection(configSections)?.yacd_secret_key || '';
 }
 
@@ -87,7 +87,7 @@ function clashApiError(status: number, body: string) {
 function parseClashApiPayload<T>(
   status: number,
   body: string,
-): Forkop.MethodResponse<T> {
+): Yuroray.MethodResponse<T> {
   if (!Number.isInteger(status) || status < 100 || status > 599) {
     return { success: false, error: _('Invalid Clash API response') };
   }
@@ -118,7 +118,7 @@ async function ensureClashApiConfigSections() {
         clashApiConfigSections = sections;
         return sections;
       })
-      .catch(() => [] as Forkop.ConfigSection[])
+      .catch(() => [] as Yuroray.ConfigSection[])
       .finally(() => {
         clashApiConfigSectionsPromise = undefined;
       });
@@ -128,7 +128,7 @@ async function ensureClashApiConfigSections() {
 }
 
 async function fetchClashApiDirectly(
-  configSections: Forkop.ConfigSection[],
+  configSections: Yuroray.ConfigSection[],
   path: string,
   init?: RequestInit,
   timeout?: number,
@@ -168,10 +168,10 @@ async function fetchClashApiThroughCli<T>(
   path: string,
   body: string,
   summary = false,
-): Promise<Forkop.MethodResponse<T>> {
+): Promise<Yuroray.MethodResponse<T>> {
   const response = summary
-    ? await ForkopShellMethods.clashSummary()
-    : await ForkopShellMethods.clashApi(method, path, body);
+    ? await YurorayShellMethods.clashSummary()
+    : await YurorayShellMethods.clashApi(method, path, body);
 
   if (!response.success) {
     return response;
@@ -225,7 +225,7 @@ async function requestClashApi<T>(
   // Not retried after a timeout: the router keeps working on anything but a plain read, and a
   // second latency sweep would compete with the first for the same ten test slots.
   options?: { keepsRunningAfterTimeout?: boolean; summary?: boolean },
-): Promise<Forkop.MethodResponse<T>> {
+): Promise<Yuroray.MethodResponse<T>> {
   const method = (init?.method || 'GET').toUpperCase();
   const body = typeof init?.body === 'string' ? init.body : '';
   const keepsRunning =
@@ -300,7 +300,7 @@ export async function getClashApiProxyLatency(tag: string, timeout = '5000') {
     timeout,
   });
 
-  return requestClashApi<Forkop.GetClashApiProxyLatency>(
+  return requestClashApi<Yuroray.GetClashApiProxyLatency>(
     `/proxies/${encodeURIComponent(tag)}/delay?${params}`,
     undefined,
     latencyRequestTimeout(timeout),
@@ -318,7 +318,7 @@ export async function getClashApiGroupLatency(
     timeout,
   });
 
-  return requestClashApi<Forkop.GetClashApiGroupLatency>(
+  return requestClashApi<Yuroray.GetClashApiGroupLatency>(
     `/group/${encodeURIComponent(tag)}/delay?${params}`,
     undefined,
     latencyRequestTimeout(timeout, GROUP_LATENCY_SWEEP_OVERSHOOT_MS),
@@ -343,7 +343,7 @@ export function setClashApiGroupProxy(group: string, proxy: string) {
 const EXIT_LOOKUP_TIMEOUT_MS = '5000';
 
 export function getClashApiProxyExit(tag: string) {
-  return requestClashApi<Forkop.GetClashApiProxyExit>(
+  return requestClashApi<Yuroray.GetClashApiProxyExit>(
     `/proxies/${encodeURIComponent(tag)}/exit?timeout=${EXIT_LOOKUP_TIMEOUT_MS}`,
     undefined,
     latencyRequestTimeout(EXIT_LOOKUP_TIMEOUT_MS),
@@ -352,7 +352,7 @@ export function getClashApiProxyExit(tag: string) {
 }
 
 export function getClashApiProxyLink(tag: string) {
-  return requestClashApi<Forkop.GetClashApiProxyLink>(
+  return requestClashApi<Yuroray.GetClashApiProxyLink>(
     `/proxies/${encodeURIComponent(tag)}/link`,
     undefined,
     CLASH_API_FETCH_TIMEOUT_MS,
@@ -440,7 +440,7 @@ export function getClashApiConnections() {
 
 function summarizeConnections(
   snapshot: ClashConnectionsSnapshot | undefined,
-): Forkop.ClashConnectionsSummary {
+): Yuroray.ClashConnectionsSummary {
   return {
     downloadTotal: snapshot?.downloadTotal || 0,
     uploadTotal: snapshot?.uploadTotal || 0,
@@ -451,9 +451,9 @@ function summarizeConnections(
 // The full snapshot through ubus could exceed rpcd's limit of about 256 KB, so without a direct
 // path the router is asked for the three numbers.
 export async function getClashApiConnectionsSummary(): Promise<
-  Forkop.MethodResponse<Forkop.ClashConnectionsSummary>
+  Yuroray.MethodResponse<Yuroray.ClashConnectionsSummary>
 > {
-  return requestClashApi<Forkop.ClashConnectionsSummary>(
+  return requestClashApi<Yuroray.ClashConnectionsSummary>(
     '/connections',
     undefined,
     CLASH_API_FETCH_TIMEOUT_MS,

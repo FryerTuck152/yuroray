@@ -8,7 +8,7 @@ let harness;
 beforeEach(() => {
   harness = createHarness();
   harness.bundle.setCoreFeatures(coreFeatures());
-  harness.uci.add('forkop', 'section', 'sec');
+  harness.uci.add('yuroray', 'section', 'sec');
   Object.assign(harness.store.get('sec'), {
     action: 'connection',
     enabled: '1',
@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 
 function linkList() {
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'section');
   delete grid.load;
   harness.bundle.createSectionContent(grid);
@@ -38,7 +38,7 @@ function paste(list, values, link) {
 
 function storedLinks() {
   return harness.uci
-    .sections('forkop', 'connection_link')
+    .sections('yuroray', 'connection_link')
     .map(({ section, uri, name, order }) => ({ section, uri, name, order }));
 }
 
@@ -105,7 +105,7 @@ describe('a pasted link', () => {
   });
 
   it('takes a name no server or group of the section holds, without a slash', () => {
-    harness.uci.add('forkop', 'urltest', 'ut1');
+    harness.uci.add('yuroray', 'urltest', 'ut1');
     Object.assign(harness.store.get('ut1'), {
       section: 'sec',
       name: 'Fastest',
@@ -122,7 +122,7 @@ describe('a pasted link', () => {
 
   it('takes the name the link carries when the link already in the list was renamed', () => {
     const link = 'vless://a@a.example:443#test1';
-    harness.uci.add('forkop', 'connection_link', 'link1');
+    harness.uci.add('yuroray', 'connection_link', 'link1');
     Object.assign(harness.store.get('link1'), {
       section: 'sec',
       uri: link,
@@ -167,7 +167,7 @@ describe('a pasted link', () => {
   });
 
   it('taken out again is gone after the save', async () => {
-    harness.uci.add('forkop', 'connection_link', 'link1');
+    harness.uci.add('yuroray', 'connection_link', 'link1');
     Object.assign(harness.store.get('link1'), {
       section: 'sec',
       uri: 'vless://a@a.example:443#USA',
@@ -188,7 +188,7 @@ describe('a pasted link', () => {
 
 describe('a stored link', () => {
   beforeEach(() => {
-    harness.uci.add('forkop', 'connection_link', 'link1');
+    harness.uci.add('yuroray', 'connection_link', 'link1');
     Object.assign(harness.store.get('link1'), {
       section: 'sec',
       uri: 'vless://a@a.example:443#USA',

@@ -85,7 +85,7 @@ declare global {
 
   // ------------------------------------------------------------------ cbi/form
 
-  // LuCI's own members; the ones Forkop attaches merge in from src/forkop/cbi/cbi.d.ts.
+  // LuCI's own members; the ones Yuroray attaches merge in from src/yuroray/cbi/cbi.d.ts.
   interface CBIOption {
     readonly option: string;
     readonly section: CBISection;
@@ -340,7 +340,7 @@ declare global {
     render(): HTMLElement;
     // Dropdown-backed widgets carry the list the user picks from.
     choices?: Record<string, unknown>;
-    // Forkop adds to this in src/forkop/cbi/cbi.d.ts.
+    // Yuroray adds to this in src/yuroray/cbi/cbi.d.ts.
     options: CBIWidgetOptions;
     clearChoices(reset?: boolean): void;
     addChoices(values: string[], labels: Record<string, unknown>): void;

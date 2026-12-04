@@ -12,7 +12,7 @@ const RULE_SET = 'https://example.com/lists/youtube.srs?format=binary';
 let harness;
 
 function add(type, sid, values) {
-  harness.uci.add('forkop', type, sid);
+  harness.uci.add('yuroray', type, sid);
   Object.assign(harness.store.get(sid), values);
 }
 
@@ -68,7 +68,7 @@ beforeEach(() => {
 });
 
 function sectionList(name) {
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'section');
   delete grid.load;
   harness.bundle.createSectionContent(grid);

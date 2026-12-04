@@ -8,7 +8,7 @@ vi.mock('../../../../helpers/executeShellCommand', () => ({
   executeShellCommand: mocks.executeShellCommand,
 }));
 
-import { Forkop } from '../../../types';
+import { Yuroray } from '../../../types';
 import { callBaseMethod } from '../callBaseMethod';
 
 describe('callBaseMethod', () => {
@@ -23,7 +23,7 @@ describe('callBaseMethod', () => {
       code: 1,
     });
 
-    const response = await callBaseMethod(Forkop.AvailableMethods.CHECK_DNS);
+    const response = await callBaseMethod(Yuroray.AvailableMethods.CHECK_DNS);
 
     expect(response).toEqual({
       success: false,
@@ -39,7 +39,7 @@ describe('callBaseMethod', () => {
     });
 
     await callBaseMethod(
-      Forkop.AvailableMethods.REPORT,
+      Yuroray.AvailableMethods.REPORT,
       [],
       '/usr/bin/yuroray',
       { timeout: 60000 },

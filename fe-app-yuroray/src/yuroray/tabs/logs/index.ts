@@ -73,6 +73,8 @@ export function render(): HTMLElement {
 export function initController() {
   onMount('yr-logs-root').then((root) => {
     if (!root) return;
+    if (root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
 
     const refresh = async () => {
       try {

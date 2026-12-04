@@ -8,7 +8,7 @@ vi.mock('../../../../helpers/executeShellCommand', () => ({
   executeShellCommand: mocks.executeShellCommand,
 }));
 
-import { ForkopShellMethods } from '..';
+import { YurorayShellMethods } from '..';
 
 describe('diagnostic checks', () => {
   beforeEach(() => {
@@ -28,7 +28,7 @@ describe('diagnostic checks', () => {
   ] as const)(
     '%s waits long enough for a slow router',
     async (method, command) => {
-      await ForkopShellMethods[method]();
+      await YurorayShellMethods[method]();
 
       const call = mocks.executeShellCommand.mock.calls[0][0];
 
@@ -38,7 +38,7 @@ describe('diagnostic checks', () => {
   );
 
   it('sends the checks the page ran along with the report, for the router to mask', async () => {
-    await ForkopShellMethods.report(true, '✓ Service — OK\n');
+    await YurorayShellMethods.report(true, '✓ Service — OK\n');
 
     const call = mocks.executeShellCommand.mock.calls[0][0];
 
@@ -47,7 +47,7 @@ describe('diagnostic checks', () => {
   });
 
   it('keeps short-lived UI state polling fast', async () => {
-    await ForkopShellMethods.getUiState();
+    await YurorayShellMethods.getUiState();
 
     expect(mocks.executeShellCommand.mock.calls[0][0].timeout).toBe(3000);
   });

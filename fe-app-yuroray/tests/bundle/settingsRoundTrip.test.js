@@ -37,17 +37,17 @@ function createItem(ownerId, option, typeName) {
   probeCounter += 1;
   const itemId = `${typeName}_probe_${probeCounter}`;
   const value = SAMPLE_VALUE[typeName] || 'probe';
-  harness.uci.add('forkop', typeName, itemId);
-  harness.uci.set('forkop', itemId, option.ownerOption || 'section', ownerId);
+  harness.uci.add('yuroray', typeName, itemId);
+  harness.uci.set('yuroray', itemId, option.ownerOption || 'section', ownerId);
   if (option.childValueOption) {
-    harness.uci.set('forkop', itemId, option.childValueOption, value);
+    harness.uci.set('yuroray', itemId, option.childValueOption, value);
   }
   Object.entries(option.childDefaults || {}).forEach(([key, raw]) => {
     const resolved =
       typeof raw === 'function' ? raw(value, ownerId, itemId) : raw;
     if (resolved === undefined || resolved === null || resolved === '') return;
     harness.uci.set(
-      'forkop',
+      'yuroray',
       itemId,
       key,
       Array.isArray(resolved)
@@ -63,7 +63,7 @@ async function checkDialog(problems, ownerId, option) {
   if (!typeName || typeof option.renderItemSettingsModal !== 'function') return;
 
   const itemId = createItem(ownerId, option, typeName);
-  const stored = JSON.stringify(harness.uci.get('forkop', itemId));
+  const stored = JSON.stringify(harness.uci.get('yuroray', itemId));
   harness.operations.length = 0;
 
   let dialog;
@@ -106,19 +106,19 @@ describe('a child item dialog', () => {
   it('writes nothing when it is saved unchanged', async () => {
     const view = harness.bundle;
 
-    harness.uci.add('forkop', 'section', 'section_probe');
-    harness.uci.set('forkop', 'section_probe', 'action', 'connection');
-    harness.uci.set('forkop', 'section_probe', 'enabled', '1');
-    harness.uci.set('forkop', 'section_probe', 'label', 'Section #1');
-    harness.uci.add('forkop', 'server', 'server_probe');
-    harness.uci.set('forkop', 'server_probe', 'protocol', 'vless');
-    harness.uci.set('forkop', 'server_probe', 'name', 'srv1');
+    harness.uci.add('yuroray', 'section', 'section_probe');
+    harness.uci.set('yuroray', 'section_probe', 'action', 'connection');
+    harness.uci.set('yuroray', 'section_probe', 'enabled', '1');
+    harness.uci.set('yuroray', 'section_probe', 'label', 'Section #1');
+    harness.uci.add('yuroray', 'server', 'server_probe');
+    harness.uci.set('yuroray', 'server_probe', 'protocol', 'vless');
+    harness.uci.set('yuroray', 'server_probe', 'name', 'srv1');
 
-    const map = new harness.form.Map('forkop');
+    const map = new harness.form.Map('yuroray');
     const connection = map.section(harness.form.GridSection, 'section');
     view.createSectionContent(connection);
 
-    const serverMap = new harness.form.Map('forkop');
+    const serverMap = new harness.form.Map('yuroray');
     const server = serverMap.section(harness.form.GridSection, 'server');
     view.createServerContent(server);
 
@@ -173,13 +173,13 @@ function probeFormValue(option) {
 
 function buildSection(action) {
   const view = harness.bundle;
-  harness.uci.add('forkop', 'section', 'probe');
+  harness.uci.add('yuroray', 'section', 'probe');
   Object.assign(harness.store.get('probe'), {
     action,
     enabled: '1',
     label: 'Probe',
   });
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'section');
   view.configureSectionSection(grid);
   delete grid.load;
@@ -189,20 +189,20 @@ function buildSection(action) {
 
 function buildServer(protocol) {
   const view = harness.bundle;
-  harness.uci.add('forkop', 'server', 'probe');
+  harness.uci.add('yuroray', 'server', 'probe');
   Object.assign(harness.store.get('probe'), {
     protocol,
     enabled: '1',
     label: 'Probe',
   });
-  harness.uci.add('forkop', 'server_client', 'client_probe');
+  harness.uci.add('yuroray', 'server_client', 'client_probe');
   Object.assign(harness.store.get('client_probe'), {
     server: 'probe',
     name: 'client-1',
     password: 'secret',
     uuid: '3d0f9c1a-9c1a-4d0f-8c1a-9c1a3d0f9c1a',
   });
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'server');
   view.createServerContent(grid);
   return { section: grid, sid: 'probe' };
@@ -210,14 +210,14 @@ function buildServer(protocol) {
 
 function buildSettings() {
   const view = harness.bundle;
-  harness.uci.add('forkop', 'settings', 'settings');
-  harness.uci.add('forkop', 'section', 'live');
+  harness.uci.add('yuroray', 'settings', 'settings');
+  harness.uci.add('yuroray', 'section', 'live');
   Object.assign(harness.store.get('live'), {
     action: 'connection',
     enabled: '1',
     label: 'Live',
   });
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const settings = map.section(harness.form.NamedSection, 'settings');
   view.createSettingsContent(settings);
   return { section: settings, sid: 'settings' };
@@ -300,7 +300,7 @@ describe.each([
 function loadShippedConfig() {
   let current = null;
   const source = fs.readFileSync(
-    `${ROOT}/forkop/files/etc/config/forkop`,
+    `${ROOT}/yuroray/files/etc/config/yuroray`,
     'utf8',
   );
   for (const rawLine of source.split('\n')) {
@@ -308,7 +308,7 @@ function loadShippedConfig() {
     if (!line || line.startsWith('#')) continue;
     let matched = /^config\s+(\S+)(?:\s+'([^']*)')?/.exec(line);
     if (matched) {
-      current = harness.uci.add('forkop', matched[1], matched[2] || undefined);
+      current = harness.uci.add('yuroray', matched[1], matched[2] || undefined);
       continue;
     }
     matched = /^option\s+(\S+)\s+'([^']*)'/.exec(line);
@@ -323,11 +323,11 @@ function loadShippedConfig() {
     }
   }
   expect(
-    harness.uci.get('forkop', 'settings'),
+    harness.uci.get('yuroray', 'settings'),
     'the shipped config has no settings section',
   ).toBeTruthy();
 
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const section = map.section(harness.form.NamedSection, 'settings');
   harness.bundle.createSettingsContent(section);
   return section;
@@ -343,7 +343,7 @@ it('the Settings page writes nothing when the shipped config is saved', async ()
 });
 
 it('a LuCI that drops defaults takes from the shipped config only what the backend reads the same', async () => {
-  harness = createHarness('forkop', { dropDefaults: true });
+  harness = createHarness('yuroray', { dropDefaults: true });
   const section = loadShippedConfig();
   await section.load();
   harness.operations.length = 0;
@@ -374,10 +374,10 @@ describe('a subscription tag', () => {
     dialog.map.children[0].children.find((option) => option.option === name);
 
   beforeEach(() => {
-    harness.uci.add('forkop', 'section', 'section_probe');
-    harness.uci.set('forkop', 'section_probe', 'action', 'connection');
+    harness.uci.add('yuroray', 'section', 'section_probe');
+    harness.uci.set('yuroray', 'section_probe', 'action', 'connection');
 
-    const map = new harness.form.Map('forkop');
+    const map = new harness.form.Map('yuroray');
     const connection = map.section(harness.form.GridSection, 'section');
     harness.bundle.createSectionContent(connection);
     list = connection.children.find(
@@ -385,10 +385,10 @@ describe('a subscription tag', () => {
     );
 
     ['sub_first', 'sub_second'].forEach((itemId, index) => {
-      harness.uci.add('forkop', 'subscription_url', itemId);
-      harness.uci.set('forkop', itemId, 'section', 'section_probe');
-      harness.uci.set('forkop', itemId, 'url', `https://example.com/${index}`);
-      harness.uci.set('forkop', itemId, 'tag', `sub${index + 1}`);
+      harness.uci.add('yuroray', 'subscription_url', itemId);
+      harness.uci.set('yuroray', itemId, 'section', 'section_probe');
+      harness.uci.set('yuroray', itemId, 'url', `https://example.com/${index}`);
+      harness.uci.set('yuroray', itemId, 'tag', `sub${index + 1}`);
     });
     list.cfgvalue('section_probe', ['sub_first', 'sub_second']);
   });
@@ -406,7 +406,7 @@ describe('a subscription tag', () => {
 
     await dialog.save();
 
-    expect(harness.uci.get('forkop', 'sub_second', 'tag')).toBe('sub2');
+    expect(harness.uci.get('yuroray', 'sub_second', 'tag')).toBe('sub2');
   });
 
   it('is refused when another subscription already uses it', async () => {
@@ -426,7 +426,7 @@ describe.each(['connection', 'bypass', 'block', 'dns'])(
   'saving a %s section',
   (action) => {
     beforeEach(async () => {
-      harness.uci.add('forkop', 'section', 'section_probe');
+      harness.uci.add('yuroray', 'section', 'section_probe');
       Object.assign(harness.store.get('section_probe'), {
         action,
         enabled: '1',
@@ -436,7 +436,7 @@ describe.each(['connection', 'bypass', 'block', 'dns'])(
         community_lists: ['youtube'],
       });
 
-      const map = new harness.form.Map('forkop');
+      const map = new harness.form.Map('yuroray');
       const grid = map.section(harness.form.GridSection, 'section');
       harness.bundle.createSectionContent(grid);
       grid.cfgsections = () => ['section_probe'];
@@ -445,20 +445,20 @@ describe.each(['connection', 'bypass', 'block', 'dns'])(
     });
 
     it('keeps its rule sets', () => {
-      expect(`${harness.uci.get('forkop', 'section_probe', 'rule_set')}`).toBe(
+      expect(`${harness.uci.get('yuroray', 'section_probe', 'rule_set')}`).toBe(
         'https://example.com/list.srs',
       );
     });
 
     it('keeps the subnets flag of its rule set', () => {
       expect(
-        `${harness.uci.get('forkop', 'section_probe', 'rule_set_with_subnets')}`,
+        `${harness.uci.get('yuroray', 'section_probe', 'rule_set_with_subnets')}`,
       ).toBe('https://example.com/list.srs');
     });
 
     it('keeps its built-in lists', () => {
       expect(
-        `${harness.uci.get('forkop', 'section_probe', 'community_lists')}`,
+        `${harness.uci.get('yuroray', 'section_probe', 'community_lists')}`,
       ).toBe('youtube');
     });
   },
@@ -466,13 +466,13 @@ describe.each(['connection', 'bypass', 'block', 'dns'])(
 
 describe('a tunnel dialog', () => {
   it('writes nothing when it is saved unchanged', async () => {
-    harness.uci.add('forkop', 'section', 'section_probe');
+    harness.uci.add('yuroray', 'section', 'section_probe');
     Object.assign(harness.store.get('section_probe'), {
       action: 'connection',
       enabled: '1',
       label: 'Probe',
     });
-    harness.uci.add('forkop', 'tunnel', 'tunnel_probe');
+    harness.uci.add('yuroray', 'tunnel', 'tunnel_probe');
     Object.assign(harness.store.get('tunnel_probe'), {
       section: 'section_probe',
       order: '0',
@@ -482,7 +482,7 @@ describe('a tunnel dialog', () => {
       private_key: 'zz5/p+jwYqPFlg9mWcOP5ad8xXa4XfOOlrzouVD6E1w=',
       mtu: '1280',
     });
-    harness.uci.add('forkop', 'tunnel_peer', 'peer_probe');
+    harness.uci.add('yuroray', 'tunnel_peer', 'peer_probe');
     Object.assign(harness.store.get('peer_probe'), {
       tunnel: 'tunnel_probe',
       order: '0',
@@ -492,7 +492,7 @@ describe('a tunnel dialog', () => {
       allowed_ips: ['0.0.0.0/0'],
     });
 
-    const map = new harness.form.Map('forkop');
+    const map = new harness.form.Map('yuroray');
     const grid = map.section(harness.form.GridSection, 'section');
     harness.bundle.createSectionContent(grid);
     const tunnels = grid.children.find((option) => option.option === 'tunnels');
@@ -505,13 +505,13 @@ describe('a tunnel dialog', () => {
     await dialog.save();
 
     expect(harness.operations.join(', ')).toBe('');
-    expect(harness.uci.get('forkop', 'tunnel_probe', 'name')).toBe('wg tunnel');
+    expect(harness.uci.get('yuroray', 'tunnel_probe', 'name')).toBe('wg tunnel');
   });
 });
 
 describe('a value behind a switch that is off', () => {
   it('survives a save of the Settings page', async () => {
-    harness.uci.add('forkop', 'settings', 'settings');
+    harness.uci.add('yuroray', 'settings', 'settings');
     Object.assign(harness.store.get('settings'), {
       config_version: '2.0.0',
       enable_yacd: '1',
@@ -522,7 +522,7 @@ describe('a value behind a switch that is off', () => {
       list_update_enabled: '0',
       update_interval: '6h',
     });
-    const map = new harness.form.Map('forkop');
+    const map = new harness.form.Map('yuroray');
     const section = map.section(harness.form.NamedSection, 'settings');
     harness.bundle.createSettingsContent(section);
     section.cfgsections = () => ['settings'];
@@ -536,14 +536,14 @@ describe('a value behind a switch that is off', () => {
       // Without it the next install or start takes the configuration for a foreign one.
       ['config_version', '2.0.0'],
     ])
-      expect(harness.uci.get('forkop', 'settings', name), name).toBe(value);
+      expect(harness.uci.get('yuroray', 'settings', name), name).toBe(value);
   });
 });
 
 describe('a number the backend reads as digits only', () => {
   function settingsOption(name) {
-    harness.uci.add('forkop', 'settings', 'settings');
-    const map = new harness.form.Map('forkop');
+    harness.uci.add('yuroray', 'settings', 'settings');
+    const map = new harness.form.Map('yuroray');
     const section = map.section(harness.form.NamedSection, 'settings');
     harness.bundle.createSettingsContent(section);
     return section.children.find((option) => option.option === name);
@@ -562,9 +562,9 @@ describe('a number the backend reads as digits only', () => {
 
 describe('the Clash API key', () => {
   async function keyOption(values) {
-    harness.uci.add('forkop', 'settings', 'settings');
+    harness.uci.add('yuroray', 'settings', 'settings');
     Object.assign(harness.store.get('settings'), values);
-    const map = new harness.form.Map('forkop');
+    const map = new harness.form.Map('yuroray');
     const section = map.section(harness.form.NamedSection, 'settings');
     harness.bundle.createSettingsContent(section);
     section.cfgsections = () => ['settings'];

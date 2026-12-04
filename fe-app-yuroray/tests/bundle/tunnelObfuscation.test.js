@@ -8,7 +8,7 @@ let harness;
 beforeEach(() => {
   harness = createHarness();
   harness.bundle.setCoreFeatures(coreFeatures());
-  harness.uci.add('forkop', 'section', 'sec');
+  harness.uci.add('yuroray', 'section', 'sec');
   Object.assign(harness.store.get('sec'), {
     action: 'connection',
     enabled: '1',
@@ -20,9 +20,9 @@ const option = (section, name) =>
   section.children.find((child) => child.option === name);
 
 async function openTunnel(tunnel) {
-  harness.uci.add('forkop', 'tunnel', 'tun');
+  harness.uci.add('yuroray', 'tunnel', 'tun');
   Object.assign(harness.store.get('tun'), { section: 'sec', ...tunnel });
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const sections = map.section(harness.form.GridSection, 'section');
   delete sections.load;
   harness.bundle.createSectionContent(sections);
@@ -54,7 +54,7 @@ describe('the traffic obfuscation switch', () => {
     for (const kind of ['wireguard', 'warp']) {
       harness = createHarness();
       harness.bundle.setCoreFeatures(coreFeatures());
-      harness.uci.add('forkop', 'section', 'sec');
+      harness.uci.add('yuroray', 'section', 'sec');
       const dialog = await openTunnel({ kind, name: kind, amnezia_jc: '5' });
       expect(dialog.value('amnezia_enabled'), kind).toBe('1');
     }

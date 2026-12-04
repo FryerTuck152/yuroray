@@ -1,5 +1,4 @@
 // Syncs cached remote IP/CIDR rulesets into Yuroray's nftables sets without polling Clash API.
-let fs = require("fs");
 let common = require("core.common");
 let exec = require("core.exec");
 let constants = require("core.constants");
@@ -30,21 +29,21 @@ function sync_section_ip_sets(section_name, ips) {
             push(v6, item);
     }
 
-    let safe = replace(common.as_string(section_name), /[^A-Za-z0-9_]/g, "_");
+    let prefix = "YURORAY_rule_" + common.as_string(section_name);
     let lines = [];
     if (length(v4) > 0) {
-        push(lines, "flush set inet " + TABLE + " rs4_" + safe);
-        add_elements_lines(lines, "rs4_" + safe, v4);
+        push(lines, "flush set inet " + TABLE + " " + prefix + "_subnets");
+        add_elements_lines(lines, prefix + "_subnets", v4);
     }
     if (length(v6) > 0) {
-        push(lines, "flush set inet " + TABLE + " rs6_" + safe);
-        add_elements_lines(lines, "rs6_" + safe, v6);
+        push(lines, "flush set inet " + TABLE + " " + prefix + "_subnets6");
+        add_elements_lines(lines, prefix + "_subnets6", v6);
     }
     if (length(lines) == 0)
         return true;
 
-    let res = exec.run_stdin([ "nft", "-f", "-" ], join("\n", lines) + "\n");
-    return res == 0;
+    let res = exec.feed([ "nft", "-f", "-" ], join("\n", lines) + "\n");
+    return res.status == 0;
 }
 
 function sync_once() {

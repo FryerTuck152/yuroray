@@ -5,9 +5,9 @@ describe('formatSingBoxVersion', () => {
   it('shows the installed version, or that none is installed', () => {
     expect(
       formatSingBoxVersion({
-        sing_box_version: '1.13.14-extended-2.5.2-forkop.1',
+        sing_box_version: '1.13.14-extended-2.5.2-yuroray.1',
       }),
-    ).toBe('1.13.14-extended-2.5.2-forkop.1');
+    ).toBe('1.13.14-extended-2.5.2-yuroray.1');
     expect(formatSingBoxVersion({ sing_box_version: 'not installed' })).toBe(
       'Not installed',
     );

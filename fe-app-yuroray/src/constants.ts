@@ -1,7 +1,5 @@
 export const YURORAY_UCI_PACKAGE = 'yuroray';
 export const YURORAY_LUCI_APP_VERSION = '__COMPILED_VERSION_VARIABLE__';
-export const FORKOP_UCI_PACKAGE = YURORAY_UCI_PACKAGE;
-export const FORKOP_LUCI_APP_VERSION = YURORAY_LUCI_APP_VERSION;
 export const FAKEIP_CHECK_DOMAIN = 'fakeip.yuroray.local';
 
 export const RESERVED_RUNTIME_TAGS = new Set([

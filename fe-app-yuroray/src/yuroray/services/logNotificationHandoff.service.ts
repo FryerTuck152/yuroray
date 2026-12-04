@@ -2,7 +2,7 @@ import { getSessionStorage } from './browserStorage.service';
 
 // LuCI reloads the page right after an apply, so the leaving page hands the next one its open
 // alerts and its log cursor.
-const HANDOFF_STORAGE_KEY = 'forkop:log-notification-handoff:v1';
+const HANDOFF_STORAGE_KEY = 'yuroray:log-notification-handoff:v1';
 
 // Older than this, the handoff came from a page the user left, and its lines are history.
 const HANDOFF_MAX_AGE_MS = 30000;

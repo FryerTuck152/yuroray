@@ -33,7 +33,7 @@ class MemoryStorage implements Storage {
   }
 }
 
-const LINE = 'Tue Sep 29 00:46:49 2026 user.notice forkop: [error] refused';
+const LINE = 'Tue Sep 29 00:46:49 2026 user.notice yuroray: [error] refused';
 
 describe('the log notification handoff', () => {
   it('hands the open alerts and the cursor to the page LuCI loads next, once', () => {
@@ -57,11 +57,11 @@ describe('the log notification handoff', () => {
 
   it('ignores what it cannot read', () => {
     const storage = new MemoryStorage();
-    storage.setItem('forkop:log-notification-handoff:v1', '{"at":1000');
+    storage.setItem('yuroray:log-notification-handoff:v1', '{"at":1000');
     expect(takeLogNotificationHandoff(storage, 1000)).toBeNull();
 
     storage.setItem(
-      'forkop:log-notification-handoff:v1',
+      'yuroray:log-notification-handoff:v1',
       JSON.stringify({ at: 1000, cursor: '42', lines: [LINE] }),
     );
     expect(takeLogNotificationHandoff(storage, 1000)).toBeNull();

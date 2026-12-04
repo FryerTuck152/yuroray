@@ -142,7 +142,7 @@ describe('the shipped page', () => {
   beforeAll(async () => {
     harness = createHarness();
     for (const [sid, section] of Object.entries(SNAPSHOT)) {
-      harness.uci.add('forkop', section['.type'], sid);
+      harness.uci.add('yuroray', section['.type'], sid);
       const target = harness.store.get(sid);
       for (const [key, value] of Object.entries(section)) {
         if (key.startsWith('.')) continue;
@@ -151,10 +151,10 @@ describe('the shipped page', () => {
     }
     harness.operations.length = 0;
 
-    const view = harness.bundle.ForkopView;
+    const view = harness.bundle.YurorayView;
     expect(
       typeof view?.render,
-      'the bundle must export a renderable ForkopView',
+      'the bundle must export a renderable YurorayView',
     ).toBe('function');
     rendered = await view.render();
   });

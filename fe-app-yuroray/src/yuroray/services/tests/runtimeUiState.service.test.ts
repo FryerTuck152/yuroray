@@ -12,7 +12,7 @@ vi.mock('../../../helpers/callUbus', () => ({
   callUbus: mocks.callUbus,
 }));
 
-import { Forkop } from '../../types';
+import { Yuroray } from '../../types';
 import { store } from '../store.service';
 import {
   getCachedRuntimeUiState,
@@ -24,10 +24,10 @@ import {
 function createUiState(
   status = 'running & enabled',
   running = 1,
-): Forkop.UiState {
+): Yuroray.UiState {
   return {
     service: {
-      forkop: {
+      yuroray: {
         running,
         enabled: 1,
         status,
@@ -211,8 +211,8 @@ describe('refreshRuntimeUiState', () => {
       timeout: 3000,
     });
     expect(store.get().serviceState.data).toMatchObject({
-      forkopRunning: 0,
-      forkopEnabled: 1,
+      yurorayRunning: 0,
+      yurorayEnabled: 1,
     });
   });
 

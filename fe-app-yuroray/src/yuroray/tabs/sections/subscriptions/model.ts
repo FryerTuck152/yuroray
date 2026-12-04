@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../../../constants';
 import { message } from '../../../../validators/messages';
 import { validatePath } from '../../../../validators/validatePath';
 import { validateUrl } from '../../../../validators/validateUrl';
@@ -55,7 +55,7 @@ export function optionMapValue(
   const value =
     option && option.map && option.map.data
       ? option.map.data.get(option.map.config, section_id, key)
-      : uci.get(FORKOP_UCI_PACKAGE, section_id, key);
+      : uci.get(YURORAY_UCI_PACKAGE, section_id, key);
 
   return value == null ? '' : value;
 }
@@ -110,7 +110,7 @@ export function applyRemoteSubscriptionUrlSettings(
 
 export function cleanupRemoteSubscriptionUrlSettings(itemId: string) {
   remoteSubscriptionUrlSettingsKeys().forEach((key: string) =>
-    uci.unset(FORKOP_UCI_PACKAGE, itemId, key),
+    uci.unset(YURORAY_UCI_PACKAGE, itemId, key),
   );
 }
 
@@ -166,7 +166,7 @@ function liveListValues(option: CBIOption, sectionId: string) {
 // An address still in the add field is no entry yet and holds no tag.
 export function listedSubscriptionTag(sectionId: string, value: string) {
   return isExistingChildItem(sectionId, value, 'subscription_url')
-    ? `${uci.get(FORKOP_UCI_PACKAGE, value, 'tag') || ''}`.trim()
+    ? `${uci.get(YURORAY_UCI_PACKAGE, value, 'tag') || ''}`.trim()
     : '';
 }
 

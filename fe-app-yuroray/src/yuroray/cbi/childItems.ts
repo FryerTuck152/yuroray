@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../constants';
 import { settingValueEquals } from './itemSettings';
 import {
   findDynamicListItemByValue,
@@ -8,7 +8,7 @@ import { normalizeDynamicListItems } from './listValues';
 import { required } from './required';
 
 // Section ids stay in the config for good, so they name their type; LuCI's createSID() "new"
-// prefix would be written to /etc/config/forkop forever. Anonymous sections are addressed by
+// prefix would be written to /etc/config/yuroray forever. Anonymous sections are addressed by
 // position across the file, which shifts when another one is removed. The suffix is random, not
 // the lowest free number: references are not cleared when their target goes, and a reused
 // number would rebind them.
@@ -38,7 +38,7 @@ export function nextSectionId(typeName: string) {
 
     // A staged child reaches uci only when its parent is saved, so ids issued in this dialog are
     // tracked here.
-    if (!issuedSectionIds.has(id) && !uci.get(FORKOP_UCI_PACKAGE, id)) {
+    if (!issuedSectionIds.has(id) && !uci.get(YURORAY_UCI_PACKAGE, id)) {
       issuedSectionIds.add(id);
       return id;
     }
@@ -64,7 +64,7 @@ export function getChildItemIds(
 ): string[] {
   const ownerKey = childOwnerOption(ownerOption);
   const items = uci
-    .sections(FORKOP_UCI_PACKAGE, typeName)
+    .sections(YURORAY_UCI_PACKAGE, typeName)
     .filter((item) => item[ownerKey] === section_id);
 
   if (
@@ -94,7 +94,7 @@ function childItemValue(
     return itemId;
   }
 
-  const value = uci.get(FORKOP_UCI_PACKAGE, itemId, valueOption);
+  const value = uci.get(YURORAY_UCI_PACKAGE, itemId, valueOption);
   return value == null || value === '' ? fallback || itemId : `${value}`;
 }
 
@@ -124,8 +124,8 @@ export function isExistingChildItem(
 
   return Boolean(
     itemId &&
-      uci.get(FORKOP_UCI_PACKAGE, itemId, '.type') === typeName &&
-      uci.get(FORKOP_UCI_PACKAGE, itemId, ownerKey) === section_id,
+      uci.get(YURORAY_UCI_PACKAGE, itemId, '.type') === typeName &&
+      uci.get(YURORAY_UCI_PACKAGE, itemId, ownerKey) === section_id,
   );
 }
 
@@ -161,19 +161,19 @@ export function createChildItem(
       : '';
   const itemId =
     (requestedId &&
-      uci.add(FORKOP_UCI_PACKAGE, options.typeName as string, requestedId)) ||
+      uci.add(YURORAY_UCI_PACKAGE, options.typeName as string, requestedId)) ||
     requestedId ||
-    uci.add(FORKOP_UCI_PACKAGE, options.typeName as string);
+    uci.add(YURORAY_UCI_PACKAGE, options.typeName as string);
 
   uci.set(
-    FORKOP_UCI_PACKAGE,
+    YURORAY_UCI_PACKAGE,
     itemId,
     childOwnerOption(options.ownerOption),
     section_id,
   );
 
   if (options.valueOption) {
-    uci.set(FORKOP_UCI_PACKAGE, itemId, options.valueOption, rawValue);
+    uci.set(YURORAY_UCI_PACKAGE, itemId, options.valueOption, rawValue);
   }
 
   if (options.defaults && typeof options.defaults === 'object') {
@@ -184,7 +184,7 @@ export function createChildItem(
           : value;
       if (value !== undefined && value !== null && value !== '') {
         uci.set(
-          FORKOP_UCI_PACKAGE,
+          YURORAY_UCI_PACKAGE,
           itemId,
           key,
           Array.isArray(value)
@@ -212,23 +212,23 @@ export function applyChildItemSettings(
     }
 
     // LuCI counts writing an unchanged value as a change, so unchanged values are skipped.
-    if (settingValueEquals(uci.get(FORKOP_UCI_PACKAGE, itemId, key), value)) {
+    if (settingValueEquals(uci.get(YURORAY_UCI_PACKAGE, itemId, key), value)) {
       return;
     }
 
     if (value === undefined || value === null || value === '') {
-      uci.unset(FORKOP_UCI_PACKAGE, itemId, key);
+      uci.unset(YURORAY_UCI_PACKAGE, itemId, key);
     } else if (Array.isArray(value)) {
       const values = value
         .map((item) => `${item || ''}`.trim())
         .filter((item) => item.length);
       if (values.length) {
-        uci.set(FORKOP_UCI_PACKAGE, itemId, key, values);
+        uci.set(YURORAY_UCI_PACKAGE, itemId, key, values);
       } else {
-        uci.unset(FORKOP_UCI_PACKAGE, itemId, key);
+        uci.unset(YURORAY_UCI_PACKAGE, itemId, key);
       }
     } else {
-      uci.set(FORKOP_UCI_PACKAGE, itemId, key, `${value}`);
+      uci.set(YURORAY_UCI_PACKAGE, itemId, key, `${value}`);
     }
   });
 }
@@ -310,7 +310,7 @@ export function removeChildItemsOf(
 ) {
   getChildItemIds(parentId, childType, ownerOption).forEach(
     (itemId: string) => {
-      uci.remove(FORKOP_UCI_PACKAGE, itemId);
+      uci.remove(YURORAY_UCI_PACKAGE, itemId);
     },
   );
 }
@@ -329,7 +329,7 @@ export function cleanupRemovedChildItems(
     (itemId: string) => {
       if (!keep.has(itemId)) {
         removeNested?.(itemId);
-        uci.remove(FORKOP_UCI_PACKAGE, itemId);
+        uci.remove(YURORAY_UCI_PACKAGE, itemId);
       }
     },
   );
@@ -348,12 +348,12 @@ export function orderChildItemsByPosition(
   itemIds: string[],
 ): void {
   itemIds.forEach((itemId: string, index: number) => {
-    if (uci.get(FORKOP_UCI_PACKAGE, itemId, 'order') !== `${index}`) {
-      uci.set(FORKOP_UCI_PACKAGE, itemId, 'order', `${index}`);
+    if (uci.get(YURORAY_UCI_PACKAGE, itemId, 'order') !== `${index}`) {
+      uci.set(YURORAY_UCI_PACKAGE, itemId, 'order', `${index}`);
     }
   });
 }
 
 export function parentSectionIdForItem(itemId: string): string {
-  return (uci.get(FORKOP_UCI_PACKAGE, itemId, 'section') as string) || '';
+  return (uci.get(YURORAY_UCI_PACKAGE, itemId, 'section') as string) || '';
 }

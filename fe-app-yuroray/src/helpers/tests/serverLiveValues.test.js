@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { installLuciStubs } from './luciStubs';
-import { visibleClientFields } from '../../forkop/tabs/servers/clients';
-import { liveOption } from '../../forkop/tabs/servers/formValues';
-import { isAuthenticationEnabled } from '../../forkop/tabs/servers/protocols';
+import { visibleClientFields } from '../../yuroray/tabs/servers/clients';
+import { liveOption } from '../../yuroray/tabs/servers/formValues';
+import { isAuthenticationEnabled } from '../../yuroray/tabs/servers/protocols';
 
 function widget(sectionId, name, value) {
   return {
-    [`cbid.forkop.${sectionId}.${name}`]: {
+    [`cbid.yuroray.${sectionId}.${name}`]: {
       instance: { getValue: () => value },
     },
   };

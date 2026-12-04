@@ -1,4 +1,4 @@
-// Dashboard tab: Forkop-style native LuCI layout with per-subscription groups and working latency ping.
+// Dashboard tab: Yuroray-style native LuCI layout with per-subscription groups and working latency ping.
 import { YURORAY_UCI_PACKAGE } from '../../../constants';
 import { callUbus } from '../../../helpers/callUbus';
 import { E } from '../../../helpers/element';
@@ -9,6 +9,7 @@ import { prettyBytes } from '../../../helpers/prettyBytes';
 import { showToast } from '../../../helpers/showToast';
 import { isActiveLuciTab } from '../../helpers/isActiveLuciTab';
 import { latencyClassName } from '../../helpers/latencyClassName';
+import { TabServiceInstance } from '../../services/tab.service';
 
 interface DashboardNode {
   tag: string;
@@ -300,6 +301,8 @@ export function render(): HTMLElement {
 export function initController() {
   onMount('yr-dashboard-root').then((root) => {
     if (!root) return;
+    if (root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
 
     const refresh = async () => {
       try {
@@ -373,6 +376,12 @@ export function initController() {
     root.querySelector('#yr-dash-refresh')?.addEventListener('click', () => refresh());
 
     refresh();
+
+    TabServiceInstance.onChange((activeId) => {
+      if (activeId === 'dashboard' && document.body.contains(root)) {
+        void refresh();
+      }
+    });
 
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(() => {

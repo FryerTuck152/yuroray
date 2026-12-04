@@ -101,8 +101,8 @@ export namespace ClashAPI {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
-export namespace Forkop {
-  // Subset of the Forkop CLI this app drives. `forkop` without arguments
+export namespace Yuroray {
+  // Subset of the Yuroray CLI this app drives. `yuroray` without arguments
   // prints the authoritative command list, so it is not duplicated here.
   export enum AvailableMethods {
     CHECK_SERVICE = 'check_service',
@@ -343,7 +343,7 @@ export namespace Forkop {
     // The error logged since the last start or stop that went through.
     last_error: string;
     // The core as its binary reports itself: `binary` its version, `version` that version when it
-    // is sing-box-forkop's, the package's variant while the binary is that build, and why Forkop
+    // is sing-box-yuroray's, the package's variant while the binary is that build, and why Yuroray
     // cannot run on it.
     core: {
       installed: boolean;
@@ -397,7 +397,7 @@ export namespace Forkop {
     listening: boolean;
     owners: string;
     exposed: boolean;
-    // Whether Forkop is asked to open the port in the firewall.
+    // Whether Yuroray is asked to open the port in the firewall.
     open_firewall: boolean;
     firewall_open: boolean;
     public_host: string;
@@ -430,7 +430,7 @@ export namespace Forkop {
   export interface ReportAttachments {
     checks: string;
     log: string;
-    forkop_config: string;
+    yuroray_config: string;
     nftables: string;
     ip_rules: string;
   }
@@ -499,7 +499,7 @@ export namespace Forkop {
       };
 
   export interface GetSystemInfo {
-    forkop_version: string;
+    yuroray_version: string;
     luci_app_version: string;
     sing_box_version: string;
     sing_box_variant?: string;
@@ -552,7 +552,7 @@ export namespace Forkop {
 
   export interface UiState {
     service: {
-      forkop: GetStatus;
+      yuroray: GetStatus;
       sing_box: GetSingBoxStatus;
     };
     capabilities: GetUiCapabilities;

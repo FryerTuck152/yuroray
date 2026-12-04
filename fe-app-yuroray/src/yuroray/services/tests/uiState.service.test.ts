@@ -1,25 +1,25 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyUiStateToStore } from '../uiState.service';
 import { store } from '../store.service';
-import { Forkop } from '../../types';
+import { Yuroray } from '../../types';
 import {
   clearLocalActionOverlay,
   setLocalServiceAction,
 } from '../localActionOverlay.service';
 
 function createUiState(
-  actions: Partial<Forkop.UiState['actions']> = {},
-  capabilities: Partial<Forkop.UiState['capabilities']> = {},
-  forkop: Partial<Forkop.GetStatus> = {},
-): Forkop.UiState {
+  actions: Partial<Yuroray.UiState['actions']> = {},
+  capabilities: Partial<Yuroray.UiState['capabilities']> = {},
+  yuroray: Partial<Yuroray.GetStatus> = {},
+): Yuroray.UiState {
   return {
     service: {
-      forkop: {
+      yuroray: {
         running: 0,
         enabled: 1,
         status: 'stopped but enabled',
         busy: 'start',
-        ...forkop,
+        ...yuroray,
       },
       sing_box: {
         running: 0,
@@ -66,9 +66,9 @@ describe('applyUiStateToStore', () => {
       loading: false,
       failed: false,
       data: {
-        forkopEnabled: 1,
-        forkopRunning: 0,
-        forkopBusy: 'start',
+        yurorayEnabled: 1,
+        yurorayRunning: 0,
+        yurorayBusy: 'start',
       },
     });
     expect(state.diagnosticsSystemInfo).toMatchObject({
@@ -152,8 +152,8 @@ describe('applyUiStateToStore', () => {
     const state = store.get();
 
     expect(state.serviceState.data).toMatchObject({
-      forkopRunning: 1,
-      forkopBusy: 'apply',
+      yurorayRunning: 1,
+      yurorayBusy: 'apply',
     });
     expect(state.diagnosticsActions.restart.loading).toBe(false);
   });
@@ -167,6 +167,6 @@ describe('applyUiStateToStore', () => {
       ),
     );
 
-    expect(store.get().serviceState.data.forkopBusy).toBeNull();
+    expect(store.get().serviceState.data.yurorayBusy).toBeNull();
   });
 });

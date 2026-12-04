@@ -18,7 +18,6 @@ if (typeof structuredClone !== "function") {
 // src/constants.ts
 var YURORAY_UCI_PACKAGE = "yuroray";
 var YURORAY_LUCI_APP_VERSION = "__COMPILED_VERSION_VARIABLE__";
-var FORKOP_UCI_PACKAGE = YURORAY_UCI_PACKAGE;
 var RESERVED_RUNTIME_TAGS = /* @__PURE__ */ new Set([
   "api",
   "api-in",
@@ -294,7 +293,7 @@ async function onMount(target) {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["class", "style", "hidden"]
+      attributeFilter: ["class", "style", "hidden", "data-tab-active"]
     });
   });
 }
@@ -336,6 +335,63 @@ function latencyClassName(latency) {
   }
   return "fkp_dashboard-page__outbound-grid__item__latency--red";
 }
+
+// src/yuroray/services/tab.service.ts
+var TabService = class _TabService {
+  constructor() {
+    this.observer = null;
+    this.lastActiveId = null;
+    this.init();
+  }
+  static getInstance() {
+    if (!_TabService.instance) {
+      _TabService.instance = new _TabService();
+    }
+    return _TabService.instance;
+  }
+  init() {
+    this.observer = new MutationObserver(() => this.handleMutations());
+    this.observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+    this.notify();
+  }
+  handleMutations() {
+    this.notify();
+  }
+  getTabsInfo() {
+    const tabs = Array.from(
+      document.querySelectorAll(".cbi-tab, .cbi-tab-disabled")
+    );
+    return tabs.map((el) => ({
+      el,
+      id: el.dataset.tab || "",
+      active: el.classList.contains("cbi-tab") && !el.classList.contains("cbi-tab-disabled")
+    }));
+  }
+  getActiveTabId() {
+    const active = document.querySelector(
+      ".cbi-tab:not(.cbi-tab-disabled)"
+    );
+    return active?.dataset.tab || null;
+  }
+  notify() {
+    const tabs = this.getTabsInfo();
+    const activeId = this.getActiveTabId();
+    if (activeId !== this.lastActiveId) {
+      this.lastActiveId = activeId;
+      this.callback?.(activeId, tabs);
+    }
+  }
+  onChange(callback) {
+    this.callback = callback;
+    this.notify();
+  }
+};
+var TabServiceInstance = TabService.getInstance();
 
 // src/yuroray/tabs/dashboard/index.ts
 var DASHBOARD_POLL_MS = 1e4;
@@ -543,6 +599,8 @@ function render() {
 function initController() {
   onMount("yr-dashboard-root").then((root) => {
     if (!root) return;
+    if (root.dataset.bound === "1") return;
+    root.dataset.bound = "1";
     const refresh = async () => {
       try {
         lastData = await fetchDashboard();
@@ -613,6 +671,11 @@ function initController() {
     );
     root.querySelector("#yr-dash-refresh")?.addEventListener("click", () => refresh());
     refresh();
+    TabServiceInstance.onChange((activeId) => {
+      if (activeId === "dashboard" && document.body.contains(root)) {
+        void refresh();
+      }
+    });
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(() => {
       if (!document.body.contains(root)) {
@@ -646,63 +709,6 @@ function formatDuration(seconds3) {
   }
   return minutes > 0 ? _("%d min").format(minutes) : _("%d s").format(value);
 }
-
-// src/yuroray/services/tab.service.ts
-var TabService = class _TabService {
-  constructor() {
-    this.observer = null;
-    this.lastActiveId = null;
-    this.init();
-  }
-  static getInstance() {
-    if (!_TabService.instance) {
-      _TabService.instance = new _TabService();
-    }
-    return _TabService.instance;
-  }
-  init() {
-    this.observer = new MutationObserver(() => this.handleMutations());
-    this.observer.observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["class"]
-    });
-    this.notify();
-  }
-  handleMutations() {
-    this.notify();
-  }
-  getTabsInfo() {
-    const tabs = Array.from(
-      document.querySelectorAll(".cbi-tab, .cbi-tab-disabled")
-    );
-    return tabs.map((el) => ({
-      el,
-      id: el.dataset.tab || "",
-      active: el.classList.contains("cbi-tab") && !el.classList.contains("cbi-tab-disabled")
-    }));
-  }
-  getActiveTabId() {
-    const active = document.querySelector(
-      ".cbi-tab:not(.cbi-tab-disabled)"
-    );
-    return active?.dataset.tab || null;
-  }
-  notify() {
-    const tabs = this.getTabsInfo();
-    const activeId = this.getActiveTabId();
-    if (activeId !== this.lastActiveId) {
-      this.lastActiveId = activeId;
-      this.callback?.(activeId, tabs);
-    }
-  }
-  onChange(callback) {
-    this.callback = callback;
-    this.notify();
-  }
-};
-var TabServiceInstance = TabService.getInstance();
 
 // src/yuroray/services/store.service.ts
 function jsonStableStringify(obj) {
@@ -816,9 +822,9 @@ var initialStore = {
     failed: false,
     data: {
       singbox: 0,
-      forkopRunning: 0,
-      forkopEnabled: 0,
-      forkopBusy: null
+      yurorayRunning: 0,
+      yurorayEnabled: 0,
+      yurorayBusy: null
     }
   },
   sectionsWidget: {
@@ -841,7 +847,7 @@ var initialStore = {
     loading: false,
     loaded: false,
     capabilitiesLoaded: false,
-    forkop_version: "",
+    yuroray_version: "",
     luci_app_version: "",
     sing_box_version: "",
     sing_box_variant: "",
@@ -863,21 +869,46 @@ async function refreshYurorayServiceState() {
     timeoutMs: 3e3
   });
   if (res.success && res.data) {
-    const running = res.data.service?.running ? 1 : 0;
-    const enabled = res.data.enabled ? 1 : 0;
+    const running = Boolean(res.data.service?.running);
+    const enabled = Boolean(res.data.enabled);
     store.set({
       serviceState: {
         loading: false,
         failed: false,
         data: {
-          singbox: running,
-          forkopRunning: running,
-          forkopEnabled: enabled,
-          forkopBusy: null
+          singbox: running ? 1 : 0,
+          yurorayRunning: running ? 1 : 0,
+          yurorayEnabled: enabled ? 1 : 0,
+          yurorayBusy: null
         }
       }
     });
+    return { running, enabled };
   }
+  try {
+    const cliRes = await fs.exec("/usr/bin/yuroray", ["check_service"]);
+    if (cliRes.code === 0 && cliRes.stdout) {
+      const parsed = JSON.parse(cliRes.stdout);
+      const running = Boolean(parsed.running);
+      const enabled = Boolean(parsed.enabled);
+      store.set({
+        serviceState: {
+          loading: false,
+          failed: false,
+          data: {
+            singbox: running ? 1 : 0,
+            yurorayRunning: running ? 1 : 0,
+            yurorayEnabled: enabled ? 1 : 0,
+            yurorayBusy: null
+          }
+        }
+      });
+      return { running, enabled };
+    }
+  } catch (error) {
+    logger.error("[CORE]", "CLI state fallback failed", error);
+  }
+  return null;
 }
 function coreService() {
   TabServiceInstance.onChange((activeId, tabs) => {
@@ -1053,7 +1084,11 @@ function render2() {
       textE("button", { id: "yr-btn-recheck", type: "button", class: "btn cbi-button cbi-button-neutral" }, _("Run Diagnostics"))
     ]),
     textE("div", { id: "yr-status-tables" }, [
-      textE("div", { class: "cbi-section-descr" }, _("Running diagnostics..."))
+      textE(
+        "div",
+        { class: "cbi-section-descr" },
+        _('Click "Run Diagnostics" to check service, DNS, traffic, and provider availability')
+      )
     ]),
     textE("div", { class: "cbi-section fkp_diag__section" }, [
       textE("h3", {}, _("Updates (Yuroray & Xray-core)")),
@@ -1069,28 +1104,56 @@ function render2() {
 function initController2() {
   onMount("yr-status-root").then((root) => {
     if (!root) return;
+    if (root.dataset.bound === "1") return;
+    root.dataset.bound = "1";
+    const syncServiceState = async () => {
+      const state = await refreshYurorayServiceState();
+      if (state) {
+        updateAutostartButton(root, state.enabled);
+      }
+    };
     const loadDiagnostics = async () => {
       const btn = root.querySelector("#yr-btn-recheck");
+      const host = root.querySelector("#yr-status-tables");
       btn?.setAttribute("disabled", "disabled");
+      if (host) {
+        host.replaceChildren(
+          textE("div", { class: "cbi-section-descr" }, _("Running diagnostics..."))
+        );
+      }
       try {
         const res = await fs.exec("/usr/bin/yuroray", ["diagnostics"]);
         if (res.code !== 0 || !res.stdout) throw new Error(res.stderr || _("Diagnostics failed"));
         renderDiagTables(root, JSON.parse(res.stdout));
         void refreshYurorayServiceState();
       } catch (err) {
+        if (host) {
+          host.replaceChildren(
+            textE(
+              "div",
+              { class: "cbi-section-descr fkp_diag__err" },
+              err instanceof Error ? err.message : _("Diagnostics failed")
+            )
+          );
+        }
         showToast(err instanceof Error ? err.message : _("Diagnostics failed"), "error");
       } finally {
         btn?.removeAttribute("disabled");
       }
     };
-    const runServiceCmd = async (cmd, label) => {
+    const runServiceCmd = async (cmd, label, btnId) => {
+      const btn = root.querySelector(`#${btnId}`);
+      btn?.setAttribute("disabled", "disabled");
       try {
         const res = await fs.exec("/usr/bin/yuroray", [cmd]);
         if (res.code !== 0) throw new Error(res.stderr || _("Command failed"));
         showToast(label, "success");
-        await loadDiagnostics();
+        await syncServiceState();
       } catch (err) {
         showToast(err instanceof Error ? err.message : _("Command failed"), "error");
+        await syncServiceState();
+      } finally {
+        btn?.removeAttribute("disabled");
       }
     };
     const toggleAutostart = async () => {
@@ -1104,7 +1167,7 @@ function initController2() {
         const nextEnabled = typeof parsed.enabled === "boolean" ? parsed.enabled : !currentAutostart;
         updateAutostartButton(root, nextEnabled);
         showToast(nextEnabled ? _("Autostart enabled") : _("Autostart disabled"), "success");
-        await loadDiagnostics();
+        await syncServiceState();
       } catch (err) {
         showToast(err instanceof Error ? err.message : _("Command failed"), "error");
       } finally {
@@ -1134,16 +1197,16 @@ function initController2() {
           throw new Error(parsed.error || res.stderr || _("Update failed"));
         }
         showToast(`${label}: ${parsed.version || "OK"}`, "success");
-        await loadDiagnostics();
+        await syncServiceState();
       } catch (err) {
         showToast(err instanceof Error ? err.message : _("Update failed"), "error");
       } finally {
         btn?.removeAttribute("disabled");
       }
     };
-    root.querySelector("#yr-btn-start")?.addEventListener("click", () => runServiceCmd("start", _("Yuroray started")));
-    root.querySelector("#yr-btn-restart")?.addEventListener("click", () => runServiceCmd("restart", _("Yuroray restarted")));
-    root.querySelector("#yr-btn-stop")?.addEventListener("click", () => runServiceCmd("stop", _("Yuroray stopped")));
+    root.querySelector("#yr-btn-start")?.addEventListener("click", () => runServiceCmd("start", _("Yuroray started"), "yr-btn-start"));
+    root.querySelector("#yr-btn-restart")?.addEventListener("click", () => runServiceCmd("restart", _("Yuroray restarted"), "yr-btn-restart"));
+    root.querySelector("#yr-btn-stop")?.addEventListener("click", () => runServiceCmd("stop", _("Yuroray stopped"), "yr-btn-stop"));
     root.querySelector("#yr-btn-autostart")?.addEventListener("click", () => toggleAutostart());
     root.querySelector("#yr-btn-recheck")?.addEventListener("click", () => loadDiagnostics());
     root.querySelector("#yr-btn-check-upd")?.addEventListener("click", () => checkUpdates());
@@ -1155,7 +1218,7 @@ function initController2() {
       "click",
       () => runUpdate("update_app", "yr-btn-upd-app", _("Yuroray updated"))
     );
-    loadDiagnostics();
+    void syncServiceState();
   });
 }
 var DiagnosticTab = {
@@ -1294,6 +1357,8 @@ function render3() {
 function initController3() {
   onMount("yr-monitoring-root").then((root) => {
     if (!root) return;
+    if (root.dataset.bound === "1") return;
+    root.dataset.bound = "1";
     const refresh = async () => {
       if (paused) return;
       try {
@@ -1409,6 +1474,8 @@ function render4() {
 function initController4() {
   onMount("yr-logs-root").then((root) => {
     if (!root) return;
+    if (root.dataset.bound === "1") return;
+    root.dataset.bound = "1";
     const refresh = async () => {
       try {
         const ubusRes = await callUbus({
@@ -1714,7 +1781,7 @@ ${PartialStyles}
 
 
 /* The theme draws h2 small in its lowest text colour, nearly black on black in its dark variant. */
-#cbi-${FORKOP_UCI_PACKAGE} > h2 > small {
+#cbi-${YURORAY_UCI_PACKAGE} > h2 > small {
     color: var(--text-color-medium, #888);
     font-weight: normal;
 }
@@ -1753,34 +1820,34 @@ ${PartialStyles}
 }
 
 /* Hide extra H3 for settings tab */
-#cbi-${FORKOP_UCI_PACKAGE}-settings > h3 {
+#cbi-${YURORAY_UCI_PACKAGE}-settings > h3 {
     display: none;
 }
 
 /* Hide extra H3 for rules tab */
-#cbi-${FORKOP_UCI_PACKAGE}-section > h3:nth-child(1) {
+#cbi-${YURORAY_UCI_PACKAGE}-section > h3:nth-child(1) {
     display: none;
 }
 
 /* Rule reorder visuals */
-#cbi-${FORKOP_UCI_PACKAGE}-section {
+#cbi-${YURORAY_UCI_PACKAGE}-section {
     position: relative;
 }
 
-#cbi-${FORKOP_UCI_PACKAGE}-section .cbi-section-table-row {
+#cbi-${YURORAY_UCI_PACKAGE}-section .cbi-section-table-row {
     position: relative;
 }
 
-#cbi-${FORKOP_UCI_PACKAGE}-section .cbi-section-table-row.placeholder {
+#cbi-${YURORAY_UCI_PACKAGE}-section .cbi-section-table-row.placeholder {
     opacity: 1;
 }
 
-#cbi-${FORKOP_UCI_PACKAGE}-section .cbi-section-table-row.placeholder em {
+#cbi-${YURORAY_UCI_PACKAGE}-section .cbi-section-table-row.placeholder em {
     font-style: italic;
 }
 
-#cbi-${FORKOP_UCI_PACKAGE}-section .cbi-section-table-row.drag-over-above::after,
-#cbi-${FORKOP_UCI_PACKAGE}-section .cbi-section-table-row.drag-over-below::after {
+#cbi-${YURORAY_UCI_PACKAGE}-section .cbi-section-table-row.drag-over-above::after,
+#cbi-${YURORAY_UCI_PACKAGE}-section .cbi-section-table-row.drag-over-below::after {
     content: '';
     position: absolute;
     left: 10px;
@@ -1792,11 +1859,11 @@ ${PartialStyles}
     z-index: 2;
 }
 
-#cbi-${FORKOP_UCI_PACKAGE}-section .cbi-section-table-row.drag-over-above::after {
+#cbi-${YURORAY_UCI_PACKAGE}-section .cbi-section-table-row.drag-over-above::after {
     top: -1px;
 }
 
-#cbi-${FORKOP_UCI_PACKAGE}-section .cbi-section-table-row.drag-over-below::after {
+#cbi-${YURORAY_UCI_PACKAGE}-section .cbi-section-table-row.drag-over-below::after {
     bottom: -1px;
 }
 
@@ -1889,15 +1956,15 @@ ${PartialStyles}
 `;
 
 // src/helpers/injectGlobalStyles.ts
-var FORKOP_GLOBAL_STYLES_ID = "forkop-global-styles";
+var YURORAY_GLOBAL_STYLES_ID = "yuroray-global-styles";
 function injectGlobalStyles() {
-  if (document.getElementById(FORKOP_GLOBAL_STYLES_ID)) {
+  if (document.getElementById(YURORAY_GLOBAL_STYLES_ID)) {
     return;
   }
   document.head.insertAdjacentHTML(
     "beforeend",
     `
-        <style id="${FORKOP_GLOBAL_STYLES_ID}">
+        <style id="${YURORAY_GLOBAL_STYLES_ID}">
           ${GlobalStyles}
         </style>
     `
@@ -1964,8 +2031,8 @@ async function callBaseMethod(method, args = [], command = "/usr/bin/yuroray", o
 }
 
 // src/yuroray/types.ts
-var Forkop;
-((Forkop2) => {
+var Yuroray;
+((Yuroray2) => {
   let AvailableMethods;
   ((AvailableMethods2) => {
     AvailableMethods2["CHECK_SERVICE"] = "check_service";
@@ -1987,8 +2054,8 @@ var Forkop;
     AvailableMethods2["INSTALLER_START"] = "installer_start";
     AvailableMethods2["INSTALLER_STATUS"] = "installer_status";
     AvailableMethods2["INSTALLER_LOG"] = "installer_log";
-  })(AvailableMethods = Forkop2.AvailableMethods || (Forkop2.AvailableMethods = {}));
-})(Forkop || (Forkop = {}));
+  })(AvailableMethods = Yuroray2.AvailableMethods || (Yuroray2.AvailableMethods = {}));
+})(Yuroray || (Yuroray = {}));
 
 // src/yuroray/methods/shell/index.ts
 var UI_ACTION_RPC_TIMEOUT_MS = 15e3;
@@ -2017,7 +2084,7 @@ async function readLogs() {
   servedLog = null;
   const response = await executeShellCommand({
     command: "/usr/bin/yuroray",
-    args: [Forkop.AvailableMethods.CHECK_LOGS],
+    args: [Yuroray.AvailableMethods.CHECK_LOGS],
     timeout: 15e3
   });
   return response.code ? { success: false, error: response.stderr || response.stdout || "" } : { success: true, data: response.stdout };
@@ -2062,24 +2129,24 @@ function diagnosticCheck(method, args = []) {
     timeout: DIAGNOSTIC_CHECK_RPC_TIMEOUT_MS
   });
 }
-var ForkopShellMethods = {
+var YurorayShellMethods = {
   checkService: async () => diagnosticCheck(
-    Forkop.AvailableMethods.CHECK_SERVICE
+    Yuroray.AvailableMethods.CHECK_SERVICE
   ),
-  checkDns: async () => diagnosticCheck(Forkop.AvailableMethods.CHECK_DNS),
+  checkDns: async () => diagnosticCheck(Yuroray.AvailableMethods.CHECK_DNS),
   checkTraffic: async () => diagnosticCheck(
-    Forkop.AvailableMethods.CHECK_TRAFFIC
+    Yuroray.AvailableMethods.CHECK_TRAFFIC
   ),
   checkServers: async () => diagnosticCheck(
-    Forkop.AvailableMethods.CHECK_SERVERS
+    Yuroray.AvailableMethods.CHECK_SERVERS
   ),
   // The router masks the checks by the same rules as the rest of the report.
-  report: async (masked, checks) => diagnosticCheck(Forkop.AvailableMethods.REPORT, [
+  report: async (masked, checks) => diagnosticCheck(Yuroray.AvailableMethods.REPORT, [
     masked ? "masked" : "raw",
     checks
   ]),
   clashApi: async (method, path, body = "") => callBaseMethod(
-    Forkop.AvailableMethods.CLASH_API,
+    Yuroray.AvailableMethods.CLASH_API,
     [method, path, body],
     "/usr/bin/yuroray",
     {
@@ -2087,14 +2154,14 @@ var ForkopShellMethods = {
     }
   ),
   clashSummary: async () => callBaseMethod(
-    Forkop.AvailableMethods.CLASH_SUMMARY,
+    Yuroray.AvailableMethods.CLASH_SUMMARY,
     [],
     "/usr/bin/yuroray",
     { timeout: 1e4 }
   ),
   // Through the CLI: init script commands wait on procd's per-service lock.
-  enable: async () => callBaseMethod(Forkop.AvailableMethods.ENABLE),
-  disable: async () => callBaseMethod(Forkop.AvailableMethods.DISABLE),
+  enable: async () => callBaseMethod(Yuroray.AvailableMethods.ENABLE),
+  disable: async () => callBaseMethod(Yuroray.AvailableMethods.DISABLE),
   checkLogs,
   // The state service holds the versions until the installed packages change; the CLI answers
   // when it is not running.
@@ -2108,15 +2175,15 @@ var ForkopShellMethods = {
       return { success: true, data: served.data.system_info };
     }
     return callBaseMethod(
-      Forkop.AvailableMethods.GET_SYSTEM_INFO
+      Yuroray.AvailableMethods.GET_SYSTEM_INFO
     );
   },
   // Runs the core itself, so only a page the state service cannot answer asks.
   getCoreFeatures: async () => callBaseMethod(
-    Forkop.AvailableMethods.GET_CORE_FEATURES
+    Yuroray.AvailableMethods.GET_CORE_FEATURES
   ),
   getUiState: async () => callBaseMethod(
-    Forkop.AvailableMethods.GET_UI_STATE,
+    Yuroray.AvailableMethods.GET_UI_STATE,
     [],
     "/usr/bin/yuroray",
     { timeout: GET_UI_STATE_RPC_TIMEOUT_MS }
@@ -2124,7 +2191,7 @@ var ForkopShellMethods = {
   serviceActionStart: async (action) => {
     const response = await executeShellCommand({
       command: "/usr/bin/yuroray",
-      args: [Forkop.AvailableMethods.SERVICE_ACTION_ASYNC, action],
+      args: [Yuroray.AvailableMethods.SERVICE_ACTION_ASYNC, action],
       timeout: UI_ACTION_RPC_TIMEOUT_MS
     });
     const parsedResponse = parseUiActionStartResult(response);
@@ -2143,7 +2210,7 @@ var ForkopShellMethods = {
   uiActionAck: async (jobId) => {
     const response = await executeShellCommand({
       command: "/usr/bin/yuroray",
-      args: [Forkop.AvailableMethods.UI_ACTION_ACK, jobId],
+      args: [Yuroray.AvailableMethods.UI_ACTION_ACK, jobId],
       timeout: UI_ACTION_RPC_TIMEOUT_MS
     });
     const parsedResponse = parseUiActionStartResult(response);
@@ -2157,9 +2224,9 @@ var ForkopShellMethods = {
   }
 };
 
-// src/yuroray/services/forkopWaitTransport.ts
-var FORKOP_SERVICE_OBJECT = "forkop";
-var FORKOP_CALL_TIMEOUT_MS = 5e3;
+// src/yuroray/services/yurorayWaitTransport.ts
+var YURORAY_SERVICE_OBJECT = "yuroray";
+var YURORAY_CALL_TIMEOUT_MS = 5e3;
 
 // src/yuroray/services/coreFeatures.service.ts
 var report = null;
@@ -2295,16 +2362,16 @@ function linkCoreFeatures(link) {
 }
 async function loadCoreFeatures() {
   const served = await callUbus({
-    object: FORKOP_SERVICE_OBJECT,
+    object: YURORAY_SERVICE_OBJECT,
     method: "state",
-    timeoutMs: FORKOP_CALL_TIMEOUT_MS,
+    timeoutMs: YURORAY_CALL_TIMEOUT_MS,
     retryUnavailable: false
   });
   if (served.success && served.data?.capabilities?.core) {
     setCoreFeatures(served.data.capabilities.core);
     return;
   }
-  const answer = await ForkopShellMethods.getCoreFeatures();
+  const answer = await YurorayShellMethods.getCoreFeatures();
   if (answer.success) {
     setCoreFeatures(answer.data);
   }
@@ -2497,7 +2564,7 @@ function validateOutboundJson(value, usedTags = []) {
 // src/yuroray/cbi/itemSettings.ts
 var sharedChildPendingSettings = /* @__PURE__ */ new Map();
 function readItemSettingsMap(section_id, settingsKey) {
-  const raw = uci.get(FORKOP_UCI_PACKAGE, section_id, settingsKey);
+  const raw = uci.get(YURORAY_UCI_PACKAGE, section_id, settingsKey);
   if (!raw) {
     return {};
   }
@@ -2527,7 +2594,7 @@ function settingValueEquals(left, right) {
 function readChildSettings(itemId, keys, defaults) {
   const result = Object.assign({}, defaults || {});
   keys.forEach((key) => {
-    const value = uci.get(FORKOP_UCI_PACKAGE, itemId, key);
+    const value = uci.get(YURORAY_UCI_PACKAGE, itemId, key);
     if (value !== null && value !== void 0) {
       result[key] = Array.isArray(value) ? value.slice() : value;
     }
@@ -2661,7 +2728,7 @@ function nextSectionId(typeName) {
   const prefix = SECTION_ID_PREFIXES[typeName] || typeName;
   for (let i = 0; i < 100; i += 1) {
     const id = `${prefix}_${Math.floor(Math.random() * 16777216).toString(16).padStart(6, "0")}`;
-    if (!issuedSectionIds.has(id) && !uci.get(FORKOP_UCI_PACKAGE, id)) {
+    if (!issuedSectionIds.has(id) && !uci.get(YURORAY_UCI_PACKAGE, id)) {
       issuedSectionIds.add(id);
       return id;
     }
@@ -2678,7 +2745,7 @@ function childItemOrder(item) {
 }
 function getChildItemIds(section_id, typeName, ownerOption) {
   const ownerKey = childOwnerOption(ownerOption);
-  const items = uci.sections(FORKOP_UCI_PACKAGE, typeName).filter((item) => item[ownerKey] === section_id);
+  const items = uci.sections(YURORAY_UCI_PACKAGE, typeName).filter((item) => item[ownerKey] === section_id);
   if (["connection_link", "fallback_level", "tunnel", "tunnel_peer"].includes(
     typeName
   )) {
@@ -2696,7 +2763,7 @@ function childItemValue(itemId, valueOption, fallback) {
   if (!valueOption) {
     return itemId;
   }
-  const value = uci.get(FORKOP_UCI_PACKAGE, itemId, valueOption);
+  const value = uci.get(YURORAY_UCI_PACKAGE, itemId, valueOption);
   return value == null || value === "" ? fallback || itemId : `${value}`;
 }
 function childItemInputValue(section_id, value, typeName, valueOption, ownerOption) {
@@ -2709,7 +2776,7 @@ function childItemInputValue(section_id, value, typeName, valueOption, ownerOpti
 function isExistingChildItem(section_id, itemId, typeName, ownerOption) {
   const ownerKey = childOwnerOption(ownerOption);
   return Boolean(
-    itemId && uci.get(FORKOP_UCI_PACKAGE, itemId, ".type") === typeName && uci.get(FORKOP_UCI_PACKAGE, itemId, ownerKey) === section_id
+    itemId && uci.get(YURORAY_UCI_PACKAGE, itemId, ".type") === typeName && uci.get(YURORAY_UCI_PACKAGE, itemId, ownerKey) === section_id
   );
 }
 function createChildItem(section_id, options, inputValue) {
@@ -2727,22 +2794,22 @@ function createChildItem(section_id, options, inputValue) {
     };
   }
   const requestedId = typeof options.createId === "function" ? `${options.createId(rawValue, section_id) || ""}`.trim() : "";
-  const itemId = requestedId && uci.add(FORKOP_UCI_PACKAGE, options.typeName, requestedId) || requestedId || uci.add(FORKOP_UCI_PACKAGE, options.typeName);
+  const itemId = requestedId && uci.add(YURORAY_UCI_PACKAGE, options.typeName, requestedId) || requestedId || uci.add(YURORAY_UCI_PACKAGE, options.typeName);
   uci.set(
-    FORKOP_UCI_PACKAGE,
+    YURORAY_UCI_PACKAGE,
     itemId,
     childOwnerOption(options.ownerOption),
     section_id
   );
   if (options.valueOption) {
-    uci.set(FORKOP_UCI_PACKAGE, itemId, options.valueOption, rawValue);
+    uci.set(YURORAY_UCI_PACKAGE, itemId, options.valueOption, rawValue);
   }
   if (options.defaults && typeof options.defaults === "object") {
     Object.entries(options.defaults).forEach(([key, value]) => {
       value = typeof value === "function" ? value(rawValue, section_id, itemId) : value;
       if (value !== void 0 && value !== null && value !== "") {
         uci.set(
-          FORKOP_UCI_PACKAGE,
+          YURORAY_UCI_PACKAGE,
           itemId,
           key,
           Array.isArray(value) ? value.map((item) => `${item || ""}`).filter(Boolean) : `${value}`
@@ -2761,20 +2828,20 @@ function applyChildItemSettings(itemId, settings) {
     if (!key || key.charAt(0) === ".") {
       return;
     }
-    if (settingValueEquals(uci.get(FORKOP_UCI_PACKAGE, itemId, key), value)) {
+    if (settingValueEquals(uci.get(YURORAY_UCI_PACKAGE, itemId, key), value)) {
       return;
     }
     if (value === void 0 || value === null || value === "") {
-      uci.unset(FORKOP_UCI_PACKAGE, itemId, key);
+      uci.unset(YURORAY_UCI_PACKAGE, itemId, key);
     } else if (Array.isArray(value)) {
       const values = value.map((item) => `${item || ""}`.trim()).filter((item) => item.length);
       if (values.length) {
-        uci.set(FORKOP_UCI_PACKAGE, itemId, key, values);
+        uci.set(YURORAY_UCI_PACKAGE, itemId, key, values);
       } else {
-        uci.unset(FORKOP_UCI_PACKAGE, itemId, key);
+        uci.unset(YURORAY_UCI_PACKAGE, itemId, key);
       }
     } else {
-      uci.set(FORKOP_UCI_PACKAGE, itemId, key, `${value}`);
+      uci.set(YURORAY_UCI_PACKAGE, itemId, key, `${value}`);
     }
   });
 }
@@ -2824,7 +2891,7 @@ function adoptMaterializedChildItems(option, section_id, resolved) {
 function removeChildItemsOf(parentId, childType, ownerOption) {
   getChildItemIds(parentId, childType, ownerOption).forEach(
     (itemId) => {
-      uci.remove(FORKOP_UCI_PACKAGE, itemId);
+      uci.remove(YURORAY_UCI_PACKAGE, itemId);
     }
   );
 }
@@ -2834,7 +2901,7 @@ function cleanupRemovedChildItems(section_id, typeName, keepValues, ownerOption,
     (itemId) => {
       if (!keep.has(itemId)) {
         removeNested?.(itemId);
-        uci.remove(FORKOP_UCI_PACKAGE, itemId);
+        uci.remove(YURORAY_UCI_PACKAGE, itemId);
       }
     }
   );
@@ -2844,13 +2911,13 @@ function childItemNameCheck(dialog) {
 }
 function orderChildItemsByPosition(_ownerId, itemIds) {
   itemIds.forEach((itemId, index) => {
-    if (uci.get(FORKOP_UCI_PACKAGE, itemId, "order") !== `${index}`) {
-      uci.set(FORKOP_UCI_PACKAGE, itemId, "order", `${index}`);
+    if (uci.get(YURORAY_UCI_PACKAGE, itemId, "order") !== `${index}`) {
+      uci.set(YURORAY_UCI_PACKAGE, itemId, "order", `${index}`);
     }
   });
 }
 function parentSectionIdForItem(itemId) {
-  return uci.get(FORKOP_UCI_PACKAGE, itemId, "section") || "";
+  return uci.get(YURORAY_UCI_PACKAGE, itemId, "section") || "";
 }
 
 // src/yuroray/cbi/uci.ts
@@ -2864,7 +2931,7 @@ function plainObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 function getConfigListValues(section_id, key) {
-  return normalizeOptionValues(uci.get(FORKOP_UCI_PACKAGE, section_id, key));
+  return normalizeOptionValues(uci.get(YURORAY_UCI_PACKAGE, section_id, key));
 }
 function stringArraysEqual(left, right) {
   const first = normalizeDynamicListItems(left);
@@ -2877,9 +2944,9 @@ function writeListOption(section_id, key, values) {
     return;
   }
   if (normalized.length) {
-    uci.set(FORKOP_UCI_PACKAGE, section_id, key, normalized);
+    uci.set(YURORAY_UCI_PACKAGE, section_id, key, normalized);
   } else {
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, key);
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, key);
   }
 }
 
@@ -2890,7 +2957,7 @@ function keepUnavailableSectionChoice(option, storedValue) {
     option.unavailableChoice = "";
     return;
   }
-  const target = (uci.sections(FORKOP_UCI_PACKAGE, "section") || []).find(
+  const target = (uci.sections(YURORAY_UCI_PACKAGE, "section") || []).find(
     (section) => getUciSectionName(section) === value
   );
   option.unavailableChoice = value;
@@ -3071,7 +3138,7 @@ function validateDNS(value, ipOnly = false) {
 }
 
 // src/yuroray/cbi/dnsServers.ts
-var MULTIPLE_DNS_SENTINEL = "__forkop_multiple_dns__";
+var MULTIPLE_DNS_SENTINEL = "__yuroray_multiple_dns__";
 function siblingValues(map, name, section_id) {
   const lookup = map.lookupOption(name, section_id);
   return lookup ? optionListValues(lookup[0], lookup[1]) : [];
@@ -3568,7 +3635,7 @@ var SettingsDynamicList = form.DynamicList.extend({
       if (typeof this.afterMaterializeChildItems === "function") {
         this.afterMaterializeChildItems(ownerId, itemIds);
       }
-      uci.unset(FORKOP_UCI_PACKAGE, section_id, this.option);
+      uci.unset(YURORAY_UCI_PACKAGE, section_id, this.option);
       this.clearStagedChildSettings(ownerId);
       return;
     }
@@ -3585,7 +3652,7 @@ var SettingsDynamicList = form.DynamicList.extend({
           this.removeNestedChildItems
         );
       }
-      uci.unset(FORKOP_UCI_PACKAGE, section_id, this.option);
+      uci.unset(YURORAY_UCI_PACKAGE, section_id, this.option);
       return;
     }
     return form.DynamicList.prototype.remove.call(this, section_id);
@@ -3790,9 +3857,9 @@ function attachAnnotatedTextarea(textarea, analyzer) {
     return;
   }
   ensureAnnotatedTextareaStyles();
-  if (textarea.__forkopAnnotatedTextareaController) {
-    textarea.__forkopAnnotatedTextareaController.analyzer = analyzer;
-    textarea.__forkopAnnotatedTextareaController.update();
+  if (textarea.__yurorayAnnotatedTextareaController) {
+    textarea.__yurorayAnnotatedTextareaController.analyzer = analyzer;
+    textarea.__yurorayAnnotatedTextareaController.update();
     return;
   }
   const wrapper = textarea.parentNode;
@@ -3818,7 +3885,7 @@ function attachAnnotatedTextarea(textarea, analyzer) {
       syncAnnotatedTextareaOverlay(this.textarea, this.wrapper, this.overlay);
     }
   };
-  textarea.__forkopAnnotatedTextareaController = controller;
+  textarea.__yurorayAnnotatedTextareaController = controller;
   const updateAnnotatedTextarea = () => controller.update();
   textarea.addEventListener("input", updateAnnotatedTextarea);
   textarea.addEventListener("change", updateAnnotatedTextarea);
@@ -4499,7 +4566,7 @@ function loadDefaultSubscriptionHeaders() {
   return defaultSubscriptionHeadersPromise;
 }
 function optionMapValue(option, section_id, key) {
-  const value = option && option.map && option.map.data ? option.map.data.get(option.map.config, section_id, key) : uci.get(FORKOP_UCI_PACKAGE, section_id, key);
+  const value = option && option.map && option.map.data ? option.map.data.get(option.map.config, section_id, key) : uci.get(YURORAY_UCI_PACKAGE, section_id, key);
   return value == null ? "" : value;
 }
 function currentOptionValue(option, section_id, key) {
@@ -4539,7 +4606,7 @@ function applyRemoteSubscriptionUrlSettings(itemId, settings) {
 }
 function cleanupRemoteSubscriptionUrlSettings(itemId) {
   remoteSubscriptionUrlSettingsKeys().forEach(
-    (key) => uci.unset(FORKOP_UCI_PACKAGE, itemId, key)
+    (key) => uci.unset(YURORAY_UCI_PACKAGE, itemId, key)
   );
 }
 function defaultSubscriptionUrlSettings(headers = [], tag = "sub1", remote = true) {
@@ -4571,7 +4638,7 @@ function liveListValues(option, sectionId) {
   return Array.isArray(values) ? values.map((value) => `${value || ""}`.trim()).filter(Boolean) : null;
 }
 function listedSubscriptionTag(sectionId, value) {
-  return isExistingChildItem(sectionId, value, "subscription_url") ? `${uci.get(FORKOP_UCI_PACKAGE, value, "tag") || ""}`.trim() : "";
+  return isExistingChildItem(sectionId, value, "subscription_url") ? `${uci.get(YURORAY_UCI_PACKAGE, value, "tag") || ""}`.trim() : "";
 }
 function configuredSubscriptionTags(sectionId, option, excluded = [], values = listedSubscriptionValues(sectionId, option)) {
   return values.filter((value) => !excluded.includes(value)).map((value) => listedSubscriptionTag(sectionId, value)).filter(Boolean);
@@ -4665,7 +4732,7 @@ function isDetourTargetSection(section, currentSectionId) {
   return !!sectionName && sectionName !== currentSectionId && section.enabled !== "0" && DETOUR_TARGET_ACTIONS.includes(action);
 }
 function getOutboundDetourTargetSections(currentSectionId) {
-  return (uci.sections(FORKOP_UCI_PACKAGE, "section") || []).filter(
+  return (uci.sections(YURORAY_UCI_PACKAGE, "section") || []).filter(
     (section) => isDetourTargetSection(section, currentSectionId)
   );
 }
@@ -4694,7 +4761,7 @@ function tailscaleDetourTag(sectionId) {
   if (!sectionId) {
     return "";
   }
-  const target = (uci.sections(FORKOP_UCI_PACKAGE, "section") || []).find(
+  const target = (uci.sections(YURORAY_UCI_PACKAGE, "section") || []).find(
     (section) => getUciSectionName(section) === sectionId
   );
   return target ? getUciSectionLabel(target) : sectionId;
@@ -4702,7 +4769,7 @@ function tailscaleDetourTag(sectionId) {
 function refreshDnsDetourSectionOptionValues(option, sectionId) {
   option.keylist = [];
   option.vallist = [];
-  (uci.sections(FORKOP_UCI_PACKAGE, "section") || []).filter((section) => isDetourTargetSection(section, sectionId)).forEach((targetSection) => {
+  (uci.sections(YURORAY_UCI_PACKAGE, "section") || []).filter((section) => isDetourTargetSection(section, sectionId)).forEach((targetSection) => {
     option.value(
       getUciSectionName(targetSection),
       getUciSectionLabel(targetSection)
@@ -4731,7 +4798,7 @@ function dependsOnRuleConditions(option) {
   return option;
 }
 function subscriptionDownloadTargetChoices(section_id) {
-  return (uci.sections(FORKOP_UCI_PACKAGE, "section") || []).filter((section) => isDetourTargetSection(section, section_id)).map((section) => ({
+  return (uci.sections(YURORAY_UCI_PACKAGE, "section") || []).filter((section) => isDetourTargetSection(section, section_id)).map((section) => ({
     value: getUciSectionName(section),
     label: getUciSectionLabel(section)
   }));
@@ -6167,7 +6234,7 @@ function totpSecret(value) {
   } else {
     encoded = base32(new TextEncoder().encode(secret));
   }
-  return algorithm === "SHA1" ? encoded : `otpauth://totp/Forkop?secret=${encoded}&algorithm=${algorithm}`;
+  return algorithm === "SHA1" ? encoded : `otpauth://totp/Yuroray?secret=${encoded}&algorithm=${algorithm}`;
 }
 function draft(files) {
   return {
@@ -7629,12 +7696,12 @@ function wireGuardPeerSettingsKeys() {
 }
 var WIREGUARD_PEER_FIELDS = new Set(wireGuardPeerSettingsKeys());
 function tunnelChild(sectionId, tunnelId) {
-  return (uci.sections(FORKOP_UCI_PACKAGE, "tunnel") || []).find(
+  return (uci.sections(YURORAY_UCI_PACKAGE, "tunnel") || []).find(
     (item) => item[".name"] === `${tunnelId || ""}` && item.section === `${sectionId || ""}`
   );
 }
 function tunnelPeerIds(tunnelId) {
-  return (uci.sections(FORKOP_UCI_PACKAGE, "tunnel_peer") || []).filter((item) => item.tunnel === `${tunnelId || ""}`).sort((left, right) => {
+  return (uci.sections(YURORAY_UCI_PACKAGE, "tunnel_peer") || []).filter((item) => item.tunnel === `${tunnelId || ""}`).sort((left, right) => {
     const order = (item) => Number.parseInt(`${item.order || "0"}`, 10) || 0;
     return order(left) - order(right) || `${left[".name"] || ""}`.localeCompare(`${right[".name"] || ""}`);
   }).map((item) => item[".name"]).filter(Boolean);
@@ -7822,9 +7889,9 @@ function tunnelStorageSettings(settings) {
   return result;
 }
 function createTunnelItem(sectionId, tunnelId, settings) {
-  const itemId = isExistingChildItem(sectionId, tunnelId, "tunnel", "section") ? tunnelId : uci.add(FORKOP_UCI_PACKAGE, "tunnel", tunnelId) || tunnelId;
-  if (uci.get(FORKOP_UCI_PACKAGE, itemId, "section") !== sectionId) {
-    uci.set(FORKOP_UCI_PACKAGE, itemId, "section", sectionId);
+  const itemId = isExistingChildItem(sectionId, tunnelId, "tunnel", "section") ? tunnelId : uci.add(YURORAY_UCI_PACKAGE, "tunnel", tunnelId) || tunnelId;
+  if (uci.get(YURORAY_UCI_PACKAGE, itemId, "section") !== sectionId) {
+    uci.set(YURORAY_UCI_PACKAGE, itemId, "section", sectionId);
   }
   const target = {};
   tunnelSettingsKeys().forEach((key) => {
@@ -7846,14 +7913,14 @@ function materializeTunnelPeers(tunnelId, values, option) {
     values
   );
   itemIds.forEach((itemId, index) => {
-    uci.set(FORKOP_UCI_PACKAGE, itemId, "order", `${index}`);
+    uci.set(YURORAY_UCI_PACKAGE, itemId, "order", `${index}`);
   });
   cleanupRemovedChildItems(tunnelId, "tunnel_peer", itemIds, "tunnel");
   clearChildPendingSettings(option, tunnelId);
   return itemIds;
 }
 function tunnelPeerFromChild(peerId) {
-  const peer = (uci.sections(FORKOP_UCI_PACKAGE, "tunnel_peer") || []).find(
+  const peer = (uci.sections(YURORAY_UCI_PACKAGE, "tunnel_peer") || []).find(
     (item) => item[".name"] === `${peerId || ""}`
   );
   if (!peer) {
@@ -8060,9 +8127,9 @@ function wireGuardPeerDisplayNameFromObject(peer) {
 // src/yuroray/methods/custom/getConfigSections.ts
 async function getConfigSections() {
   const applied = await callUbus({
-    object: FORKOP_SERVICE_OBJECT,
+    object: YURORAY_SERVICE_OBJECT,
     method: "config",
-    timeoutMs: FORKOP_CALL_TIMEOUT_MS,
+    timeoutMs: YURORAY_CALL_TIMEOUT_MS,
     retryUnavailable: false
   });
   if (applied.success) {
@@ -8071,8 +8138,8 @@ async function getConfigSections() {
   if (!applied.unavailable) {
     throw new Error(applied.message);
   }
-  await uci.load(FORKOP_UCI_PACKAGE);
-  return uci.sections(FORKOP_UCI_PACKAGE);
+  await uci.load(YURORAY_UCI_PACKAGE);
+  return uci.sections(YURORAY_UCI_PACKAGE);
 }
 
 // src/helpers/getClashApiUrl.ts
@@ -8189,7 +8256,7 @@ async function fetchClashApiDirectly(configSections, path, init, timeout) {
   }
 }
 async function fetchClashApiThroughCli(method, path, body, summary = false) {
-  const response = summary ? await ForkopShellMethods.clashSummary() : await ForkopShellMethods.clashApi(method, path, body);
+  const response = summary ? await YurorayShellMethods.clashSummary() : await YurorayShellMethods.clashApi(method, path, body);
   if (!response.success) {
     return response;
   }
@@ -8473,7 +8540,7 @@ function loadProviderServerNames() {
   return providerServerNamesInflight;
 }
 function subscriptionProviderTag(section_id, itemId) {
-  const loaded = uci.state.values[FORKOP_UCI_PACKAGE] || {};
+  const loaded = uci.state.values[YURORAY_UCI_PACKAGE] || {};
   if (!loaded[itemId] || !isExistingChildItem(section_id, itemId, "subscription_url")) {
     return "";
   }
@@ -8605,7 +8672,7 @@ function currentLiveDynamicListValues(section_id, optionName) {
     widget = trackedWidget;
   } else {
     widget = document.getElementById(
-      `cbid.${FORKOP_UCI_PACKAGE}.${section_id}.${optionName}`
+      `cbid.${YURORAY_UCI_PACKAGE}.${section_id}.${optionName}`
     );
   }
   if (!widget) {
@@ -8649,7 +8716,7 @@ function sectionChildNames(section_id) {
   currentSourceOptionValues(section_id, "connection_link").forEach(
     (value, index) => add(
       "link",
-      (isExistingChildItem(section_id, value, "connection_link") ? uci.get(FORKOP_UCI_PACKAGE, value, "name") : "") || getProxyUrlName(value) || `Node #${index + 1}`
+      (isExistingChildItem(section_id, value, "connection_link") ? uci.get(YURORAY_UCI_PACKAGE, value, "name") : "") || getProxyUrlName(value) || `Node #${index + 1}`
     )
   );
   currentSourceOptionValues(section_id, "interfaces").forEach(
@@ -8664,7 +8731,7 @@ function sectionChildNames(section_id) {
       const staged = childPendingSettingsStore(option, section_id)[interfaceName];
       add(
         "interface",
-        staged?.display_name || (isExistingChildItem(section_id, itemId, "section_interface") ? uci.get(FORKOP_UCI_PACKAGE, itemId, "display_name") : "") || interfaceName,
+        staged?.display_name || (isExistingChildItem(section_id, itemId, "section_interface") ? uci.get(YURORAY_UCI_PACKAGE, itemId, "display_name") : "") || interfaceName,
         true,
         interfaceName
       );
@@ -8904,7 +8971,7 @@ function tunnelCoreFeature(kind, endpointJson) {
 }
 function sectionMissingCoreFeatures(sectionId) {
   const missing = /* @__PURE__ */ new Set();
-  (uci.sections(FORKOP_UCI_PACKAGE, "tunnel") || []).filter((tunnel) => tunnel.section === sectionId).forEach((tunnel) => {
+  (uci.sections(YURORAY_UCI_PACKAGE, "tunnel") || []).filter((tunnel) => tunnel.section === sectionId).forEach((tunnel) => {
     const feature = tunnelCoreFeature(
       `${tunnel.kind || "wireguard"}`.toLowerCase(),
       tunnel.endpoint_json
@@ -8913,7 +8980,7 @@ function sectionMissingCoreFeatures(sectionId) {
       missing.add(feature);
     }
   });
-  (uci.sections(FORKOP_UCI_PACKAGE, "connection_link") || []).filter((link) => link.section === sectionId).forEach(
+  (uci.sections(YURORAY_UCI_PACKAGE, "connection_link") || []).filter((link) => link.section === sectionId).forEach(
     (link) => linkCoreFeatures(`${link.uri || ""}`).filter((feature) => !coreHas(feature)).forEach((feature) => missing.add(feature))
   );
   return [...missing];
@@ -8931,7 +8998,7 @@ function coreFilterTypeChoices(choices, selected) {
 
 // src/yuroray/tabs/sections/actions.ts
 function getRuleConfiguredAction(section_id) {
-  const action = uci.get(FORKOP_UCI_PACKAGE, section_id, "action");
+  const action = uci.get(YURORAY_UCI_PACKAGE, section_id, "action");
   return action ? `${action}` : null;
 }
 function getRuleResolvedAction(section_id) {
@@ -9932,11 +9999,11 @@ function showFallbackLevelSettingsModal(groupId, itemValue, option, widget, item
   });
 }
 function createFallbackGroupItem(section_id, groupId, settings) {
-  const created = uci.add(FORKOP_UCI_PACKAGE, "fallback_group", groupId) || groupId;
-  uci.set(FORKOP_UCI_PACKAGE, created, "section", section_id);
+  const created = uci.add(YURORAY_UCI_PACKAGE, "fallback_group", groupId) || groupId;
+  uci.set(YURORAY_UCI_PACKAGE, created, "section", section_id);
   Object.entries(fallbackGroupChildDefaults()).forEach(([key, value]) => {
     if (value !== void 0 && value !== null && value !== "") {
-      uci.set(FORKOP_UCI_PACKAGE, created, key, `${value}`);
+      uci.set(YURORAY_UCI_PACKAGE, created, key, `${value}`);
     }
   });
   applyChildItemSettings(created, settings);
@@ -9986,7 +10053,7 @@ function showFallbackGroupSettingsModal(section_id, itemValue, option, widget, i
 function validateFallbackGroupItemsBeforeSave(section_id, values) {
   for (const value of normalizeDynamicListItems(values)) {
     const groupId = `${value || ""}`.trim();
-    if (!isExistingChildItem(section_id, groupId, "fallback_group") || !`${uci.get(FORKOP_UCI_PACKAGE, groupId, "name") || ""}`.trim()) {
+    if (!isExistingChildItem(section_id, groupId, "fallback_group") || !`${uci.get(YURORAY_UCI_PACKAGE, groupId, "name") || ""}`.trim()) {
       return message.item(_("Fallback"), message.fixSettings());
     }
   }
@@ -10381,7 +10448,7 @@ function listedLinkValues(sectionId, option) {
   return Array.isArray(values) ? values.map((value) => `${value || ""}`.trim()).filter(Boolean) : getChildItemIds(sectionId, "connection_link");
 }
 function listedLinkName(sectionId, value) {
-  return isExistingChildItem(sectionId, value, "connection_link") ? `${uci.get(FORKOP_UCI_PACKAGE, value, "name") || ""}`.trim() : "";
+  return isExistingChildItem(sectionId, value, "connection_link") ? `${uci.get(YURORAY_UCI_PACKAGE, value, "name") || ""}`.trim() : "";
 }
 function nextLinkName(sectionId, option, link) {
   const linkNames = listedLinkValues(sectionId, option).map((value) => listedLinkName(sectionId, value)).filter(Boolean);
@@ -10618,12 +10685,12 @@ function writeCustomRulesetReferences(section_id, values) {
     refs.filter((value) => !subnetRefSet.has(value))
   );
   writeListOption(section_id, "rule_set_with_subnets", subnetRefs);
-  uci.unset(FORKOP_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
+  uci.unset(YURORAY_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
 }
 function writeDnsRulesetReferences(section_id, values) {
   writeListOption(section_id, "rule_set", uniqueDynamicListItems(values));
-  uci.unset(FORKOP_UCI_PACKAGE, section_id, "rule_set_with_subnets");
-  uci.unset(FORKOP_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
+  uci.unset(YURORAY_UCI_PACKAGE, section_id, "rule_set_with_subnets");
+  uci.unset(YURORAY_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
 }
 
 // src/yuroray/tabs/sections/subscriptions/headers.ts
@@ -11990,7 +12057,7 @@ function applyImportedOpenVPN(map, options, result) {
 
 // src/yuroray/tabs/sections/tunnels/warpGenerate.ts
 function warpGenerateBlockReason(viaSection, service) {
-  return viaSection && !service.loading && !service.failed && !service.data.singbox ? _("Start Forkop: WARP is requested through a section") : "";
+  return viaSection && !service.loading && !service.failed && !service.data.singbox ? _("Start Yuroray: WARP is requested through a section") : "";
 }
 function showWarpGenerateBlock(button, hint, readonly, reason) {
   button.disabled = readonly || reason !== "";
@@ -12018,7 +12085,7 @@ function keepWarpGenerateButtonCurrent(option) {
       hint,
       readonly,
       warpGenerateBlockReason(
-        uci.get(FORKOP_UCI_PACKAGE, "settings", "warp_profiles_via_proxy") === "1",
+        uci.get(YURORAY_UCI_PACKAGE, "settings", "warp_profiles_via_proxy") === "1",
         store.get().serviceState
       )
     );
@@ -13424,7 +13491,7 @@ async function getDashboardSections() {
 }
 
 // src/yuroray/methods/custom/index.ts
-var CustomForkopMethods = {
+var CustomYurorayMethods = {
   getConfigSections,
   getDashboardSections,
   getClashApiConnections,
@@ -13446,8 +13513,8 @@ var CustomForkopMethods = {
 var ABSENT = { state: "absent", candidates: [] };
 async function loadTunnelExitNodes(sectionId, tunnelId) {
   const [applied, response] = await Promise.all([
-    CustomForkopMethods.getConfigSections().catch(() => []),
-    CustomForkopMethods.getClashApiTailscale()
+    CustomYurorayMethods.getConfigSections().catch(() => []),
+    CustomYurorayMethods.getClashApiTailscale()
   ]);
   const section = applied.find((item) => item[".name"] === sectionId);
   const tunnel = applied.find((item) => item[".name"] === tunnelId);
@@ -14067,7 +14134,7 @@ function showTunnelSettingsModal(section_id, itemValue, option, widget, itemNode
       setModalOptionValue(map, warpPrivateKeyOption, profile.private_key);
     }).catch(
       (error) => ui.addNotification(
-        _("Forkop Error"),
+        _("Yuroray Error"),
         textE("p", {}, error instanceof Error ? error.message : String(error)),
         "error"
       )
@@ -14173,7 +14240,7 @@ function showTunnelSettingsModal(section_id, itemValue, option, widget, itemNode
         materializeTunnelPeers(tunnelId, [], peersOption);
       }
       if (context.adding) {
-        uci.set(FORKOP_UCI_PACKAGE, itemId, "section", section_id);
+        uci.set(YURORAY_UCI_PACKAGE, itemId, "section", section_id);
         addDynamicListItem(
           widget,
           itemId,
@@ -14324,7 +14391,7 @@ function validateUrlTestItemsBeforeSave(section_id, values, option) {
     const itemId = `${value || ""}`;
     let name = "";
     if (isExistingChildItem(section_id, itemId, "urltest")) {
-      name = `${uci.get(FORKOP_UCI_PACKAGE, itemId, "name") || ""}`;
+      name = `${uci.get(YURORAY_UCI_PACKAGE, itemId, "name") || ""}`;
     } else if (store2[itemId]) {
       name = `${store2[itemId].name || ""}`;
     }
@@ -14363,15 +14430,15 @@ function createSectionContent(section) {
   o = section.taboption("settings", form.Value, "label", _("Section name"));
   o.modalonly = true;
   o.load = function(section_id) {
-    return uci.get(FORKOP_UCI_PACKAGE, section_id, "label") || section_id;
+    return uci.get(YURORAY_UCI_PACKAGE, section_id, "label") || section_id;
   };
   o.validate = required(function(section_id, value) {
     const normalized = value.trim();
     if (normalized.includes("/")) return message.slashInName();
     if (RESERVED_RUNTIME_TAGS.has(normalized)) return message.reservedName();
     return [
-      ...uci.sections(FORKOP_UCI_PACKAGE, "section") || [],
-      ...uci.sections(FORKOP_UCI_PACKAGE, "server") || []
+      ...uci.sections(YURORAY_UCI_PACKAGE, "section") || [],
+      ...uci.sections(YURORAY_UCI_PACKAGE, "server") || []
     ].some(
       (item) => item[".name"] !== section_id && `${item.label || item[".name"] || ""}`.trim() === normalized
     ) ? message.nameTaken() : true;
@@ -14443,7 +14510,7 @@ function createSectionContent(section) {
   o.modalonly = true;
   o.load = function(section_id) {
     refreshDnsDetourSectionOptionValues(this, section_id);
-    const value = uci.get(FORKOP_UCI_PACKAGE, section_id, "dns_detour_section") || "";
+    const value = uci.get(YURORAY_UCI_PACKAGE, section_id, "dns_detour_section") || "";
     keepUnavailableSectionChoice(this, value);
     return value;
   };
@@ -14720,7 +14787,7 @@ function createSectionContent(section) {
     "community_lists",
     _("Built-in lists"),
     _("Ready-made lists of domains and subnets from %s").format(
-      '<a href="https://github.com/ushan0v/forkop-lists" target="_blank">forkop-lists</a>'
+      '<a href="https://github.com/ushan0v/yuroray-lists" target="_blank">yuroray-lists</a>'
     )
   );
   builtInRulesetOption.modalonly = true;
@@ -14743,7 +14810,7 @@ function createSectionContent(section) {
     writeBuiltInRulesetReferences(section_id, values);
   };
   builtInRulesetOption.remove = function(section_id) {
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, "community_lists");
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, "community_lists");
   };
   const dnsRuleSetOption = section.taboption(
     "conditions",
@@ -14788,9 +14855,9 @@ function createSectionContent(section) {
     writeCustomRulesetReferences(section_id, value);
   };
   ruleSetOption.remove = function(section_id) {
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, "rule_set");
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, "rule_set_with_subnets");
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, "rule_set");
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, "rule_set_with_subnets");
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
   };
   ruleSetOption.validate = function(_section_id, value) {
     return validateCustomRulesetReference(value);
@@ -14878,7 +14945,7 @@ function isDownloadSectionAction(action) {
   return action === "connection";
 }
 function refreshDownloadSectionChoices(option) {
-  const sections = option.map?.data?.state?.values?.[FORKOP_UCI_PACKAGE] ?? {};
+  const sections = option.map?.data?.state?.values?.[YURORAY_UCI_PACKAGE] ?? {};
   option.keylist = [];
   option.vallist = [];
   for (const secName in sections) {
@@ -14892,7 +14959,7 @@ function configureDownloadSectionOption(option, sectionOption) {
   option.default = "";
   option.rmempty = false;
   option.cfgvalue = function(section_id) {
-    return uci.get(FORKOP_UCI_PACKAGE, section_id, sectionOption) || "";
+    return uci.get(YURORAY_UCI_PACKAGE, section_id, sectionOption) || "";
   };
   option.load = function(section_id) {
     refreshDownloadSectionChoices(this);
@@ -14903,13 +14970,13 @@ function configureDownloadSectionOption(option, sectionOption) {
   option.write = function(section_id, value) {
     const normalized = value ? `${value}`.trim() : "";
     if (normalized) {
-      uci.set(FORKOP_UCI_PACKAGE, section_id, sectionOption, normalized);
+      uci.set(YURORAY_UCI_PACKAGE, section_id, sectionOption, normalized);
     } else {
-      uci.unset(FORKOP_UCI_PACKAGE, section_id, sectionOption);
+      uci.unset(YURORAY_UCI_PACKAGE, section_id, sectionOption);
     }
   };
   option.remove = function(section_id) {
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, sectionOption);
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, sectionOption);
   };
   option.validate = function(_section_id, value) {
     return validateSectionChoice(this, value);
@@ -14920,9 +14987,9 @@ function configureDownloadViaProxyFlag(option, sectionOption) {
   option.rmempty = false;
   option.write = function(section_id, value) {
     const enabled = value === "1" || value === true;
-    uci.set(FORKOP_UCI_PACKAGE, section_id, this.option, enabled ? "1" : "0");
+    uci.set(YURORAY_UCI_PACKAGE, section_id, this.option, enabled ? "1" : "0");
     if (!enabled) {
-      uci.unset(FORKOP_UCI_PACKAGE, section_id, sectionOption);
+      uci.unset(YURORAY_UCI_PACKAGE, section_id, sectionOption);
     }
   };
 }
@@ -15198,7 +15265,7 @@ function addNetworkOptions(section) {
     "routing_excluded_ips",
     _("Exclude devices from routing"),
     _(
-      "Forkop ignores these devices entirely: their traffic is not routed and their DNS is not captured"
+      "Yuroray ignores these devices entirely: their traffic is not routed and their DNS is not captured"
     )
   );
   excludedDevicesOption.placeholder = _("Device or IP");
@@ -15296,7 +15363,7 @@ function addNetworkOptions(section) {
     form.Value,
     "badwan_reload_delay",
     _("Interface Monitoring Delay"),
-    _("Delay in milliseconds before reloading Forkop after interface UP")
+    _("Delay in milliseconds before reloading Yuroray after interface UP")
   );
   o.depends("enable_badwan_interface_monitoring", "1");
   o.retain = true;
@@ -15614,13 +15681,13 @@ function copy(value) {
 }
 function captureUnsavedUci() {
   const state = uci.state;
-  const values = state.values[FORKOP_UCI_PACKAGE] || {};
+  const values = state.values[YURORAY_UCI_PACKAGE] || {};
   return {
-    values: state.values[FORKOP_UCI_PACKAGE],
-    creates: copy(state.creates[FORKOP_UCI_PACKAGE]),
-    changes: copy(state.changes[FORKOP_UCI_PACKAGE]),
-    deletes: copy(state.deletes[FORKOP_UCI_PACKAGE]),
-    reorder: state.reorder[FORKOP_UCI_PACKAGE] === true,
+    values: state.values[YURORAY_UCI_PACKAGE],
+    creates: copy(state.creates[YURORAY_UCI_PACKAGE]),
+    changes: copy(state.changes[YURORAY_UCI_PACKAGE]),
+    deletes: copy(state.deletes[YURORAY_UCI_PACKAGE]),
+    reorder: state.reorder[YURORAY_UCI_PACKAGE] === true,
     order: Object.fromEntries(
       Object.entries(values).map(([sid, section]) => [sid, section[".index"]])
     )
@@ -15628,25 +15695,25 @@ function captureUnsavedUci() {
 }
 function restoreUnsavedUci(unsaved) {
   const state = uci.state;
-  if (state.values[FORKOP_UCI_PACKAGE] !== unsaved.values) {
+  if (state.values[YURORAY_UCI_PACKAGE] !== unsaved.values) {
     return;
   }
   const put = (store2, value) => {
     if (value === void 0) {
-      delete store2[FORKOP_UCI_PACKAGE];
+      delete store2[YURORAY_UCI_PACKAGE];
     } else {
-      store2[FORKOP_UCI_PACKAGE] = copy(value);
+      store2[YURORAY_UCI_PACKAGE] = copy(value);
     }
   };
   put(state.creates, unsaved.creates);
   put(state.changes, unsaved.changes);
   put(state.deletes, unsaved.deletes);
   if (unsaved.reorder) {
-    state.reorder[FORKOP_UCI_PACKAGE] = true;
+    state.reorder[YURORAY_UCI_PACKAGE] = true;
   } else {
-    delete state.reorder[FORKOP_UCI_PACKAGE];
+    delete state.reorder[YURORAY_UCI_PACKAGE];
   }
-  Object.entries(state.values[FORKOP_UCI_PACKAGE] || {}).forEach(
+  Object.entries(state.values[YURORAY_UCI_PACKAGE] || {}).forEach(
     ([sid, section]) => {
       if (Object.prototype.hasOwnProperty.call(unsaved.order, sid)) {
         section[".index"] = unsaved.order[sid];
@@ -15704,11 +15771,11 @@ function configureGridSection(sectionRef, type, title, addTitle, onSectionAdded)
   sectionRef.rowcolors = true;
   sectionRef.nodescriptions = true;
   sectionRef.modaltitle = function(section_id) {
-    const label = uci.get(FORKOP_UCI_PACKAGE, section_id, "label");
+    const label = uci.get(YURORAY_UCI_PACKAGE, section_id, "label");
     return section_id ? `${title}: ${label || section_id}` : addTitle;
   };
   sectionRef.sectiontitle = function(section_id) {
-    return uci.get(FORKOP_UCI_PACKAGE, section_id, "label") || section_id;
+    return uci.get(YURORAY_UCI_PACKAGE, section_id, "label") || section_id;
   };
   sectionRef.renderSectionAdd = function(extraClass) {
     return renderSectionAdd(sectionRef, extraClass);
@@ -15784,8 +15851,8 @@ function renderPageStatus(node, state) {
     return;
   }
   const display = getServiceStatusDisplay({
-    running: Boolean(state.data.forkopRunning),
-    busy: state.data.forkopBusy
+    running: Boolean(state.data.yurorayRunning),
+    busy: state.data.yurorayBusy
   });
   const dot = document.createElement("span");
   dot.className = "fkp_page-status__dot";
@@ -15811,11 +15878,11 @@ function normalizeCompiledVersion(version) {
 function pageTitle(compiledVersion, status) {
   const version = normalizeCompiledVersion(compiledVersion);
   if (version === "dev") {
-    return ["Forkop ", status];
+    return ["Yuroray ", status];
   }
   const small = document.createElement("small");
   small.textContent = version;
-  return ["Forkop ", small, " ", status];
+  return ["Yuroray ", small, " ", status];
 }
 
 // src/yuroray/entry/view.ts

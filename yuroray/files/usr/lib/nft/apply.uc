@@ -131,8 +131,9 @@ function capture_command(active) {
     return [ "nft", join("; ", map(commands, (command) => join(" ", command))) ];
 }
 
-function add_base(settings, excluded_router, excluded) {
+function add_base(settings, excluded_router, excluded, ipv6_lo) {
     let system_tproxy_port = xray_constants.SYSTEM_TPROXY_INBOUND_PORT;
+    let tproxy_families = ipv6_lo ? [ 4, 6 ] : [ 4 ];
 
     nft([ "add", "table", "inet", TABLE ]);
     add_set(LOCAL4, IPV4_SET);
@@ -160,8 +161,9 @@ function add_base(settings, excluded_router, excluded) {
     add_chain("dns_redirect", "{ type nat hook prerouting priority " + constants.NFT_DNS_REDIRECT_PRIORITY + "; policy accept; }");
     add_rule("dns_redirect", [ "jump", PAUSE_CHAIN ]);
     add_excluded_returns("dns_redirect", excluded);
+    let dns_proto_prefix = ipv6_lo ? [] : [ "meta", "nfproto", "ipv4" ];
     for (let proto in [ "tcp", "udp" ])
-        add_rule("dns_redirect", [ "iifname", "@" + INTERFACES, proto, "dport", "53", "counter", "redirect", "to", ":" + xray_constants.SOURCE_DNS_INBOUND_PORT ]);
+        add_rule("dns_redirect", [ ...dns_proto_prefix, "iifname", "@" + INTERFACES, proto, "dport", "53", "counter", "redirect", "to", ":" + xray_constants.SOURCE_DNS_INBOUND_PORT ]);
 
     add_held_flow_rule("mangle", FAKEIP_MARK);
     add_excluded_returns("mangle", excluded);
@@ -180,14 +182,14 @@ function add_base(settings, excluded_router, excluded) {
     add_rule("proxy", [ "jump", PAUSE_CHAIN ]);
     for (let mark in [ FAKEIP_MARK, ROUTER_MARK ])
         add_rule("proxy", [ ...marked(mark), "ct", "mark", "set", "ct", "mark", "|", mark ]);
-    for (let family in [ 4, 6 ])
+    for (let family in tproxy_families)
         for (let proto in [ "tcp", "udp" ])
             add_rule("proxy", [ "iifname", "lo", ...marked(ROUTER_MARK), "meta", "l4proto", proto,
                 "tproxy", family == 6 ? "ip6" : "ip", "to", tproxy_target(family, system_tproxy_port), "counter", "accept" ]);
-    for (let family in [ 4, 6 ])
+    for (let family in tproxy_families)
         for (let proto in [ "tcp", "udp" ])
             add_rule("proxy", [ ...marked(FAKEIP_MARK), "meta", "l4proto", proto,
-                "tproxy", family == 6 ? "ip6" : "ip", "to", tproxy_target(family, TPROXY_PORT), "counter" ]);
+                "tproxy", family == 6 ? "ip6" : "ip", "to", tproxy_target(family, TPROXY_PORT), "counter", "accept" ]);
 
     add_held_flow_rule("mangle_output", ROUTER_MARK);
     if (excluded_router)
@@ -302,13 +304,14 @@ function add_fakeip_output() {
 
 // Only loopback is captured, so the resolver's upstream queries never come back here;
 // xray marks its own sockets, so its queries to the resolver pass.
-function add_router_dns(excluded_router) {
+function add_router_dns(excluded_router, ipv6_lo) {
     add_chain("system_dns_redirect", "{ type nat hook output priority " + constants.NFT_SYSTEM_DNS_REDIRECT_PRIORITY + "; policy accept; }");
     add_rule("system_dns_redirect", [ "jump", PAUSE_CHAIN ]);
     if (excluded_router)
         add_rule("system_dns_redirect", [ "counter", "return" ]);
     add_rule("system_dns_redirect", [ "meta", "mark", "!=", "0", "return" ]);
-    for (let address in [ [ "ip", "127.0.0.1" ], [ "ip6", "::1" ] ])
+    let addrs = ipv6_lo ? [ [ "ip", "127.0.0.1" ], [ "ip6", "::1" ] ] : [ [ "ip", "127.0.0.1" ] ];
+    for (let address in addrs)
         for (let proto in [ "tcp", "udp" ])
             add_rule("system_dns_redirect", [ address[0], "daddr", address[1], proto, "dport", "53", "counter", "redirect", "to", ":" + xray_constants.SYSTEM_DNS_INBOUND_PORT ]);
 }
@@ -328,23 +331,25 @@ function fill_section_sets(section, m) {
 
 // Returns { script, skipped, kept }; kept names the sets the rule-set worker fills.
 function build() {
+    connections.load();
     let settings = uci.get_all(CONFIG_NAME, "settings") ?? {};
     let sections = uci.section_objects(CONFIG_NAME, "section");
     let planned = nft_sections.with_priority_sets(sections);
     if (planned.error != "")
         die(planned.error);
 
+    let ipv6_lo = index(nft_state.ipv6_interfaces() ?? [], "lo") >= 0;
     let excluded = connections.excluded_devices(settings);
     let kept = [];
     for (let entry in planned.sections)
         push(kept, ...nft_sections.provider_sets(entry.matchers));
     lines = [];
     skipped = [];
-    add_base(settings, excluded.router, excluded.addresses);
+    add_base(settings, excluded.router, excluded.addresses, ipv6_lo);
     for (let entry in planned.sections)
         add_section_rules(entry.matchers);
     add_fakeip_output();
-    add_router_dns(excluded.router);
+    add_router_dns(excluded.router, ipv6_lo);
     for (let entry in planned.sections)
         fill_section_sets(entry.section, entry.matchers);
 
@@ -408,10 +413,11 @@ function ensure_tproxy_routing() {
     let ipv6 = nft_state.ipv6_interfaces() ?? [];
     if (length(ipv6) == 0)
         return;
-    // The kernel refuses a route through lo while lo has IPv6 disabled.
-    if (index(ipv6, "lo") < 0)
-        die("IPv6 is disabled on the loopback interface lo but enabled on " + join(", ", ipv6) +
-            ", so yuroray cannot route that IPv6 traffic. Disable IPv6 on every interface or enable it on lo");
+    // The kernel refuses a route through lo while lo has IPv6 disabled: skip IPv6 TPROXY instead of breaking IPv4.
+    if (index(ipv6, "lo") < 0) {
+        exec.log("warn", "IPv6 is disabled on loopback lo; skipping IPv6 TPROXY rules");
+        return;
+    }
     ensure_route(() => nft_state.tproxy_route6_present(RT_TABLE), [ ip, "-6", "route", "add", "local", "::/0", "dev", "lo", "table", RT_TABLE ],
         "Failed to add the IPv6 TProxy route");
     ensure_route(() => nft_state.tproxy_marking_rule6_present(RT_TABLE, FAKEIP_MARK), [ ip, "-6", "rule", "add", "fwmark", mark, "table", RT_TABLE, "priority", "105" ],
@@ -474,4 +480,20 @@ function ensure_bridge_netfilter_disabled() {
     return true;
 }
 
-return { paths, build, apply, capture_command, refusal, ensure_tproxy_routing, route_bound_devices, ensure_bridge_netfilter_disabled, remove_rt_table_entry };
+function clear() {
+    if (nft_state.table_present(TABLE))
+        exec.ok([ "nft", "delete", "table", "inet", TABLE ]);
+    let ip = nft_state.IP_BIN;
+    let mark = FAKEIP_MARK + "/" + FAKEIP_MARK;
+    let router_mark = ROUTER_MARK + "/" + ROUTER_MARK;
+    exec.ok([ ip, "-4", "rule", "del", "fwmark", mark, "table", RT_TABLE, "priority", "105" ]);
+    exec.ok([ ip, "-4", "rule", "del", "fwmark", router_mark, "table", RT_TABLE, "priority", "105" ]);
+    exec.ok([ ip, "-4", "rule", "del", "iif", "lo", "fwmark", mark, "lookup", "main", "priority", nft_state.SOURCE_CHECK_PRIORITY ]);
+    exec.ok([ ip, "route", "del", "local", "0.0.0.0/0", "dev", "lo", "table", RT_TABLE ]);
+    exec.ok([ ip, "-6", "rule", "del", "fwmark", mark, "table", RT_TABLE, "priority", "105" ]);
+    exec.ok([ ip, "-6", "rule", "del", "fwmark", router_mark, "table", RT_TABLE, "priority", "105" ]);
+    exec.ok([ ip, "-6", "route", "del", "local", "::/0", "dev", "lo", "table", RT_TABLE ]);
+    return true;
+}
+
+return { paths, build, apply, clear, capture_command, refusal, ensure_tproxy_routing, route_bound_devices, ensure_bridge_netfilter_disabled, remove_rt_table_entry };

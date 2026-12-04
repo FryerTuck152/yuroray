@@ -561,7 +561,7 @@ function buildForm(uciData, dropDefaults) {
 /* ----------------------------------------------------------------- harness */
 
 export function createHarness(
-  packageName = 'forkop',
+  packageName = 'yuroray',
   { dropDefaults = false } = {},
 ) {
   const messages = [];
@@ -742,7 +742,7 @@ export function createHarness(
   const main = new Proxy(
     Object.assign({}, bundle, {
       store: {},
-      ForkopShellMethods: new Proxy(
+      YurorayShellMethods: new Proxy(
         {},
         { get: () => () => Promise.resolve({}) },
       ),

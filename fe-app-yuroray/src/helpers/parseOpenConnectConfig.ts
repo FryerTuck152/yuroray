@@ -215,7 +215,7 @@ export function totpSecret(value: string) {
   }
   return algorithm === 'SHA1'
     ? encoded
-    : `otpauth://totp/Forkop?secret=${encoded}&algorithm=${algorithm}`;
+    : `otpauth://totp/Yuroray?secret=${encoded}&algorithm=${algorithm}`;
 }
 
 interface Draft {

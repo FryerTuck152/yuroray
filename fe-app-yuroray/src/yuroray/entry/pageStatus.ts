@@ -14,8 +14,8 @@ export function renderPageStatus(
   }
 
   const display = getServiceStatusDisplay({
-    running: Boolean(state.data.forkopRunning),
-    busy: state.data.forkopBusy,
+    running: Boolean(state.data.yurorayRunning),
+    busy: state.data.yurorayBusy,
   });
   const dot = document.createElement('span');
   dot.className = 'fkp_page-status__dot';

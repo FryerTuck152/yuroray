@@ -8,9 +8,9 @@ vi.mock('../../../../helpers/executeShellCommand', () => ({
   executeShellCommand: mocks.executeShellCommand,
 }));
 
-import { ForkopShellMethods } from '..';
+import { YurorayShellMethods } from '..';
 
-describe('ForkopShellMethods.clashApi', () => {
+describe('YurorayShellMethods.clashApi', () => {
   beforeEach(() => {
     mocks.executeShellCommand.mockReset();
   });
@@ -23,7 +23,7 @@ describe('ForkopShellMethods.clashApi', () => {
     });
 
     await expect(
-      ForkopShellMethods.clashApi(
+      YurorayShellMethods.clashApi(
         'PUT',
         '/proxies/main-out',
         '{"name":"main-subscription-1-provider/Example"}',
@@ -53,7 +53,7 @@ describe('ForkopShellMethods.clashApi', () => {
     });
 
     await expect(
-      ForkopShellMethods.clashApi(
+      YurorayShellMethods.clashApi(
         'GET',
         '/proxies/main-subscription-1-provider%2FExample/link',
       ),
@@ -88,7 +88,7 @@ describe('ForkopShellMethods.clashApi', () => {
       '/proxies/main-out/delay?url=https%3A%2F%2Fexample.com&timeout=5000',
       '/proxies/main-out/exit?timeout=5000',
     ]) {
-      await ForkopShellMethods.clashApi('GET', path);
+      await YurorayShellMethods.clashApi('GET', path);
       expect(mocks.executeShellCommand).toHaveBeenLastCalledWith(
         expect.objectContaining({ timeout: 65000 }),
       );
@@ -103,7 +103,7 @@ describe('ForkopShellMethods.clashApi', () => {
     });
 
     await expect(
-      ForkopShellMethods.clashApi('GET', '/proxies'),
+      YurorayShellMethods.clashApi('GET', '/proxies'),
     ).resolves.toEqual({
       success: false,
       error: 'Clash API request failed: GET /proxies',

@@ -78,7 +78,7 @@ describe('a Tailscale tunnel', () => {
     tunnel_type: 'tailscale',
     name: 'Tailnet',
     tailscale_auth_key: 'tskey-auth-test',
-    tailscale_hostname: 'forkop-router',
+    tailscale_hostname: 'yuroray-router',
     tailscale_control_url: 'https://controlplane.tailscale.com',
     tailscale_accept_routes: '1',
   };

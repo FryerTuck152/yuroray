@@ -1,5 +1,5 @@
 import {
-  FORKOP_UCI_PACKAGE,
+  YURORAY_UCI_PACKAGE,
   LATENCY_TEST_URL_OPTIONS,
 } from '../../../constants';
 import { validateUrlField } from '../../../validators/validateUrl';
@@ -207,7 +207,7 @@ export function validateUrlTestItemsBeforeSave(
     let name = '';
 
     if (isExistingChildItem(section_id, itemId, 'urltest')) {
-      name = `${uci.get(FORKOP_UCI_PACKAGE, itemId, 'name') || ''}`;
+      name = `${uci.get(YURORAY_UCI_PACKAGE, itemId, 'name') || ''}`;
     } else if (store[itemId]) {
       name = `${store[itemId].name || ''}`;
     }

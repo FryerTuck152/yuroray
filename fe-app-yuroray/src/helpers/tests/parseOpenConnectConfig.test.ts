@@ -307,7 +307,7 @@ trusted-cert = 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 });
 
 describe('a sing-box endpoint', () => {
-  it('is taken as it is, without the tag and the detour Forkop sets itself', () => {
+  it('is taken as it is, without the tag and the detour Yuroray sets itself', () => {
     const { endpoint, skipped } = imported(
       JSON.stringify({
         type: 'openconnect',
@@ -389,7 +389,7 @@ describe('a TOTP secret', () => {
       'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
     );
     expect(totpSecret('sha256:base32:JBSWY3DPEHPK3PXP')).toBe(
-      'otpauth://totp/Forkop?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256',
+      'otpauth://totp/Yuroray?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256',
     );
     expect(totpSecret('otpauth://totp/a?secret=X')).toBe(
       'otpauth://totp/a?secret=X',

@@ -1,4 +1,4 @@
-// Regenerates the catalogs in luci-app-forkop/po from the `_()` calls in src, keeping
+// Regenerates the catalogs in luci-app-yuroray/po from the `_()` calls in src, keeping
 // translations by msgid. References name files without lines and the header dates move only
 // with the entries, so a catalog changes only when its strings do.
 
@@ -12,20 +12,20 @@ import { parse } from '@babel/parser';
 import traverse from '@babel/traverse';
 import * as t from '@babel/types';
 
-const PROJECT_ID = 'FORKOP';
+const PROJECT_ID = 'YURORAY';
 const LANGUAGES = ['ru'];
 const PLURAL_FORMS = {
   ru: 'nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);',
 };
 const DEFAULT_PLURAL_FORMS = 'nplurals=2; plural=(n != 1);';
 const DEFAULT_IDENTITY = {
-  name: 'Forkop',
+  name: 'Yuroray',
   email: 'ushan0v@users.noreply.github.com',
 };
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 const repoRoot = path.resolve(projectRoot, '..');
-const poRoot = path.join(repoRoot, 'luci-app-forkop/po');
+const poRoot = path.join(repoRoot, 'luci-app-yuroray/po');
 
 function gitIdentity() {
   const read = (key) => {
@@ -204,7 +204,7 @@ function renderPo(entries, translations, language, { name }, stamp) {
 }
 
 const entries = await collectCalls();
-const potPath = path.join(poRoot, 'templates', 'forkop.pot');
+const potPath = path.join(poRoot, 'templates', 'yuroray.pot');
 const previousPot = await fs.readFile(potPath, 'utf8').catch(() => '');
 const identity =
   gitIdentity() ?? catalogIdentity(previousPot) ?? DEFAULT_IDENTITY;
@@ -219,7 +219,7 @@ await fs.writeFile(
 console.log(`${entries.length} strings -> ${path.relative(repoRoot, potPath)}`);
 
 for (const language of LANGUAGES) {
-  const poPath = path.join(poRoot, language, 'forkop.po');
+  const poPath = path.join(poRoot, language, 'yuroray.po');
   const previous = await fs.readFile(poPath, 'utf8').catch(() => '');
   const translations = parseTranslations(previous);
   await fs.mkdir(path.dirname(poPath), { recursive: true });

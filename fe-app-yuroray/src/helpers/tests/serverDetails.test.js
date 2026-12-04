@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { installLuciStubs } from './luciStubs';
-import { listClients } from '../../forkop/tabs/servers/clients';
+import { listClients } from '../../yuroray/tabs/servers/clients';
 import {
   linkCaption,
   renderDetailsContent,
   showQrModal,
   showServerDetailsModal,
-} from '../../forkop/tabs/servers/details';
+} from '../../yuroray/tabs/servers/details';
 
 function load(server = {}, clients = {}) {
   const uci = installLuciStubs({

@@ -23,7 +23,7 @@ beforeEach(() => {
 
 function addSections(list) {
   list.forEach(([type, sid, values]) => {
-    harness.uci.add('forkop', type, sid);
+    harness.uci.add('yuroray', type, sid);
     Object.assign(harness.store.get(sid), values);
   });
   harness.operations.length = 0;
@@ -31,7 +31,7 @@ function addSections(list) {
 
 function sectionGrid(providers = ALL_PROVIDERS) {
   const view = harness.bundle;
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'section');
   view.configureSectionSection(grid, {
     loadActionProvidersAvailability: () => Promise.resolve(providers),
@@ -43,7 +43,7 @@ function sectionGrid(providers = ALL_PROVIDERS) {
 
 function serverGrid() {
   const view = harness.bundle;
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'server');
   view.createServerContent(grid);
   return grid;
@@ -68,7 +68,7 @@ function widgetAnswers(grid, values) {
 
 function itemsOfType(type) {
   return harness.uci
-    .sections('forkop', type)
+    .sections('yuroray', type)
     .map((item) => item['.name'])
     .sort();
 }
@@ -251,7 +251,7 @@ describe('a list the dialog hides keeps its items', () => {
       }
 
       expect(survivingChildren()).toEqual(EVERY_CHILD);
-      expect(harness.uci.get('forkop', 'sec', 'outbound_jsons')).toBeTruthy();
+      expect(harness.uci.get('yuroray', 'sec', 'outbound_jsons')).toBeTruthy();
     },
   );
 
@@ -303,7 +303,7 @@ describe('the destinations of a section', () => {
         .then(() => option.parse('sec'))
         .catch(() => {});
     }
-    return harness.uci.get('forkop', 'sec', 'destinations');
+    return harness.uci.get('yuroray', 'sec', 'destinations');
   }
 
   it.each(FIELDS)(
@@ -368,7 +368,7 @@ describe('a subscription is named when its link is added', () => {
 
   function storedTags() {
     return harness.uci
-      .sections('forkop', 'subscription_url')
+      .sections('yuroray', 'subscription_url')
       .map((item) => item.tag);
   }
 
@@ -439,7 +439,7 @@ describe('a list the user can see owns its items', () => {
 
   it('removing one tunnel from the list removes exactly that one', async () => {
     addSections(connectionChildren());
-    harness.uci.add('forkop', 'tunnel', 'tun2');
+    harness.uci.add('yuroray', 'tunnel', 'tun2');
     Object.assign(harness.store.get('tun2'), {
       section: 'sec',
       kind: 'wireguard',
@@ -466,7 +466,7 @@ describe('a list the user can see owns its items', () => {
     const grid = sectionGrid();
     grid.cfgsections = () => ['sec'];
     await grid.load();
-    harness.uci.add('forkop', 'tunnel', 'tun2');
+    harness.uci.add('yuroray', 'tunnel', 'tun2');
     Object.assign(harness.store.get('tun2'), {
       section: 'sec',
       kind: 'wireguard',
@@ -474,7 +474,7 @@ describe('a list the user can see owns its items', () => {
       private_key: WG_KEY,
       address: ['10.8.1.10/32'],
     });
-    harness.uci.add('forkop', 'fallback_group', 'grp2');
+    harness.uci.add('yuroray', 'fallback_group', 'grp2');
     Object.assign(harness.store.get('grp2'), {
       section: 'sec',
       name: 'Fallback #2',
@@ -583,7 +583,7 @@ describe.each([
     ]);
     await parseEveryOption(sectionGrid(), 'sec');
 
-    expect(harness.uci.get('forkop', 'sec', 'dns_detour_section')).toBe(
+    expect(harness.uci.get('yuroray', 'sec', 'dns_detour_section')).toBe(
       'target',
     );
   });
@@ -605,7 +605,7 @@ describe.each([
     ]);
     await parseEveryOption(serverGrid(), 'srv');
 
-    expect(harness.uci.get('forkop', 'srv', 'routing_section')).toBe('target');
+    expect(harness.uci.get('yuroray', 'srv', 'routing_section')).toBe('target');
   });
 
   it("on a server account's own routing section", async () => {
@@ -630,7 +630,7 @@ describe.each([
     const result = await dialog.save().catch(() => ({ saved: false }));
 
     expect(result.saved, 'the account dialog refused to save').toBe(true);
-    expect(harness.uci.get('forkop', 'cl1', 'routing_section')).toBe('target');
+    expect(harness.uci.get('yuroray', 'cl1', 'routing_section')).toBe('target');
   });
 
   it('on a server tailscale detour', async () => {
@@ -656,7 +656,7 @@ describe.each([
     ]);
     await parseEveryOption(serverGrid(), 'srv');
 
-    expect(harness.uci.get('forkop', 'srv', 'tailscale_detour_section')).toBe(
+    expect(harness.uci.get('yuroray', 'srv', 'tailscale_detour_section')).toBe(
       'target',
     );
   });
@@ -678,7 +678,7 @@ describe.each([
       LIVE_SECTION,
       ...extra,
     ]);
-    const map = new harness.form.Map('forkop');
+    const map = new harness.form.Map('yuroray');
     const settingsSection = map.section(harness.form.NamedSection, 'settings');
     harness.bundle.createSettingsContent(settingsSection, {
       loaded: true,
@@ -690,7 +690,7 @@ describe.each([
       'dns_detour_section',
       'download_lists_via_proxy_section',
     ]) {
-      expect(harness.uci.get('forkop', 'settings', name), name).toBe('target');
+      expect(harness.uci.get('yuroray', 'settings', name), name).toBe('target');
     }
   });
 
@@ -800,7 +800,7 @@ describe.each([
     const result = await dialog.save().catch(() => ({ saved: false }));
 
     expect(result.saved, `the ${type} dialog refused to save`).toBe(true);
-    expect(harness.uci.get('forkop', 'item', key)).toBe('target');
+    expect(harness.uci.get('yuroray', 'item', key)).toBe('target');
   });
 });
 
@@ -834,7 +834,7 @@ it('a DNS detour survives a target whose provider is not installed', async () =>
   ]);
   await parseEveryOption(sectionGrid(NO_PROVIDERS), 'sec');
 
-  expect(harness.uci.get('forkop', 'sec', 'dns_detour_section')).toBe('target');
+  expect(harness.uci.get('yuroray', 'sec', 'dns_detour_section')).toBe('target');
 });
 
 describe.each([
@@ -862,11 +862,11 @@ describe.each([
     });
 
     it('keeps its action', () => {
-      expect(harness.uci.get('forkop', 'sec', 'action')).toBe(action);
+      expect(harness.uci.get('yuroray', 'sec', 'action')).toBe(action);
     });
 
     it('keeps its strategy', () => {
-      expect(harness.uci.get('forkop', 'sec', field)).toBeTruthy();
+      expect(harness.uci.get('yuroray', 'sec', field)).toBeTruthy();
     });
   },
 );
@@ -885,7 +885,7 @@ it('adding a subscription writes no option nothing reads', async () => {
     .catch(() => {});
 
   const added = harness.uci
-    .sections('forkop', 'subscription_url')
+    .sections('yuroray', 'subscription_url')
     .find((item) => item.url === 'https://example.com/new');
   expect(added, 'no subscription section was created').toBeTruthy();
   expect(added.user_agent).toBeUndefined();

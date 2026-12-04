@@ -8,7 +8,7 @@ let harness;
 beforeEach(() => {
   harness = createHarness();
   harness.bundle.setCoreFeatures(coreFeatures());
-  harness.uci.add('forkop', 'section', 'sec');
+  harness.uci.add('yuroray', 'section', 'sec');
   Object.assign(harness.store.get('sec'), {
     action: 'connection',
     enabled: '1',
@@ -20,7 +20,7 @@ const option = (section, name) =>
   section.children.find((child) => child.option === name);
 
 async function pressGenerate() {
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const sections = map.section(harness.form.GridSection, 'section');
   delete sections.load;
   harness.bundle.createSectionContent(sections);
@@ -82,7 +82,7 @@ describe('the WARP profile button', () => {
     await pressGenerate();
 
     expect(harness.notifications).toEqual([
-      { title: 'Forkop Error', text: 'XHR request timed out', kind: 'error' },
+      { title: 'Yuroray Error', text: 'XHR request timed out', kind: 'error' },
     ]);
   });
 });

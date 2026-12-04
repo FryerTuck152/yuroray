@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../constants';
 import { nextSectionId } from '../cbi/childItems';
 import { getRuleEditButtonText } from '../cbi/grid';
 import { clearSharedChildPendingSettings } from '../cbi/itemSettings';
@@ -71,11 +71,11 @@ export function configureGridSection(
   sectionRef.rowcolors = true;
   sectionRef.nodescriptions = true;
   sectionRef.modaltitle = function (section_id: string) {
-    const label = uci.get(FORKOP_UCI_PACKAGE, section_id, 'label');
+    const label = uci.get(YURORAY_UCI_PACKAGE, section_id, 'label');
     return section_id ? `${title}: ${label || section_id}` : addTitle;
   };
   sectionRef.sectiontitle = function (section_id: string) {
-    return uci.get(FORKOP_UCI_PACKAGE, section_id, 'label') || section_id;
+    return uci.get(YURORAY_UCI_PACKAGE, section_id, 'label') || section_id;
   };
   sectionRef.renderSectionAdd = function (extraClass?: string) {
     return renderSectionAdd(sectionRef, extraClass);

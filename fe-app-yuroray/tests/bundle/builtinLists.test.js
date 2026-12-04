@@ -9,14 +9,14 @@ beforeEach(() => {
 });
 
 async function builtinListsOption() {
-  harness.uci.add('forkop', 'section', 'section_probe');
+  harness.uci.add('yuroray', 'section', 'section_probe');
   Object.assign(harness.store.get('section_probe'), {
     action: 'connection',
     enabled: '1',
     label: 'Probe',
     community_lists: ['ru_only'],
   });
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'section');
   harness.bundle.createSectionContent(grid);
   grid.cfgsections = () => ['section_probe'];

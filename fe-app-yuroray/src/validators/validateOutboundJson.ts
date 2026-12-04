@@ -1,7 +1,7 @@
 import { message } from './messages';
 import { Check } from './types';
 
-// sing-box judges the outbound and logs what it refuses; Forkop needs only the tag.
+// sing-box judges the outbound and logs what it refuses; Yuroray needs only the tag.
 export function validateOutboundJson(
   value: string,
   usedTags: string[] = [],

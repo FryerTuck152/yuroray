@@ -10,16 +10,16 @@ import {
   missingCoreTags,
   setCoreFeatures,
   validateCoreFeature,
-} from '../src/forkop/services/coreFeatures.service';
-import { applyUiStateToStore } from '../src/forkop/services/uiState.service';
+} from '../src/yuroray/services/coreFeatures.service';
+import { applyUiStateToStore } from '../src/yuroray/services/uiState.service';
 import {
   coreFilterTypeChoices,
   sectionMissingCoreFeatures,
-} from '../src/forkop/tabs/sections/coreSupport';
+} from '../src/yuroray/tabs/sections/coreSupport';
 import {
   groupTypeChoices,
   providerTypeChoices,
-} from '../src/forkop/tabs/sections/providers';
+} from '../src/yuroray/tabs/sections/providers';
 import { installUciStub } from '../src/helpers/tests/luciStubs';
 
 afterEach(() => setCoreFeatures(null));
@@ -86,7 +86,7 @@ describe('the runtime feed', () => {
   it('carries the report in, and a CLI answer without one leaves it', () => {
     const state = (core) => ({
       service: {
-        forkop: { running: 1, enabled: 1, status: 'running', busy: null },
+        yuroray: { running: 1, enabled: 1, status: 'running', busy: null },
         sing_box: { running: 1, enabled: 1, status: 'running' },
       },
       capabilities: { server_inbounds_enabled_count: 0, core },

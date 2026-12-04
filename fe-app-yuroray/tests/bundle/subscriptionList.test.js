@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { coreFeatures } from '../lib/coreFeatures.js';
 import { createHarness } from '../lib/luciForm.js';
 
-const DEFAULT_HEADERS = ['User-Agent: forkop-test'];
+const DEFAULT_HEADERS = ['User-Agent: yuroray-test'];
 
 let harness;
 
@@ -12,7 +12,7 @@ beforeEach(() => {
   harness.bundle.setCoreFeatures(coreFeatures());
   harness.commands.get_subscription_default_headers = () =>
     Promise.resolve({ code: 0, stdout: JSON.stringify(DEFAULT_HEADERS) });
-  harness.uci.add('forkop', 'section', 'sec');
+  harness.uci.add('yuroray', 'section', 'sec');
   Object.assign(harness.store.get('sec'), {
     action: 'connection',
     enabled: '1',
@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 
 function subscriptionList() {
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'section');
   delete grid.load;
   harness.bundle.createSectionContent(grid);
@@ -36,7 +36,7 @@ function paste(list, values, source) {
 }
 
 function storeSubscription(id, values) {
-  harness.uci.add('forkop', 'subscription_url', id);
+  harness.uci.add('yuroray', 'subscription_url', id);
   Object.assign(harness.store.get(id), { section: 'sec', ...values });
 }
 
@@ -71,7 +71,7 @@ describe('the subscription list', () => {
     const list = subscriptionList();
     const values = [];
     list.formvalue = () => values.slice();
-    const labels = ['https://a.example/sub', '/etc/forkop/b.txt'].map(
+    const labels = ['https://a.example/sub', '/etc/yuroray/b.txt'].map(
       (source) => paste(list, values, source),
     );
 
@@ -79,7 +79,7 @@ describe('the subscription list', () => {
   });
 
   it('adds the same address twice as two subscriptions', async () => {
-    const map = new harness.form.Map('forkop');
+    const map = new harness.form.Map('yuroray');
     const grid = map.section(harness.form.GridSection, 'section');
     harness.bundle.configureSectionSection(grid);
     harness.bundle.createSectionContent(grid);
@@ -101,7 +101,7 @@ describe('the subscription list', () => {
 
     expect(
       harness.uci
-        .sections('forkop', 'subscription_url')
+        .sections('yuroray', 'subscription_url')
         .map(({ section, url, tag, header }) => ({
           section,
           url,
@@ -141,11 +141,11 @@ describe('the address in the subscription dialog', () => {
   it('drops what only a URL is fetched with when it becomes a local file', async () => {
     storeSubscription('sub_a', REMOTE);
     const dialog = await openSubscription('sub_a');
-    dialog.set('url', '/etc/forkop/sub.txt');
+    dialog.set('url', '/etc/yuroray/sub.txt');
 
     expect((await dialog.save()).saved).toBe(true);
     const stored = harness.store.get('sub_a');
-    expect(stored.url).toBe('/etc/forkop/sub.txt');
+    expect(stored.url).toBe('/etc/yuroray/sub.txt');
     for (const key of [
       'subscription_update_enabled',
       'subscription_update_interval',
@@ -159,7 +159,7 @@ describe('the address in the subscription dialog', () => {
 
   it('gives a local file that becomes a URL the defaults a new one gets', async () => {
     storeSubscription('sub_a', {
-      url: '/etc/forkop/sub.txt',
+      url: '/etc/yuroray/sub.txt',
       tag: 'sub1',
       server_filter_mode: 'all',
     });

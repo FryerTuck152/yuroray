@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   getLogNotificationKey,
-  getForkopLogNotification,
+  getYurorayLogNotification,
   isErrorLogLine,
   LogNotificationDeduper,
 } from '../logNotificationDeduper.service';
@@ -36,10 +36,10 @@ class MemoryStorage implements Storage {
 }
 
 describe('LogNotificationDeduper', () => {
-  it('accepts only Forkop errors', () => {
-    expect(isErrorLogLine('forkop: [info] ok')).toBe(false);
-    expect(isErrorLogLine('forkop: [error] failed')).toBe(true);
-    expect(isErrorLogLine('forkop: [warn] retrying what [error] said')).toBe(
+  it('accepts only Yuroray errors', () => {
+    expect(isErrorLogLine('yuroray: [info] ok')).toBe(false);
+    expect(isErrorLogLine('yuroray: [error] failed')).toBe(true);
+    expect(isErrorLogLine('yuroray: [warn] retrying what [error] said')).toBe(
       false,
     );
     expect(isErrorLogLine('sing-box[123]: [error] dial failed')).toBe(false);
@@ -48,18 +48,18 @@ describe('LogNotificationDeduper', () => {
         'daemon.err sing-box[123]: ERROR[0000] connection: dial failed',
       ),
     ).toBe(false);
-    expect(getForkopLogNotification('forkop: [info] ok')).toBeNull();
+    expect(getYurorayLogNotification('yuroray: [info] ok')).toBeNull();
     expect(
-      getForkopLogNotification(
-        'Tue Sep 29 02:38:25 2026 user.err forkop: [error] Failed to reload sing-box',
+      getYurorayLogNotification(
+        'Tue Sep 29 02:38:25 2026 user.err yuroray: [error] Failed to reload sing-box',
       ),
     ).toEqual({
       kind: 'error',
-      line: 'Tue Sep 29 02:38:25 2026 user.err forkop: [error] Failed to reload sing-box',
+      line: 'Tue Sep 29 02:38:25 2026 user.err yuroray: [error] Failed to reload sing-box',
       message: 'Failed to reload sing-box',
     });
     expect(
-      getForkopLogNotification('sing-box[123]: [error] dial failed'),
+      getYurorayLogNotification('sing-box[123]: [error] dial failed'),
     ).toBeNull();
   });
 
@@ -67,38 +67,38 @@ describe('LogNotificationDeduper', () => {
     const storage = new MemoryStorage();
     const first = new LogNotificationDeduper(storage);
 
-    expect(first.shouldNotify('forkop: [error] failed')).toBe(true);
-    expect(first.shouldNotify('forkop: [error] failed')).toBe(false);
-    expect(first.shouldNotify('forkop: [error] another failure')).toBe(true);
+    expect(first.shouldNotify('yuroray: [error] failed')).toBe(true);
+    expect(first.shouldNotify('yuroray: [error] failed')).toBe(false);
+    expect(first.shouldNotify('yuroray: [error] another failure')).toBe(true);
     expect(first.shouldNotify('sing-box[123]: [error] dial failed')).toBe(
       false,
     );
 
     const afterReload = new LogNotificationDeduper(storage);
 
-    expect(afterReload.shouldNotify('forkop: [error] failed')).toBe(false);
-    expect(afterReload.shouldNotify('forkop: [error] a later failure')).toBe(
+    expect(afterReload.shouldNotify('yuroray: [error] failed')).toBe(false);
+    expect(afterReload.shouldNotify('yuroray: [error] a later failure')).toBe(
       true,
     );
   });
 
   it('keeps the full log line as the replay key', () => {
-    expect(getLogNotificationKey('  Jun 06 forkop: [error] failed  ')).toBe(
-      'Jun 06 forkop: [error] failed',
+    expect(getLogNotificationKey('  Jun 06 yuroray: [error] failed  ')).toBe(
+      'Jun 06 yuroray: [error] failed',
     );
   });
 
   it('remembers only the latest lines it showed', () => {
     const storage = new MemoryStorage();
     const deduper = new LogNotificationDeduper(storage);
-    const line = (index: number) => `forkop: [error] failure ${index}`;
+    const line = (index: number) => `yuroray: [error] failure ${index}`;
 
     for (let index = 0; index <= 500; index++) {
       deduper.shouldNotify(line(index));
     }
 
     const stored = JSON.parse(
-      storage.getItem('forkop:shown-log-error-notifications:v1') || '[]',
+      storage.getItem('yuroray:shown-log-error-notifications:v1') || '[]',
     );
     expect(stored).toHaveLength(500);
     expect(stored[0]).toBe(line(1));

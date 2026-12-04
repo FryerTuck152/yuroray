@@ -1,9 +1,9 @@
 import { callUbus } from '../../helpers/callUbus';
 import { logger } from './logger.service';
 import {
-  FORKOP_CALL_TIMEOUT_MS,
-  FORKOP_SERVICE_OBJECT,
-} from './forkopWaitTransport';
+  YURORAY_CALL_TIMEOUT_MS,
+  YURORAY_SERVICE_OBJECT,
+} from './yurorayWaitTransport';
 
 // The state service reads the log tail once for every tab and hands out lines by cursor, on the
 // page's one parked request.
@@ -14,12 +14,12 @@ let cursor: number | undefined;
 let onLine: (line: string) => void = () => {};
 
 // Undefined until the feed knows where the log stands; until then the wait asks for no lines.
-export function getForkopLogCursor() {
+export function getYurorayLogCursor() {
   return cursor;
 }
 
 // A page taking over from the one LuCI just reloaded continues from its cursor.
-export function startForkopLogFeed(
+export function startYurorayLogFeed(
   onNewLog: (line: string) => void,
   resumeFrom = 0,
 ) {
@@ -35,15 +35,15 @@ export function startForkopLogFeed(
 }
 
 // The feed starts where the log stands: lines already in the buffer are history.
-export async function placeForkopLogFeed() {
+export async function placeYurorayLogFeed() {
   if (!started || cursor !== undefined) {
     return;
   }
 
   const response = await callUbus<LogReply>({
-    object: FORKOP_SERVICE_OBJECT,
+    object: YURORAY_SERVICE_OBJECT,
     method: 'logs',
-    timeoutMs: FORKOP_CALL_TIMEOUT_MS,
+    timeoutMs: YURORAY_CALL_TIMEOUT_MS,
   });
 
   if (response.success) {
@@ -55,7 +55,7 @@ export async function placeForkopLogFeed() {
 }
 
 // What a state wait sent with the feed's cursor brought back.
-export function takeForkopLogLines(reply: LogReply) {
+export function takeYurorayLogLines(reply: LogReply) {
   if (cursor === undefined || typeof reply.cursor !== 'number') {
     return;
   }

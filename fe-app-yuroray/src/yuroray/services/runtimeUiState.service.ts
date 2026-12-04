@@ -1,22 +1,22 @@
 import { callUbus } from '../../helpers/callUbus';
 import { isDocumentVisible } from '../../helpers/isDocumentVisible';
-import { ForkopShellMethods } from '../methods';
+import { YurorayShellMethods } from '../methods';
 import { getLocalActionOverlay } from './localActionOverlay.service';
-import { Forkop } from '../types';
+import { Yuroray } from '../types';
 import { logger } from './logger.service';
 import {
-  FORKOP_CALL_TIMEOUT_MS,
-  FORKOP_SERVICE_OBJECT,
-  FORKOP_WAIT_RETRY_MS,
-  FORKOP_WAIT_TIMEOUT_MS,
-} from './forkopWaitTransport';
+  YURORAY_CALL_TIMEOUT_MS,
+  YURORAY_SERVICE_OBJECT,
+  YURORAY_WAIT_RETRY_MS,
+  YURORAY_WAIT_TIMEOUT_MS,
+} from './yurorayWaitTransport';
 import { applyUiStateToStore, markUiStateUnavailable } from './uiState.service';
 import {
-  getForkopLogCursor,
-  placeForkopLogFeed,
-  takeForkopLogLines,
-} from './forkopLogFeed.service';
-import type { LogReply } from './forkopLogFeed.service';
+  getYurorayLogCursor,
+  placeYurorayLogFeed,
+  takeYurorayLogLines,
+} from './yurorayLogFeed.service';
+import type { LogReply } from './yurorayLogFeed.service';
 
 const RUNTIME_UI_STATE_REFRESH_MIN_INTERVAL_MS = 500;
 const RUNTIME_UI_STATE_IDLE_POLL_INTERVAL_MS = 10000;
@@ -24,14 +24,14 @@ const RUNTIME_UI_STATE_ACTIVE_POLL_INTERVAL_MS = 1000;
 // An upgrade or a crash removes the state service for seconds, not for the life of the page.
 const STATE_SERVICE_RETRY_MS = 30000;
 
-type RuntimeUiStateListener = (uiState: Forkop.UiState) => void;
+type RuntimeUiStateListener = (uiState: Yuroray.UiState) => void;
 type StateTransport = 'unknown' | 'ubus' | 'cli';
-type UbusState = Forkop.UiState & { revision?: number };
+type UbusState = Yuroray.UiState & { revision?: number };
 
-let runtimeUiStateRefreshPromise: Promise<Forkop.UiState | undefined> | null =
+let runtimeUiStateRefreshPromise: Promise<Yuroray.UiState | undefined> | null =
   null;
 let lastRuntimeUiStateRefreshAt = 0;
-let lastRuntimeUiState: Forkop.UiState | undefined;
+let lastRuntimeUiState: Yuroray.UiState | undefined;
 let runtimeStateResumeRefreshRegistered = false;
 let runtimeStatePollTimer: ReturnType<typeof setTimeout> | null = null;
 let runtimeStatePollingStarted = false;
@@ -44,21 +44,21 @@ let waitLoopRunning = false;
 let waitLoopStop = false;
 const runtimeUiStateListeners = new Set<RuntimeUiStateListener>();
 
-function hasRunningAction(uiState: Forkop.UiState) {
+function hasRunningAction(uiState: Yuroray.UiState) {
   return (
-    Boolean(uiState.service.forkop.busy) ||
+    Boolean(uiState.service.yuroray.busy) ||
     uiState.actions.service.some((action) => action.running)
   );
 }
 
 // Only the polling transport needs this: transitions come in bursts, so a changed read keeps the
 // active interval for the next one.
-function stateSignature(uiState: Forkop.UiState) {
-  const forkop = uiState.service.forkop;
+function stateSignature(uiState: Yuroray.UiState) {
+  const yuroray = uiState.service.yuroray;
   return [
-    forkop.running,
-    forkop.enabled,
-    forkop.busy || '',
+    yuroray.running,
+    yuroray.enabled,
+    yuroray.busy || '',
     uiState.service.sing_box.running,
     uiState.actions.service.filter((action) => action.running).length,
   ].join('|');
@@ -79,7 +79,7 @@ function getNextPollDelay() {
     : RUNTIME_UI_STATE_IDLE_POLL_INTERVAL_MS;
 }
 
-function notifyRuntimeUiStateListeners(uiState: Forkop.UiState) {
+function notifyRuntimeUiStateListeners(uiState: Yuroray.UiState) {
   for (const listener of runtimeUiStateListeners) {
     try {
       listener(uiState);
@@ -89,7 +89,7 @@ function notifyRuntimeUiStateListeners(uiState: Forkop.UiState) {
   }
 }
 
-function applyState(uiState: Forkop.UiState) {
+function applyState(uiState: Yuroray.UiState) {
   applyUiStateToStore(uiState);
   lastRuntimeUiState = uiState;
 
@@ -106,7 +106,7 @@ function adoptUbusState(value: UbusState) {
     stateRevision = value.revision;
   }
 
-  const uiState: Forkop.UiState = {
+  const uiState: Yuroray.UiState = {
     service: value.service,
     capabilities: value.capabilities,
     actions: value.actions,
@@ -125,12 +125,12 @@ function useCli(reason: string) {
 
 async function readState(
   recompute: boolean,
-): Promise<Forkop.UiState | undefined> {
+): Promise<Yuroray.UiState | undefined> {
   if (transport !== 'cli' || Date.now() >= stateServiceRetryAt) {
     const response = await callUbus<UbusState>({
-      object: FORKOP_SERVICE_OBJECT,
+      object: YURORAY_SERVICE_OBJECT,
       method: recompute ? 'refresh' : 'state',
-      timeoutMs: FORKOP_CALL_TIMEOUT_MS,
+      timeoutMs: YURORAY_CALL_TIMEOUT_MS,
     });
 
     if (response.success) {
@@ -146,7 +146,7 @@ async function readState(
     useCli(response.message);
   }
 
-  const response = await ForkopShellMethods.getUiState();
+  const response = await YurorayShellMethods.getUiState();
   if (!response.success) {
     // The CLI was the last transport left, so the state is reported unknown.
     markUiStateUnavailable();
@@ -160,7 +160,7 @@ async function readState(
 // `force` skips the poll throttle and asks the state service for a fresh computation.
 export async function refreshRuntimeUiState({
   force = false,
-}: { force?: boolean } = {}): Promise<Forkop.UiState | undefined> {
+}: { force?: boolean } = {}): Promise<Yuroray.UiState | undefined> {
   if (!isDocumentVisible()) {
     return undefined;
   }
@@ -233,16 +233,16 @@ async function runWaitLoop() {
 
   try {
     while (!waitLoopStop && isDocumentVisible() && transport === 'ubus') {
-      await placeForkopLogFeed();
-      const cursor = getForkopLogCursor();
+      await placeYurorayLogFeed();
+      const cursor = getYurorayLogCursor();
       const response = await callUbus<UbusState & LogReply>({
-        object: FORKOP_SERVICE_OBJECT,
+        object: YURORAY_SERVICE_OBJECT,
         method: 'state_wait',
         params:
           cursor === undefined
             ? { revision: stateRevision }
             : { revision: stateRevision, cursor },
-        timeoutMs: FORKOP_WAIT_TIMEOUT_MS,
+        timeoutMs: YURORAY_WAIT_TIMEOUT_MS,
         nobatch: true,
       });
 
@@ -252,7 +252,7 @@ async function runWaitLoop() {
 
       if (response.success) {
         adoptUbusState(response.data);
-        takeForkopLogLines(response.data);
+        takeYurorayLogLines(response.data);
         continue;
       }
 
@@ -262,7 +262,7 @@ async function runWaitLoop() {
       }
 
       logger.error('[RUNTIME_UI_STATE]', 'state wait failed', response.message);
-      await new Promise((resolve) => setTimeout(resolve, FORKOP_WAIT_RETRY_MS));
+      await new Promise((resolve) => setTimeout(resolve, YURORAY_WAIT_RETRY_MS));
     }
   } finally {
     waitLoopRunning = false;

@@ -4,7 +4,7 @@ export const GRID_SWITCH_COLUMN_WIDTH = '6rem';
 
 export const GRID_KIND_COLUMN_WIDTH = '8rem';
 
-// LuCI's catalog translates "Edit" as "Редактировать", too long for a table cell, so a Forkop
+// LuCI's catalog translates "Edit" as "Редактировать", too long for a table cell, so a Yuroray
 // msgid carries the short word; the English text is written out for when the msgid comes back
 // untranslated.
 export function getRuleEditButtonText() {

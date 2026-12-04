@@ -1,4 +1,4 @@
-import { Forkop } from '../types';
+import { Yuroray } from '../types';
 
 function jsonStableStringify<T, V>(obj: T): string {
   return JSON.stringify(obj, (_, value) => {
@@ -156,22 +156,22 @@ export interface StoreType {
     failed: boolean;
     data: {
       singbox: number;
-      forkopRunning: number;
-      forkopEnabled: number;
-      forkopBusy: Forkop.ServiceBusy | null;
+      yurorayRunning: number;
+      yurorayEnabled: number;
+      yurorayBusy: Yuroray.ServiceBusy | null;
     };
   };
   sectionsWidget: {
     loading: boolean;
     failed: boolean;
-    data: Forkop.OutboundGroup[];
+    data: Yuroray.OutboundGroup[];
     hasRemoteLists: boolean;
   };
   diagnosticsRunAction: {
     loading: boolean;
     // What the last finished run found, which a report is built from, until
     // the result goes stale.
-    finished: { service?: Forkop.ServiceCheckResult } | null;
+    finished: { service?: Yuroray.ServiceCheckResult } | null;
   };
   diagnosticsChecks: Array<IDiagnosticsChecksStoreItem>;
   diagnosticsActions: {
@@ -186,7 +186,7 @@ export interface StoreType {
     loading: boolean;
     loaded: boolean;
     capabilitiesLoaded: boolean;
-    forkop_version: string;
+    yuroray_version: string;
     luci_app_version: string;
     sing_box_version: string;
     sing_box_variant: string;
@@ -227,9 +227,9 @@ const initialStore: StoreType = {
     failed: false,
     data: {
       singbox: 0,
-      forkopRunning: 0,
-      forkopEnabled: 0,
-      forkopBusy: null,
+      yurorayRunning: 0,
+      yurorayEnabled: 0,
+      yurorayBusy: null,
     },
   },
   sectionsWidget: {
@@ -252,7 +252,7 @@ const initialStore: StoreType = {
     loading: false,
     loaded: false,
     capabilitiesLoaded: false,
-    forkop_version: '',
+    yuroray_version: '',
     luci_app_version: '',
     sing_box_version: '',
     sing_box_variant: '',

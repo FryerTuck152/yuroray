@@ -17,7 +17,7 @@ beforeEach(() => {
   previousUci = globals.uci;
   globals.uci = {
     get: (packageName: string, sectionId: string) => {
-      expect(packageName).toBe('forkop');
+      expect(packageName).toBe('yuroray');
       return stored.has(sectionId) ? { '.name': sectionId } : null;
     },
   };

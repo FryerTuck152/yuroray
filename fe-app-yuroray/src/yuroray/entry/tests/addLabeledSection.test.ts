@@ -14,7 +14,7 @@ function grid(
   const sectionRef = {
     sectiontype,
     map: {
-      config: 'forkop',
+      config: 'yuroray',
       data: {
         sections: (_config: string, type: string) =>
           Object.entries(stored)

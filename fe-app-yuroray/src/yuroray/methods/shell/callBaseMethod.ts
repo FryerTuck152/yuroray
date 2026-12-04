@@ -1,16 +1,16 @@
 import { executeShellCommand } from '../../../helpers/executeShellCommand';
-import { Forkop } from '../../types';
+import { Yuroray } from '../../types';
 
 interface CallBaseMethodOptions {
   timeout?: number | null;
 }
 
 export async function callBaseMethod<T>(
-  method: Forkop.AvailableMethods,
+  method: Yuroray.AvailableMethods,
   args: string[] = [],
   command: string = '/usr/bin/yuroray',
   options: CallBaseMethodOptions = {},
-): Promise<Forkop.MethodResponse<T>> {
+): Promise<Yuroray.MethodResponse<T>> {
   try {
     const response = await executeShellCommand({
       command,

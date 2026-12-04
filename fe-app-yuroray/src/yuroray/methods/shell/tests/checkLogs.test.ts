@@ -15,7 +15,7 @@ vi.mock('../../../../helpers/callUbus', () => ({
 
 const UNAVAILABLE = { success: false, message: 'gone', unavailable: true };
 
-describe('ForkopShellMethods.checkLogs', () => {
+describe('YurorayShellMethods.checkLogs', () => {
   beforeEach(() => {
     mocks.executeShellCommand.mockReset();
     mocks.callUbus.mockReset();
@@ -23,7 +23,7 @@ describe('ForkopShellMethods.checkLogs', () => {
   });
 
   async function methods() {
-    return (await import('..')).ForkopShellMethods;
+    return (await import('..')).YurorayShellMethods;
   }
 
   it('reads the whole log from the state service only once a line arrived', async () => {

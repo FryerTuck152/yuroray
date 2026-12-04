@@ -1,4 +1,4 @@
-import { ForkopShellMethods } from '../methods';
+import { YurorayShellMethods } from '../methods';
 import { logger } from './logger.service';
 import { store, StoreType } from './store.service';
 
@@ -6,7 +6,7 @@ const UNKNOWN_SYSTEM_INFO: StoreType['diagnosticsSystemInfo'] = {
   loading: false,
   loaded: false,
   capabilitiesLoaded: false,
-  forkop_version: _('unknown'),
+  yuroray_version: _('unknown'),
   luci_app_version: _('unknown'),
   sing_box_version: _('unknown'),
   sing_box_variant: '',
@@ -55,7 +55,7 @@ export async function ensureSystemInfo({
 
   const promise = (async () => {
     try {
-      const systemInfo = await ForkopShellMethods.getSystemInfo();
+      const systemInfo = await YurorayShellMethods.getSystemInfo();
 
       if (requestId !== latestSystemInfoRequestId) {
         return store.get().diagnosticsSystemInfo;

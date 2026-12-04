@@ -1,7 +1,7 @@
 import {
   DOMAIN_LIST_INCLUDES,
   DOMAIN_LIST_OPTIONS,
-  FORKOP_UCI_PACKAGE,
+  YURORAY_UCI_PACKAGE,
 } from '../../../constants';
 import { showToast } from '../../../helpers/showToast';
 import { message } from '../../../validators/messages';
@@ -245,11 +245,11 @@ export function writeCustomRulesetReferences(
     refs.filter((value: string) => !subnetRefSet.has(value)),
   );
   writeListOption(section_id, 'rule_set_with_subnets', subnetRefs);
-  uci.unset(FORKOP_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
+  uci.unset(YURORAY_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
 }
 
 export function writeDnsRulesetReferences(section_id: string, values: unknown) {
   writeListOption(section_id, 'rule_set', uniqueDynamicListItems(values));
-  uci.unset(FORKOP_UCI_PACKAGE, section_id, 'rule_set_with_subnets');
-  uci.unset(FORKOP_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
+  uci.unset(YURORAY_UCI_PACKAGE, section_id, 'rule_set_with_subnets');
+  uci.unset(YURORAY_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
 }

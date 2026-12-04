@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { qrSvgDataUri } from '../../forkop/tabs/servers/qr';
+import { qrSvgDataUri } from '../../yuroray/tabs/servers/qr';
 
 function load() {
   return { qrSvgDataUri };

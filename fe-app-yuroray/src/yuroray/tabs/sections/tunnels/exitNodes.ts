@@ -1,4 +1,4 @@
-import { CustomForkopMethods } from '../../../methods';
+import { CustomYurorayMethods } from '../../../methods';
 import { ClashAPI } from '../../../types';
 
 export interface TunnelExitNodes {
@@ -18,8 +18,8 @@ async function loadTunnelExitNodes(
   tunnelId: string,
 ): Promise<TunnelExitNodes> {
   const [applied, response] = await Promise.all([
-    CustomForkopMethods.getConfigSections().catch(() => []),
-    CustomForkopMethods.getClashApiTailscale(),
+    CustomYurorayMethods.getConfigSections().catch(() => []),
+    CustomYurorayMethods.getClashApiTailscale(),
   ]);
   const section = applied.find((item) => item['.name'] === sectionId);
   const tunnel = applied.find((item) => item['.name'] === tunnelId);

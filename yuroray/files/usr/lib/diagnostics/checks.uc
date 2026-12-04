@@ -118,10 +118,63 @@ function service() {
     };
 }
 
+function dns_query_doh(domain, url) {
+    let sep = index(url, "?") >= 0 ? "&" : "?";
+    let query_url = url + sep + "name=" + domain + "&type=A";
+    let t0 = clock();
+    let raw = "";
+    if (exec.ok([ "sh", "-c", "command -v curl" ])) {
+        raw = output([ "curl", "-fsS", "--max-time", "4", "-H", "accept: application/dns-json", query_url ]);
+    }
+    else {
+        raw = output([ "uclient-fetch", "-q", "-T", "4", "--header", "Accept: application/dns-json", "-O", "-", query_url ]);
+    }
+    let t1 = clock();
+    let ms = int((t1[0] - t0[0]) * 1000 + (t1[1] - t0[1]) / 1000000);
+    let parsed = common.parse_json(raw);
+    let addrs = [];
+    if (type(parsed) == "object" && type(parsed.Answer) == "array") {
+        for (let ans in parsed.Answer) {
+            if (int(ans?.type || 0) == 1 && ans?.data)
+                push(addrs, common.as_string(ans.data));
+        }
+    }
+    return {
+        answered: length(addrs) > 0,
+        status: length(addrs) > 0 ? join(", ", addrs) : "DoH Timeout / Blocked",
+        ms,
+        resolved: addrs
+    };
+}
+
 function dns_query_server(domain, servers) {
+    let plain_servers = [];
+    let doh_servers = [];
+    for (let s in (servers ?? [])) {
+        s = trim(common.as_string(s));
+        if (s == "")
+            continue;
+        if (substr(s, 0, 8) == "https://" || substr(s, 0, 14) == "https+local://")
+            push(doh_servers, replace(s, /^https\+local:\/\//, "https://"));
+        else if (substr(s, 0, 6) == "udp://")
+            push(plain_servers, substr(s, 6));
+        else if (index(s, "://") < 0)
+            push(plain_servers, s);
+    }
+
+    if (length(plain_servers) == 0 && length(doh_servers) > 0) {
+        let last = null;
+        for (let url in doh_servers) {
+            last = dns_query_doh(domain, url);
+            if (last.answered)
+                return last;
+        }
+        return last;
+    }
+
     let opts = { type: [ "A" ], timeout: 2500, retries: 1 };
-    if (type(servers) == "array" && length(servers) > 0)
-        opts.nameserver = servers;
+    if (length(plain_servers) > 0)
+        opts.nameserver = plain_servers;
     let t0 = clock();
     let reply = resolv.query([ domain ], opts);
     let t1 = clock();

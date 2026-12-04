@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { installUciStub } from './luciStubs';
-import { missingConnectionOutbound } from '../../forkop/tabs/sections/references';
-import { missingFilterSelectionMessage } from '../../forkop/tabs/sections/serverFilters';
+import { missingConnectionOutbound } from '../../yuroray/tabs/sections/references';
+import { missingFilterSelectionMessage } from '../../yuroray/tabs/sections/serverFilters';
 
 function load() {
   installUciStub();

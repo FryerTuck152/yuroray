@@ -8,7 +8,7 @@ const WG_KEY = 'zz5/p+jwYqPFlg9mWcOP5ad8xXa4XfOOlrzouVD6E1w=';
 let harness;
 
 function add(type, sid, values) {
-  harness.uci.add('forkop', type, sid);
+  harness.uci.add('yuroray', type, sid);
   Object.assign(harness.store.get(sid), values);
 }
 
@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 function list(name) {
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const grid = map.section(harness.form.GridSection, 'section');
   delete grid.load;
   harness.bundle.createSectionContent(grid);
@@ -55,7 +55,7 @@ const ITEMS = [
     'a subscription',
     'subscription_url',
     'subscription_url',
-    { url: '/etc/forkop/sub.txt', tag: 'sub1', server_filter_mode: 'all' },
+    { url: '/etc/yuroray/sub.txt', tag: 'sub1', server_filter_mode: 'all' },
   ],
   [
     'a WARP tunnel',
@@ -128,7 +128,7 @@ it('a pasted link keeps its cascade once the section is saved', async () => {
 
   await links.parse('sec');
 
-  const [stored] = harness.uci.sections('forkop', 'connection_link');
+  const [stored] = harness.uci.sections('yuroray', 'connection_link');
   expect(stored).toMatchObject({ uri: link, name: 'A', detour_section: 'hop' });
   expect(stored._cascade).toBeUndefined();
 });

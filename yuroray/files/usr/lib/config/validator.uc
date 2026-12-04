@@ -62,7 +62,7 @@ function validate_sections(sections, errors) {
 
         let links = connections.connection_links(sec);
         for (let item in links) {
-            let link = trim(option(item, "link", ""));
+            let link = trim(option(item, "uri", "")) || trim(option(item, "link", ""));
             if (link == "")
                 continue;
             let scheme = lc(split(link, "://")[0] || "");

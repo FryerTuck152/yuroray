@@ -15,28 +15,61 @@ interface UbusStateReply {
   };
 }
 
-export async function refreshYurorayServiceState() {
+export async function refreshYurorayServiceState(): Promise<{
+  running: boolean;
+  enabled: boolean;
+} | null> {
   const res = await callUbus<UbusStateReply>({
     object: 'yuroray',
     method: 'state',
     timeoutMs: 3000,
   });
   if (res.success && res.data) {
-    const running = res.data.service?.running ? 1 : 0;
-    const enabled = res.data.enabled ? 1 : 0;
+    const running = Boolean(res.data.service?.running);
+    const enabled = Boolean(res.data.enabled);
     store.set({
       serviceState: {
         loading: false,
         failed: false,
         data: {
-          singbox: running,
-          forkopRunning: running,
-          forkopEnabled: enabled,
-          forkopBusy: null,
+          singbox: running ? 1 : 0,
+          yurorayRunning: running ? 1 : 0,
+          yurorayEnabled: enabled ? 1 : 0,
+          yurorayBusy: null,
         },
       },
     });
+    return { running, enabled };
   }
+
+  try {
+    const cliRes = await fs.exec('/usr/bin/yuroray', ['check_service']);
+    if (cliRes.code === 0 && cliRes.stdout) {
+      const parsed = JSON.parse(cliRes.stdout) as {
+        running?: boolean;
+        enabled?: boolean;
+      };
+      const running = Boolean(parsed.running);
+      const enabled = Boolean(parsed.enabled);
+      store.set({
+        serviceState: {
+          loading: false,
+          failed: false,
+          data: {
+            singbox: running ? 1 : 0,
+            yurorayRunning: running ? 1 : 0,
+            yurorayEnabled: enabled ? 1 : 0,
+            yurorayBusy: null,
+          },
+        },
+      });
+      return { running, enabled };
+    }
+  } catch (error) {
+    logger.error('[CORE]', 'CLI state fallback failed', error);
+  }
+
+  return null;
 }
 
 export function coreService() {

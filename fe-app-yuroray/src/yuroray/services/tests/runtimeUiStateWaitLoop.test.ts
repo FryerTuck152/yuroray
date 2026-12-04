@@ -35,7 +35,7 @@ function state(revision: number) {
   return {
     revision,
     service: {
-      forkop: { running: 1, enabled: 1, status: 'running & enabled' },
+      yuroray: { running: 1, enabled: 1, status: 'running & enabled' },
       sing_box: { running: 1, enabled: 0, status: 'running but disabled' },
     },
     capabilities: { server_inbounds_enabled_count: 0 },

@@ -1,5 +1,5 @@
 import { getConfigSections } from './getConfigSections';
-import { ClashAPI, Forkop } from '../../types';
+import { ClashAPI, Yuroray } from '../../types';
 import {
   getClashApiProxies,
   getClashApiProxyProviders,
@@ -10,7 +10,7 @@ import { DEFAULT_LATENCY_TEST_URL } from '../../../constants';
 
 interface IGetDashboardSectionsResponse {
   success: boolean;
-  data: Forkop.OutboundGroup[];
+  data: Yuroray.OutboundGroup[];
   hasRemoteLists: boolean;
 }
 
@@ -88,7 +88,7 @@ const EXPORTABLE_PROVIDER_PROXY_TYPES = new Set([
   'vmess',
 ]);
 
-function getDisplayName(section: Forkop.ConfigSection) {
+function getDisplayName(section: Yuroray.ConfigSection) {
   return section.label || section['.name'];
 }
 
@@ -108,25 +108,25 @@ function getListValues(value?: string[] | string) {
 }
 
 function childSections(
-  configSections: Forkop.ConfigSection[],
+  configSections: Yuroray.ConfigSection[],
   type: ChildType,
 ) {
   return configSections.filter((section) => section['.type'] === type);
 }
 
 function ownedChildSections(
-  parent: Forkop.ConfigSection,
-  children: Forkop.ConfigSection[],
+  parent: Yuroray.ConfigSection,
+  children: Yuroray.ConfigSection[],
 ) {
   return children.filter(
-    (section): section is Forkop.ConfigSection =>
+    (section): section is Yuroray.ConfigSection =>
       section.section === parent['.name'],
   );
 }
 
 function childSectionsByOwner(
-  children: Forkop.ConfigSection[],
-  ownerKey: keyof Forkop.ConfigSection,
+  children: Yuroray.ConfigSection[],
+  ownerKey: keyof Yuroray.ConfigSection,
   ownerValue: string,
 ) {
   return children.filter((section) => section[ownerKey] === ownerValue);
@@ -136,7 +136,7 @@ function compactSettingsMap(settings: Record<string, ItemSettings>) {
   return Object.keys(settings).length ? JSON.stringify(settings) : undefined;
 }
 
-function hydrateConfigSections(configSections: Forkop.ConfigSection[]) {
+function hydrateConfigSections(configSections: Yuroray.ConfigSection[]) {
   const subscriptionUrls = childSections(configSections, 'subscription_url');
   const interfaces = childSections(configSections, 'section_interface');
   const urltests = childSections(configSections, 'urltest');
@@ -150,7 +150,7 @@ function hydrateConfigSections(configSections: Forkop.ConfigSection[]) {
       return section;
     }
 
-    const next: Forkop.ConfigSection = { ...section };
+    const next: Yuroray.ConfigSection = { ...section };
     const subscriptionUrlItems = ownedChildSections(next, subscriptionUrls);
     const interfaceItems = ownedChildSections(next, interfaces);
     const urltestItems = ownedChildSections(next, urltests);
@@ -248,19 +248,19 @@ function hydrateConfigSections(configSections: Forkop.ConfigSection[]) {
   });
 }
 
-function getManualProxyLinks(section: Forkop.ConfigSection) {
+function getManualProxyLinks(section: Yuroray.ConfigSection) {
   return section.connection_links || [];
 }
 
-function getConnectionInterfaces(section: Forkop.ConfigSection) {
+function getConnectionInterfaces(section: Yuroray.ConfigSection) {
   return getListValues(section.interfaces);
 }
 
-function getConnectionTunnels(section: Forkop.ConfigSection) {
+function getConnectionTunnels(section: Yuroray.ConfigSection) {
   return getListValues(section.tunnels);
 }
 
-function getJsonOutbounds(section: Forkop.ConfigSection) {
+function getJsonOutbounds(section: Yuroray.ConfigSection) {
   return getListValues(section.outbound_jsons);
 }
 
@@ -269,7 +269,7 @@ function isConnectionAction(action?: string) {
 }
 
 // A rule set named by a path is read from the router's disk, so only URLs and built-in lists count.
-function hasRemoteLists(section: Forkop.ConfigSection) {
+function hasRemoteLists(section: Yuroray.ConfigSection) {
   return (
     section['.type'] === 'section' &&
     section.enabled !== '0' &&
@@ -281,29 +281,29 @@ function hasRemoteLists(section: Forkop.ConfigSection) {
   );
 }
 
-function hasSubscriptionSources(section: Forkop.ConfigSection) {
+function hasSubscriptionSources(section: Yuroray.ConfigSection) {
   return getSubscriptionSourceCount(section) > 0;
 }
 
-function getSubscriptionSourceCount(section: Forkop.ConfigSection) {
+function getSubscriptionSourceCount(section: Yuroray.ConfigSection) {
   return (section.subscriptions || []).length;
 }
 
-function hasConfiguredFallbackList(section: Forkop.ConfigSection) {
+function hasConfiguredFallbackList(section: Yuroray.ConfigSection) {
   return getListValues(section.fallback_groups).length > 0;
 }
 
-function getUrlTestIds(section: Forkop.ConfigSection) {
+function getUrlTestIds(section: Yuroray.ConfigSection) {
   return getListValues(section.urltests);
 }
 
-function isUrlTestEnabled(section: Forkop.ConfigSection) {
+function isUrlTestEnabled(section: Yuroray.ConfigSection) {
   return getUrlTestIds(section).length > 0;
 }
 
 // The sources the generator counts before it gives a section a selector; groups draw their
 // members from these, so they cannot stand in for them.
-function shouldUseProxyGroup(section: Forkop.ConfigSection) {
+function shouldUseProxyGroup(section: Yuroray.ConfigSection) {
   return (
     getManualProxyLinks(section).length > 0 ||
     hasSubscriptionSources(section) ||
@@ -313,7 +313,7 @@ function shouldUseProxyGroup(section: Forkop.ConfigSection) {
   );
 }
 
-function getSectionProxyConfigType(section: Forkop.ConfigSection) {
+function getSectionProxyConfigType(section: Yuroray.ConfigSection) {
   if (hasSubscriptionSources(section)) {
     return 'subscription' as const;
   }
@@ -346,7 +346,7 @@ function getSectionProxyConfigType(section: Forkop.ConfigSection) {
 }
 
 function buildManualLinkByCode(
-  section: Forkop.ConfigSection,
+  section: Yuroray.ConfigSection,
   selectorCodes: string[],
 ) {
   const available = new Set(selectorCodes);
@@ -393,7 +393,7 @@ function getLatencySortValue(outbound: { latency: number }) {
     : Number.POSITIVE_INFINITY;
 }
 
-function sortUrlTestMembers(outbounds: Forkop.UrlTestMember[]) {
+function sortUrlTestMembers(outbounds: Yuroray.UrlTestMember[]) {
   return outbounds
     .map((outbound, index) => ({ outbound, index }))
     .sort((left, right) => {
@@ -471,7 +471,7 @@ function itemSettingNumber(
   return Number.isFinite(value) ? value : fallback;
 }
 
-function getChildTag(section: Forkop.ConfigSection, displayName: string) {
+function getChildTag(section: Yuroray.ConfigSection, displayName: string) {
   return `${getDisplayName(section)}/${displayName}`;
 }
 
@@ -501,7 +501,7 @@ export const FALLBACK_DEFAULTS = {
   interrupt_exist_connections: false,
 };
 
-function getUrlTestConfigs(section: Forkop.ConfigSection): UrlTestConfig[] {
+function getUrlTestConfigs(section: Yuroray.ConfigSection): UrlTestConfig[] {
   const settingsMap = itemSettingsMap(section.urltest_settings);
 
   return getUrlTestIds(section).map((id) => {
@@ -588,11 +588,11 @@ function fallbackLevelConfigsFromSettings(
     );
 }
 
-function getFallbackGroupIds(section: Forkop.ConfigSection) {
+function getFallbackGroupIds(section: Yuroray.ConfigSection) {
   return getListValues(section.fallback_groups);
 }
 
-function getFallbackConfigs(section: Forkop.ConfigSection): FallbackConfig[] {
+function getFallbackConfigs(section: Yuroray.ConfigSection): FallbackConfig[] {
   const settingsMap = itemSettingsMap(section.fallback_group_settings);
   const sectionName = section['.name'];
 
@@ -683,7 +683,7 @@ function buildUrlTestInfo({
   proxyByCode: Map<string, ClashProxyEntry>;
   sectionDisplayName: string;
   subscriptionTags: SubscriptionTagConfig[];
-}): Forkop.UrlTestInfo {
+}): Yuroray.UrlTestInfo {
   const childCodes = uniqueCodes(entry?.value.all || []);
   const selectedCode = entry?.value.now || '';
   const outbounds = sortUrlTestMembers(
@@ -737,7 +737,7 @@ function buildFallbackInfo({
   proxyByCode: Map<string, ClashProxyEntry>;
   sectionDisplayName: string;
   subscriptionTags: SubscriptionTagConfig[];
-}): Forkop.FallbackInfo {
+}): Yuroray.FallbackInfo {
   const selectedCode = entry?.value.now || '';
   const pinnedCode = entry?.value.fixed || '';
   const configuredLevels = config.levels;
@@ -808,7 +808,7 @@ function buildFallbackInfo({
 }
 
 function buildProxyGroupOutbounds(
-  section: Forkop.ConfigSection,
+  section: Yuroray.ConfigSection,
   proxies: ClashProxyEntry[],
   subscriptionTags: SubscriptionTagConfig[],
 ) {
@@ -916,7 +916,7 @@ function buildProxyGroupOutbounds(
 }
 
 function isSubscriptionMetadataVisible(
-  section: Forkop.ConfigSection,
+  section: Yuroray.ConfigSection,
   sourceIndex: number,
 ) {
   return (
@@ -926,7 +926,7 @@ function isSubscriptionMetadataVisible(
 }
 
 function getSectionSubscriptionTags(
-  section: Forkop.ConfigSection,
+  section: Yuroray.ConfigSection,
   providers: Record<string, ClashAPI.ProxyProvider>,
 ) {
   const sectionDisplayName = getDisplayName(section);
@@ -970,7 +970,7 @@ function providerSubscriptionMetadata(
   provider: ClashAPI.ProxyProvider,
   sourceIndex: number,
   subscriptionTag: string,
-): Forkop.SubscriptionMetadata | undefined {
+): Yuroray.SubscriptionMetadata | undefined {
   const metadata = provider.subscriptionMetadata || {};
   const upload = providerNumber(provider.subscriptionInfo, 'upload');
   const download = providerNumber(provider.subscriptionInfo, 'download');
@@ -1012,7 +1012,7 @@ function providerSubscriptionMetadata(
 }
 
 function getSubscriptionMetadata(
-  section: Forkop.ConfigSection,
+  section: Yuroray.ConfigSection,
   sourceCount: number,
   subscriptionTags: SubscriptionTagConfig[],
   providers: Record<string, ClashAPI.ProxyProvider>,

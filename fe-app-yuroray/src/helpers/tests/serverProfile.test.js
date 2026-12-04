@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { installLuciStubs } from './luciStubs';
 import { parseOpenVPNConfig } from '../parseOpenVPNConfig';
 import { CA, CLIENT_CERT, CLIENT_KEY, STATIC_KEY } from './openvpnFixtures';
-import { buildOpenVPNProfile } from '../../forkop/tabs/servers/profile';
+import { buildOpenVPNProfile } from '../../yuroray/tabs/servers/profile';
 import {
   validateTunnelSubnet,
   validateTunnelSubnets,
-} from '../../forkop/tabs/servers/form/tunnel';
+} from '../../yuroray/tabs/servers/form/tunnel';
 
 const CLIENT = {
   id: 'laptop',

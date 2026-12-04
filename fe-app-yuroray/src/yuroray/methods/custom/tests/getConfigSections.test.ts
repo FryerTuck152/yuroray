@@ -18,7 +18,7 @@ const unsaved = [{ '.type': 'section', '.name': 'main', label: 'renamed' }];
 
 beforeAll(() => {
   vi.stubGlobal('uci', {
-    load: vi.fn().mockResolvedValue(['forkop']),
+    load: vi.fn().mockResolvedValue(['yuroray']),
     sections: () => unsaved,
   });
 });

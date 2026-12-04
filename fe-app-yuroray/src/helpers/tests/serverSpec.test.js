@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { installLuciStubs } from './luciStubs';
-import { CAMOUFLAGE_SITES } from '../../forkop/tabs/servers/constants';
+import { CAMOUFLAGE_SITES } from '../../yuroray/tabs/servers/constants';
 import {
   generateCredential,
   randomItem,
   randomPort,
-} from '../../forkop/tabs/servers/credentials';
-import { isHost } from '../../forkop/tabs/servers/hosts';
+} from '../../yuroray/tabs/servers/credentials';
+import { isHost } from '../../yuroray/tabs/servers/hosts';
 import {
   PROTOCOLS,
   credentialFields,
@@ -19,7 +19,7 @@ import {
   securitiesFor,
   usesClients,
   usesLoginName,
-} from '../../forkop/tabs/servers/protocols';
+} from '../../yuroray/tabs/servers/protocols';
 
 const CREDENTIALS = new Set(['uuid', 'password', 'flow']);
 
@@ -88,8 +88,8 @@ describe('server protocol spec', () => {
   });
 
   it('falls back to a supported security mode for a stored value the protocol dropped', () => {
-    uci.set('forkop', 'srv', 'protocol', 'trojan');
-    uci.set('forkop', 'srv', 'security', 'reality');
+    uci.set('yuroray', 'srv', 'protocol', 'trojan');
+    uci.set('yuroray', 'srv', 'security', 'reality');
 
     expect(spec.getEffectiveSecurity('srv')).toBe('tls');
   });
@@ -115,23 +115,23 @@ describe('server protocol spec', () => {
     expect(spec.generateCredential('srv', 'vless', 'uuid')).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
-    uci.set('forkop', 'srv', 'shadowsocks_method', '2022-blake3-aes-256-gcm');
+    uci.set('yuroray', 'srv', 'shadowsocks_method', '2022-blake3-aes-256-gcm');
     const key = spec.generateCredential('srv', 'shadowsocks', 'password');
     expect(Buffer.from(key, 'base64')).toHaveLength(32);
 
-    uci.set('forkop', 'srv', 'shadowsocks_method', 'aes-128-gcm');
+    uci.set('yuroray', 'srv', 'shadowsocks_method', 'aes-128-gcm');
     expect(spec.isShadowsocks2022(spec.getShadowsocksMethod('srv'))).toBe(
       false,
     );
   });
 
   it('treats authentication as required unless the protocol makes it optional', () => {
-    uci.set('forkop', 'srv', 'protocol', 'vless');
+    uci.set('yuroray', 'srv', 'protocol', 'vless');
     expect(spec.isAuthenticationEnabled('srv')).toBe(true);
 
-    uci.set('forkop', 'srv', 'protocol', 'mixed');
+    uci.set('yuroray', 'srv', 'protocol', 'mixed');
     expect(spec.isAuthenticationEnabled('srv')).toBe(true);
-    uci.set('forkop', 'srv', 'mixed_auth_enabled', '0');
+    uci.set('yuroray', 'srv', 'mixed_auth_enabled', '0');
     expect(spec.isAuthenticationEnabled('srv')).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-// Xray-core DNS configuration builder.
+// Xray-core DNS configuration builder with FakeDNS support and deadlock-free bootstrap resolution.
 let common = require("core.common");
 let core_ip = require("core.ip");
 let domain_config = require("config.domain");
@@ -27,6 +27,23 @@ function normalize_dns_address(raw) {
     if (substr(val, 0, 6) == "tls://")
         return "tcp://" + substr(val, 6);
     return val;
+}
+
+function extract_url_host(addr) {
+    let m = match(as_string(addr), /^[a-z0-9+.-]+:\/\/\[?([^\]:\/]+)\]?/i);
+    if (!m)
+        return "";
+    let host = trim(m[1]);
+    return core_ip.valid_ip(host) ? "" : lc(host);
+}
+
+function first_plain_ipv4(list) {
+    for (let raw in list) {
+        let addr = normalize_dns_address(raw);
+        if (core_ip.ip_family(addr) == 4 && index(addr, "/") < 0)
+            return addr;
+    }
+    return "";
 }
 
 function static_hosts(settings) {
@@ -61,24 +78,82 @@ function static_hosts(settings) {
     return { hosts };
 }
 
-function build_dns_config(settings) {
-    let servers = [];
-    for (let srv in list_option(settings, "dns_server")) {
-        let addr = normalize_dns_address(srv);
-        if (addr != "")
-            push(servers, addr);
-    }
-    if (length(servers) == 0)
-        push(servers, "77.88.8.8");
+// Builds Xray `dns` object.
+// - `fakedns_domains`: domains matched by proxied/blocked sections that should resolve to FakeIP.
+// - `bootstrap_domains`: proxy server hostnames that MUST resolve directly via bootstrap DNS (never FakeIP, never deadlock).
+function build_dns_config(settings, fakedns_domains, bootstrap_domains) {
+    let main_list = list_option(settings, "dns_server");
+    let boot_list = list_option(settings, "bootstrap_dns_server");
 
-    for (let srv in list_option(settings, "bootstrap_dns_server")) {
-        let addr = normalize_dns_address(srv);
-        if (addr != "" && index(servers, addr) < 0)
-            push(servers, addr);
+    let boot_ip = first_plain_ipv4(boot_list) || first_plain_ipv4(main_list) || "77.88.8.8";
+    let servers = [];
+
+    // 1. Local router LAN domains go to local dnsmasq on 127.0.0.1 (marked with OUTBOUND_MARK via direct-out, so no redirect loop).
+    push(servers, {
+        address: "127.0.0.1",
+        port: 53,
+        domains: [ "domain:lan", "domain:local", "domain:home.arpa" ],
+        skipFallback: true
+    });
+
+    // 2. Proxy server hostnames + DoH server hostnames MUST resolve directly via plain-IP bootstrap DNS.
+    let direct_resolve_domains = [];
+    let seen_direct = {};
+    for (let host in (bootstrap_domains ?? [])) {
+        host = lc(trim(as_string(host)));
+        if (host != "" && !core_ip.valid_ip(host) && !seen_direct[host]) {
+            seen_direct[host] = true;
+            push(direct_resolve_domains, "full:" + host);
+        }
     }
+    for (let srv in main_list) {
+        let host = extract_url_host(srv);
+        if (host != "" && !seen_direct[host]) {
+            seen_direct[host] = true;
+            push(direct_resolve_domains, "full:" + host);
+        }
+    }
+    if (length(direct_resolve_domains) > 0) {
+        push(servers, {
+            address: boot_ip,
+            port: 53,
+            domains: direct_resolve_domains,
+            skipFallback: false
+        });
+    }
+
+    // 3. FakeDNS ONLY for domains matched by proxied/blocked sections so nftables captures them via 198.18.0.0/16.
+    if (type(fakedns_domains) == "array" && length(fakedns_domains) > 0) {
+        push(servers, {
+            address: "fakedns",
+            domains: fakedns_domains
+        });
+    }
+
+    // 4. Configured main DNS servers
+    let seen_srv = {};
+    for (let srv in main_list) {
+        let addr = normalize_dns_address(srv);
+        if (addr != "" && !seen_srv[addr]) {
+            seen_srv[addr] = true;
+            push(servers, addr);
+        }
+    }
+
+    // 5. Bootstrap DNS servers as fallback (guarantees DNS survives even if DoH servers are blocked by ISP)
+    for (let srv in boot_list) {
+        let addr = normalize_dns_address(srv);
+        if (addr != "" && !seen_srv[addr]) {
+            seen_srv[addr] = true;
+            push(servers, addr);
+        }
+    }
+    if (!seen_srv[boot_ip])
+        push(servers, boot_ip);
 
     let parsed_hosts = static_hosts(settings);
     let dns = {
+        tag: "dns-internal",
         servers,
         queryStrategy: map_query_strategy(option(settings, "dns_strategy", "prefer_ipv4")),
         disableCache: false,
@@ -94,6 +169,7 @@ function build_dns_config(settings) {
 return {
     map_query_strategy,
     normalize_dns_address,
+    first_plain_ipv4,
     static_hosts,
     build_dns_config
 };

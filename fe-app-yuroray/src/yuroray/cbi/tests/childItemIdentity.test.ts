@@ -69,7 +69,7 @@ describe('a list value that repeats a stored name', () => {
     expect(result.itemIds).not.toContain('lvl_old');
     expect(result.itemIds).toHaveLength(1);
     expect([...result.resolved]).toEqual([['Group #1', result.itemIds[0]]]);
-    expect(uci.get('forkop', result.itemIds[0])).toEqual({
+    expect(uci.get('yuroray', result.itemIds[0])).toEqual({
       '.name': result.itemIds[0],
       '.type': 'fallback_level',
       group: 'grp',
@@ -100,8 +100,8 @@ describe('a list value that is a stored section id', () => {
 
     expect(result.itemIds).toEqual(['lvl_old']);
     expect([...result.resolved]).toEqual([['lvl_old', 'lvl_old']]);
-    expect(uci.get('forkop', 'lvl_old', 'exclude_regex')).toBe('stale');
-    expect(uci.get('forkop', 'lvl_old', 'include_regex')).toBe(null);
+    expect(uci.get('yuroray', 'lvl_old', 'exclude_regex')).toBe('stale');
+    expect(uci.get('yuroray', 'lvl_old', 'include_regex')).toBe(null);
   });
 });
 
@@ -143,7 +143,7 @@ describe('writing the same widget twice', () => {
     const second = materializeLevels([itemId], {});
 
     expect(second.itemIds).toEqual([itemId]);
-    expect(uci.get('forkop', itemId, 'include_regex')).toBe('fresh');
+    expect(uci.get('yuroray', itemId, 'include_regex')).toBe('fresh');
   });
 
   it('survives a widget that is not mounted', () => {

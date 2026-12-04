@@ -1,8 +1,8 @@
 import {
-  ForkopLogNotification,
-  getForkopLogNotification,
+  YurorayLogNotification,
+  getYurorayLogNotification,
   LogNotificationDeduper,
-  opensForkopAction,
+  opensYurorayAction,
 } from './logNotificationDeduper.service';
 
 // LuCI dismisses an alert by fading it out and then removing it.
@@ -12,12 +12,12 @@ function isOpen(node: HTMLElement) {
 
 // An error reports a step of its action, so the next action to begin closes the alerts.
 export class LogAlerts {
-  private readonly show: (notification: ForkopLogNotification) => HTMLElement;
+  private readonly show: (notification: YurorayLogNotification) => HTMLElement;
   private readonly deduper: LogNotificationDeduper;
   private shown: { line: string; node: HTMLElement }[] = [];
 
   constructor(
-    show: (notification: ForkopLogNotification) => HTMLElement,
+    show: (notification: YurorayLogNotification) => HTMLElement,
     deduper = new LogNotificationDeduper(),
   ) {
     this.show = show;
@@ -30,7 +30,7 @@ export class LogAlerts {
   }
 
   read(line: string) {
-    if (opensForkopAction(line)) {
+    if (opensYurorayAction(line)) {
       this.shown.splice(0).forEach(({ node }) => node.remove());
     }
     if (this.deduper.shouldNotify(line)) {
@@ -45,7 +45,7 @@ export class LogAlerts {
   }
 
   private raise(line: string) {
-    const notification = getForkopLogNotification(line);
+    const notification = getYurorayLogNotification(line);
     if (notification) {
       this.shown.push({ line, node: this.show(notification) });
     }

@@ -1,4 +1,4 @@
-import type { Forkop } from '../types';
+import type { Yuroray } from '../types';
 
 type ServiceStatusTone = 'success' | 'error' | 'progress';
 
@@ -7,7 +7,7 @@ interface ServiceStatusDisplay {
   tone: ServiceStatusTone;
 }
 
-const BUSY_LABELS: Record<Forkop.ServiceBusy, () => string> = {
+const BUSY_LABELS: Record<Yuroray.ServiceBusy, () => string> = {
   start: () => _('starting...'),
   stop: () => _('stopping...'),
   restart: () => _('restarting...'),
@@ -22,7 +22,7 @@ export function getServiceStatusDisplay({
   busy,
 }: {
   running: boolean;
-  busy?: Forkop.ServiceBusy | null;
+  busy?: Yuroray.ServiceBusy | null;
 }): ServiceStatusDisplay {
   if (busy) {
     return { label: BUSY_LABELS[busy](), tone: 'progress' };

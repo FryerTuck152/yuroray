@@ -4,7 +4,7 @@ import { installLuciStubs } from './luciStubs';
 import {
   buildClientLinks,
   loadLinkContext,
-} from '../../forkop/tabs/servers/links';
+} from '../../yuroray/tabs/servers/links';
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 

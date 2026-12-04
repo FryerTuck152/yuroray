@@ -4,7 +4,7 @@ import { installUciStub } from './luciStubs';
 import {
   analyzeDestinationText,
   analyzeDnsDestinationText,
-} from '../../forkop/tabs/sections/conditions';
+} from '../../yuroray/tabs/sections/conditions';
 
 installUciStub();
 

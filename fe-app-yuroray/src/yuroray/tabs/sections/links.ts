@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../../constants';
 import { getProxyUrlName } from '../../../helpers/getProxyUrlName';
 import { nextNumberedName } from '../../../helpers/nextNumberedName';
 import { validateProxyUrl } from '../../../validators/validateProxyUrl';
@@ -42,7 +42,7 @@ function listedLinkValues(sectionId: string, option: CBIOption): string[] {
 // A link still in the add field is no entry yet and holds no name.
 function listedLinkName(sectionId: string, value: string) {
   return isExistingChildItem(sectionId, value, 'connection_link')
-    ? `${uci.get(FORKOP_UCI_PACKAGE, value, 'name') || ''}`.trim()
+    ? `${uci.get(YURORAY_UCI_PACKAGE, value, 'name') || ''}`.trim()
     : '';
 }
 

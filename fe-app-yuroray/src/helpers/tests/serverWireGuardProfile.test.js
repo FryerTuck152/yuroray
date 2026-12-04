@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { installLuciStubs } from './luciStubs';
 import { parseWireGuardConfig } from '../parseWireGuardConfig';
-import { qrSvgDataUri } from '../../forkop/tabs/servers/qr';
-import { buildWireGuardProfile } from '../../forkop/tabs/servers/profile';
+import { qrSvgDataUri } from '../../yuroray/tabs/servers/qr';
+import { buildWireGuardProfile } from '../../yuroray/tabs/servers/profile';
 import {
   freeTunnelSubnet,
   subnetContains,
   subnetOf,
-} from '../../forkop/tabs/servers/form/tunnel';
+} from '../../yuroray/tabs/servers/form/tunnel';
 
 const SERVER_PUBLIC = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
 const CLIENT_PRIVATE = 'AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=';

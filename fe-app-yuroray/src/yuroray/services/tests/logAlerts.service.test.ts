@@ -4,15 +4,15 @@ import { LogAlerts } from '../logAlerts.service';
 import { LogNotificationDeduper } from '../logNotificationDeduper.service';
 
 const REFUSED =
-  "Mon Oct 19 16:03:10 2026 user.err forkop: [error] Section 'proxy' holds WARP tunnel 'Tunnel #1'";
+  "Mon Oct 19 16:03:10 2026 user.err yuroray: [error] Section 'proxy' holds WARP tunnel 'Tunnel #1'";
 const NOT_APPLIED =
-  'Mon Oct 19 16:03:10 2026 user.warn forkop: [warn] Configuration not applied; Forkop keeps running the previous one';
+  'Mon Oct 19 16:03:10 2026 user.warn yuroray: [warn] Configuration not applied; Yuroray keeps running the previous one';
 const APPLYING =
-  'Mon Oct 19 16:04:47 2026 user.info forkop: [info] Applying configuration';
+  'Mon Oct 19 16:04:47 2026 user.info yuroray: [info] Applying configuration';
 const APPLIED =
-  'Mon Oct 19 16:04:50 2026 user.info forkop: [info] Configuration applied';
+  'Mon Oct 19 16:04:50 2026 user.info yuroray: [info] Configuration applied';
 const REFUSED_AGAIN =
-  "Mon Oct 19 16:04:47 2026 user.err forkop: [error] Section 'proxy' holds WARP tunnel 'Tunnel #1'";
+  "Mon Oct 19 16:04:47 2026 user.err yuroray: [error] Section 'proxy' holds WARP tunnel 'Tunnel #1'";
 
 type FakeAlert = { message: string; open: boolean };
 
@@ -59,12 +59,12 @@ describe('the alerts the log raises', () => {
     expect(alerts.openLines()).toEqual([REFUSED_AGAIN]);
   });
 
-  it('close at the opening of every Forkop action, and at nothing else', () => {
+  it('close at the opening of every Yuroray action, and at nothing else', () => {
     const openings = [
-      'user.info forkop: [info] Starting Forkop',
-      'user.info forkop: [info] Stopping Forkop',
-      'user.info forkop[42]: [info] Applying configuration',
-      "user.info forkop: [info] Reapplying configuration: interface 'wan' came up",
+      'user.info yuroray: [info] Starting Yuroray',
+      'user.info yuroray: [info] Stopping Yuroray',
+      'user.info yuroray[42]: [info] Applying configuration',
+      "user.info yuroray: [info] Reapplying configuration: interface 'wan' came up",
     ];
     for (const opening of openings) {
       const { alerts } = openPage();
@@ -75,9 +75,9 @@ describe('the alerts the log raises', () => {
 
     const others = [
       APPLIED,
-      'user.info forkop: [info] Forkop is already running',
-      'user.warn forkop: [warn] Applying configuration',
-      'daemon.info sing-box[7]: [info] Starting Forkop',
+      'user.info yuroray: [info] Yuroray is already running',
+      'user.warn yuroray: [warn] Applying configuration',
+      'daemon.info sing-box[7]: [info] Starting Yuroray',
     ];
     for (const other of others) {
       const { alerts } = openPage();

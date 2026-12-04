@@ -1,4 +1,4 @@
-import type { Forkop } from '../types';
+import type { Yuroray } from '../types';
 import { setCoreFeatures } from './coreFeatures.service';
 import {
   getLocalActionOverlay,
@@ -7,7 +7,7 @@ import {
 import { store } from './store.service';
 import type { StoreType } from './store.service';
 
-type UiActionMap = Partial<Forkop.UiState['actions']>;
+type UiActionMap = Partial<Yuroray.UiState['actions']>;
 
 function isRunningAction(state: { running?: boolean }) {
   return state.running === true;
@@ -22,7 +22,7 @@ function getEmptyDiagnosticsActions(): StoreType['diagnosticsActions'] {
   };
 }
 
-function applyServiceState(uiState: Forkop.UiState) {
+function applyServiceState(uiState: Yuroray.UiState) {
   const currentSystemInfo = store.get().diagnosticsSystemInfo;
   const nextSystemInfo = {
     ...currentSystemInfo,
@@ -38,9 +38,9 @@ function applyServiceState(uiState: Forkop.UiState) {
       failed: false,
       data: {
         singbox: uiState.service.sing_box.running,
-        forkopRunning: uiState.service.forkop.running,
-        forkopEnabled: uiState.service.forkop.enabled,
-        forkopBusy: uiState.service.forkop.busy || null,
+        yurorayRunning: uiState.service.yuroray.running,
+        yurorayEnabled: uiState.service.yuroray.enabled,
+        yurorayBusy: uiState.service.yuroray.busy || null,
       },
     },
     diagnosticsSystemInfo: nextSystemInfo,
@@ -64,7 +64,7 @@ function applyActionState(actions: UiActionMap = {}) {
   store.set({ diagnosticsActions });
 }
 
-export function applyUiStateToStore(uiState: Forkop.UiState) {
+export function applyUiStateToStore(uiState: Yuroray.UiState) {
   setCoreFeatures(uiState.capabilities?.core);
   applyServiceState(uiState);
   applyActionState(uiState.actions);

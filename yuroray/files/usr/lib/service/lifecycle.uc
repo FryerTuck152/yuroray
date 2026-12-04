@@ -14,6 +14,7 @@ let nft_apply = require("nft.apply");
 let health = require("service.health");
 
 const PID_FILE = "/var/run/yuroray/xray.pid";
+const XRAY_LOG_FILE = "/var/run/yuroray/xray.log";
 
 function log_msg(level, msg) {
     exec.ok([ "logger", "-t", "yuroray", "[" + level + "] " + msg ]);
@@ -71,33 +72,56 @@ function start_service() {
     let memlimit = compute_gomemlimit_mib();
     log_msg("info", "Starting Xray-core (GOGC=25, GOMEMLIMIT=" + memlimit + ")");
 
-    // Launch Xray in background with memory-optimized Go runtime environment
-    let cmd = "GOGC=25 GOMEMLIMIT=" + memlimit + " " + xray_features.paths.binary +
-              " run -c '" + gen.config_path + "' </dev/null >/dev/null 2>&1 & echo $! > '" + PID_FILE + "'";
+    // Launch Xray in background detached from SIGHUP and procd's fd 1000 lock
+    let cmd = "trap '' HUP; GOGC=25 GOMEMLIMIT=" + memlimit + " " + xray_features.paths.binary +
+              " run -c '" + gen.config_path + "' </dev/null >'" + XRAY_LOG_FILE + "' 2>&1 1000>&- & echo $! > '" + PID_FILE + "'";
     if (!exec.ok([ "sh", "-c", cmd ])) {
         log_msg("error", "Failed to launch Xray-core process");
+        warn("Failed to launch Xray-core process\n");
         return 1;
     }
 
-    // Wait briefly for Xray to bind sockets
-    for (let i = 0; i < 10; i++) {
-        if (health.xray_running())
-            break;
-        sleep(200);
-    }
-
+    // Wait for Xray to initialize and bind sockets, then verify it stayed alive
+    sleep(800);
     if (!health.xray_running()) {
-        log_msg("error", "Xray-core exited unexpectedly after start");
+        let log_tail = trim(fs.readfile(XRAY_LOG_FILE) ?? "");
+        let reason = log_tail != "" ? substr(replace(log_tail, /\r?\n/g, " | "), 0, 300) : "process exited immediately";
+        log_msg("error", "Xray-core exited unexpectedly after start: " + reason);
+        warn("Xray-core failed to start: " + reason + "\n");
+        fs.unlink(PID_FILE);
         return 1;
+    }
+
+    // Ensure br_netfilter does not break transparent proxying on br-lan
+    try {
+        if (type(nft_apply.ensure_bridge_netfilter_disabled) == "function")
+            nft_apply.ensure_bridge_netfilter_disabled();
+    }
+    catch (e) {
+    }
+
+    // Ensure fw4 input rules include yuroray.nft (needed on first install before firewall reload)
+    try {
+        let fw4_input = exec.output([ "nft", "list", "chain", "inet", "fw4", "input" ]) ?? "";
+        if (fw4_input != "" && index(fw4_input, "yuroray:") < 0)
+            exec.ok([ "fw4", "reload" ]);
+    }
+    catch (e) {
     }
 
     // Apply TPROXY nftables rules
     try {
-        if (type(nft_apply.apply) == "function")
-            nft_apply.apply();
+        if (type(nft_apply.build) == "function" && type(nft_apply.apply) == "function") {
+            let built = nft_apply.build();
+            nft_apply.apply(built);
+        }
     }
     catch (e) {
-        log_msg("warn", "nftables apply warning: " + e);
+        log_msg("error", "nftables apply failed: " + e);
+        warn("nftables apply failed: " + e + "\n");
+        try { nft_apply.clear(); } catch (ce) {}
+        stop_xray();
+        return 1;
     }
 
     log_msg("info", "Yuroray started successfully");

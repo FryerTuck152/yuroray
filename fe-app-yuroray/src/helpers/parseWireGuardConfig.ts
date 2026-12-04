@@ -269,7 +269,7 @@ function readShareLink(input: string): WireGuardSource | null {
 
 /**
  * `reserved` carries the WARP client id the Cloudflare edge routes on, which no core endpoint
- * carries; Forkop's own WARP tunnel is what such a link should become. wg-quick host plumbing
+ * carries; Yuroray's own WARP tunnel is what such a link should become. wg-quick host plumbing
  * (`DNS`, `Table`, `FwMark`, `SaveConfig`, the up and down hooks), the server-side
  * `AdvancedSecurity` and AmneziaWG 1.5's `J1`-`J3`/`Itime` are dropped silently.
  */

@@ -25,13 +25,13 @@ vi.stubGlobal('window', {
 const { startRuntimeUiStatePolling } = await import(
   '../runtimeUiState.service'
 );
-const { startForkopLogFeed } = await import('../forkopLogFeed.service');
+const { startYurorayLogFeed } = await import('../yurorayLogFeed.service');
 
 function state(revision: number) {
   return {
     revision,
     service: {
-      forkop: { running: 1, enabled: 1, status: 'running & enabled' },
+      yuroray: { running: 1, enabled: 1, status: 'running & enabled' },
       sing_box: { running: 1, enabled: 0, status: 'running but disabled' },
     },
     capabilities: { server_inbounds_enabled_count: 0 },
@@ -55,13 +55,13 @@ describe('the state wait and the log feed', () => {
     });
 
     const lines: string[] = [];
-    startForkopLogFeed((line) => lines.push(line));
+    startYurorayLogFeed((line) => lines.push(line));
     startRuntimeUiStatePolling();
     await settle();
 
     parked[0]({
       success: true,
-      data: { ...state(1), cursor: 4, lines: ['forkop: [error] x'] },
+      data: { ...state(1), cursor: 4, lines: ['yuroray: [error] x'] },
     });
     await settle();
 
@@ -72,7 +72,7 @@ describe('the state wait and the log feed', () => {
       .filter((call) => (call[0] as { method: string }).method === 'state_wait')
       .map((call) => call[0]);
     expect(methods).not.toContain('logs_wait');
-    expect(lines).toEqual(['forkop: [error] x']);
+    expect(lines).toEqual(['yuroray: [error] x']);
     expect(waits).toEqual([
       expect.objectContaining({
         params: { revision: 1, cursor: 3 },

@@ -1,5 +1,5 @@
 import { callBaseMethod } from './callBaseMethod';
-import { Forkop } from '../../types';
+import { Yuroray } from '../../types';
 import { callUbus } from '../../../helpers/callUbus';
 import { executeShellCommand } from '../../../helpers/executeShellCommand';
 
@@ -14,15 +14,15 @@ const CLASH_API_TRANSPORT_TIMEOUT_MS = 65000;
 // A check on a slow router takes far longer than an ordinary RPC.
 const DIAGNOSTIC_CHECK_RPC_TIMEOUT_MS = 3 * 60 * 1000;
 
-let checkLogsRequest: Promise<Forkop.MethodResponse<string>> | null = null;
+let checkLogsRequest: Promise<Yuroray.MethodResponse<string>> | null = null;
 let servedLog: { cursor: number; text: string } | null = null;
 
 type LogTextReply = { cursor?: number; unchanged?: boolean; text?: string };
 
 // The state service reads the log again only once a line arrived past the cursor it handed out;
-// the CLI answers when the service does not run. A log with no Forkop line yet is empty, not a
+// the CLI answers when the service does not run. A log with no Yuroray line yet is empty, not a
 // failed read.
-async function readLogs(): Promise<Forkop.MethodResponse<string>> {
+async function readLogs(): Promise<Yuroray.MethodResponse<string>> {
   const served = await callUbus<LogTextReply>({
     object: 'yuroray',
     method: 'log_text',
@@ -41,7 +41,7 @@ async function readLogs(): Promise<Forkop.MethodResponse<string>> {
   servedLog = null;
   const response = await executeShellCommand({
     command: '/usr/bin/yuroray',
-    args: [Forkop.AvailableMethods.CHECK_LOGS],
+    args: [Yuroray.AvailableMethods.CHECK_LOGS],
     timeout: 15000,
   });
   return response.code
@@ -84,7 +84,7 @@ function parseJsonObjectOutput<T>(output: string): T | null {
 function parseUiActionStartResult(
   response: Awaited<ReturnType<typeof executeShellCommand>>,
 ) {
-  return parseJsonObjectOutput<Forkop.UiActionStartResult>(response.stdout);
+  return parseJsonObjectOutput<Yuroray.UiActionStartResult>(response.stdout);
 }
 
 function uiActionFailure(
@@ -95,11 +95,11 @@ function uiActionFailure(
   return {
     success: false,
     error: parsedResponse?.message || response.stderr || fallback,
-  } as Forkop.MethodFailureResponse;
+  } as Yuroray.MethodFailureResponse;
 }
 
 function diagnosticCheck<T>(
-  method: Forkop.AvailableMethods,
+  method: Yuroray.AvailableMethods,
   args: string[] = [],
 ) {
   return callBaseMethod<T>(method, args, '/usr/bin/yuroray', {
@@ -107,30 +107,30 @@ function diagnosticCheck<T>(
   });
 }
 
-export const ForkopShellMethods = {
+export const YurorayShellMethods = {
   checkService: async () =>
-    diagnosticCheck<Forkop.ServiceCheckResult>(
-      Forkop.AvailableMethods.CHECK_SERVICE,
+    diagnosticCheck<Yuroray.ServiceCheckResult>(
+      Yuroray.AvailableMethods.CHECK_SERVICE,
     ),
   checkDns: async () =>
-    diagnosticCheck<Forkop.DnsCheckResult>(Forkop.AvailableMethods.CHECK_DNS),
+    diagnosticCheck<Yuroray.DnsCheckResult>(Yuroray.AvailableMethods.CHECK_DNS),
   checkTraffic: async () =>
-    diagnosticCheck<Forkop.TrafficCheckResult>(
-      Forkop.AvailableMethods.CHECK_TRAFFIC,
+    diagnosticCheck<Yuroray.TrafficCheckResult>(
+      Yuroray.AvailableMethods.CHECK_TRAFFIC,
     ),
   checkServers: async () =>
-    diagnosticCheck<Forkop.ServersCheckResult>(
-      Forkop.AvailableMethods.CHECK_SERVERS,
+    diagnosticCheck<Yuroray.ServersCheckResult>(
+      Yuroray.AvailableMethods.CHECK_SERVERS,
     ),
   // The router masks the checks by the same rules as the rest of the report.
   report: async (masked: boolean, checks: string) =>
-    diagnosticCheck<Forkop.ReportAttachments>(Forkop.AvailableMethods.REPORT, [
+    diagnosticCheck<Yuroray.ReportAttachments>(Yuroray.AvailableMethods.REPORT, [
       masked ? 'masked' : 'raw',
       checks,
     ]),
   clashApi: async (method: string, path: string, body = '') =>
-    callBaseMethod<Forkop.ClashApiResponse>(
-      Forkop.AvailableMethods.CLASH_API,
+    callBaseMethod<Yuroray.ClashApiResponse>(
+      Yuroray.AvailableMethods.CLASH_API,
       [method, path, body],
       '/usr/bin/yuroray',
       {
@@ -141,22 +141,22 @@ export const ForkopShellMethods = {
       },
     ),
   clashSummary: async () =>
-    callBaseMethod<Forkop.ClashApiResponse>(
-      Forkop.AvailableMethods.CLASH_SUMMARY,
+    callBaseMethod<Yuroray.ClashApiResponse>(
+      Yuroray.AvailableMethods.CLASH_SUMMARY,
       [],
       '/usr/bin/yuroray',
       { timeout: 10000 },
     ),
   // Through the CLI: init script commands wait on procd's per-service lock.
-  enable: async () => callBaseMethod<unknown>(Forkop.AvailableMethods.ENABLE),
-  disable: async () => callBaseMethod<unknown>(Forkop.AvailableMethods.DISABLE),
+  enable: async () => callBaseMethod<unknown>(Yuroray.AvailableMethods.ENABLE),
+  disable: async () => callBaseMethod<unknown>(Yuroray.AvailableMethods.DISABLE),
   checkLogs,
   // The state service holds the versions until the installed packages change; the CLI answers
   // when it is not running.
   getSystemInfo: async () => {
     const served = await callUbus<{
       available?: boolean;
-      system_info?: Forkop.GetSystemInfo;
+      system_info?: Yuroray.GetSystemInfo;
     }>({
       object: 'yuroray',
       method: 'system_info',
@@ -167,26 +167,26 @@ export const ForkopShellMethods = {
       return { success: true as const, data: served.data.system_info };
     }
 
-    return callBaseMethod<Forkop.GetSystemInfo>(
-      Forkop.AvailableMethods.GET_SYSTEM_INFO,
+    return callBaseMethod<Yuroray.GetSystemInfo>(
+      Yuroray.AvailableMethods.GET_SYSTEM_INFO,
     );
   },
   // Runs the core itself, so only a page the state service cannot answer asks.
   getCoreFeatures: async () =>
-    callBaseMethod<Forkop.CoreFeatures>(
-      Forkop.AvailableMethods.GET_CORE_FEATURES,
+    callBaseMethod<Yuroray.CoreFeatures>(
+      Yuroray.AvailableMethods.GET_CORE_FEATURES,
     ),
   getUiState: async () =>
-    callBaseMethod<Forkop.UiState>(
-      Forkop.AvailableMethods.GET_UI_STATE,
+    callBaseMethod<Yuroray.UiState>(
+      Yuroray.AvailableMethods.GET_UI_STATE,
       [],
       '/usr/bin/yuroray',
       { timeout: GET_UI_STATE_RPC_TIMEOUT_MS },
     ),
-  serviceActionStart: async (action: Forkop.ServiceAction) => {
+  serviceActionStart: async (action: Yuroray.ServiceAction) => {
     const response = await executeShellCommand({
       command: '/usr/bin/yuroray',
-      args: [Forkop.AvailableMethods.SERVICE_ACTION_ASYNC, action],
+      args: [Yuroray.AvailableMethods.SERVICE_ACTION_ASYNC, action],
       timeout: UI_ACTION_RPC_TIMEOUT_MS,
     });
     const parsedResponse = parseUiActionStartResult(response);
@@ -206,12 +206,12 @@ export const ForkopShellMethods = {
     return {
       success: true,
       data: parsedResponse,
-    } as Forkop.MethodSuccessResponse<Forkop.UiActionStartResult>;
+    } as Yuroray.MethodSuccessResponse<Yuroray.UiActionStartResult>;
   },
   uiActionAck: async (jobId: string) => {
     const response = await executeShellCommand({
       command: '/usr/bin/yuroray',
-      args: [Forkop.AvailableMethods.UI_ACTION_ACK, jobId],
+      args: [Yuroray.AvailableMethods.UI_ACTION_ACK, jobId],
       timeout: UI_ACTION_RPC_TIMEOUT_MS,
     });
     const parsedResponse = parseUiActionStartResult(response);
@@ -223,6 +223,6 @@ export const ForkopShellMethods = {
     return {
       success: true,
       data: parsedResponse,
-    } as Forkop.MethodSuccessResponse<Forkop.UiActionStartResult>;
+    } as Yuroray.MethodSuccessResponse<Yuroray.UiActionStartResult>;
   },
 };

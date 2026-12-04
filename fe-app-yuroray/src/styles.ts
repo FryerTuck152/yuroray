@@ -4,7 +4,7 @@ import { DiagnosticTab } from './yuroray/tabs/diagnostic';
 import { MonitoringTab } from './yuroray/tabs/monitoring';
 import { LogsTab } from './yuroray/tabs/logs';
 import { PartialStyles } from './partials';
-import { FORKOP_UCI_PACKAGE as FORKOP_CBI_PREFIX } from './constants';
+import { YURORAY_UCI_PACKAGE as YURORAY_CBI_PREFIX } from './constants';
 import { SPIN_PERIOD_MS } from './helpers/spinPhase';
 
 export const GlobalStyles = `
@@ -16,7 +16,7 @@ ${PartialStyles}
 
 
 /* The theme draws h2 small in its lowest text colour, nearly black on black in its dark variant. */
-#cbi-${FORKOP_CBI_PREFIX} > h2 > small {
+#cbi-${YURORAY_CBI_PREFIX} > h2 > small {
     color: var(--text-color-medium, #888);
     font-weight: normal;
 }
@@ -55,34 +55,34 @@ ${PartialStyles}
 }
 
 /* Hide extra H3 for settings tab */
-#cbi-${FORKOP_CBI_PREFIX}-settings > h3 {
+#cbi-${YURORAY_CBI_PREFIX}-settings > h3 {
     display: none;
 }
 
 /* Hide extra H3 for rules tab */
-#cbi-${FORKOP_CBI_PREFIX}-section > h3:nth-child(1) {
+#cbi-${YURORAY_CBI_PREFIX}-section > h3:nth-child(1) {
     display: none;
 }
 
 /* Rule reorder visuals */
-#cbi-${FORKOP_CBI_PREFIX}-section {
+#cbi-${YURORAY_CBI_PREFIX}-section {
     position: relative;
 }
 
-#cbi-${FORKOP_CBI_PREFIX}-section .cbi-section-table-row {
+#cbi-${YURORAY_CBI_PREFIX}-section .cbi-section-table-row {
     position: relative;
 }
 
-#cbi-${FORKOP_CBI_PREFIX}-section .cbi-section-table-row.placeholder {
+#cbi-${YURORAY_CBI_PREFIX}-section .cbi-section-table-row.placeholder {
     opacity: 1;
 }
 
-#cbi-${FORKOP_CBI_PREFIX}-section .cbi-section-table-row.placeholder em {
+#cbi-${YURORAY_CBI_PREFIX}-section .cbi-section-table-row.placeholder em {
     font-style: italic;
 }
 
-#cbi-${FORKOP_CBI_PREFIX}-section .cbi-section-table-row.drag-over-above::after,
-#cbi-${FORKOP_CBI_PREFIX}-section .cbi-section-table-row.drag-over-below::after {
+#cbi-${YURORAY_CBI_PREFIX}-section .cbi-section-table-row.drag-over-above::after,
+#cbi-${YURORAY_CBI_PREFIX}-section .cbi-section-table-row.drag-over-below::after {
     content: '';
     position: absolute;
     left: 10px;
@@ -94,11 +94,11 @@ ${PartialStyles}
     z-index: 2;
 }
 
-#cbi-${FORKOP_CBI_PREFIX}-section .cbi-section-table-row.drag-over-above::after {
+#cbi-${YURORAY_CBI_PREFIX}-section .cbi-section-table-row.drag-over-above::after {
     top: -1px;
 }
 
-#cbi-${FORKOP_CBI_PREFIX}-section .cbi-section-table-row.drag-over-below::after {
+#cbi-${YURORAY_CBI_PREFIX}-section .cbi-section-table-row.drag-over-below::after {
     bottom: -1px;
 }
 

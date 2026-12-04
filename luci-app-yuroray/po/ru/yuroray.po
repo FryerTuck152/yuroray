@@ -1,11 +1,11 @@
-# RU translations for FORKOP package.
-# Copyright (C) 2026 THE FORKOP COPYRIGHT HOLDER
-# This file is distributed under the same license as the FORKOP package.
+# RU translations for YURORAY package.
+# Copyright (C) 2026 THE YURORAY COPYRIGHT HOLDER
+# This file is distributed under the same license as the YURORAY package.
 # ushan0v, 2026.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: FORKOP\n"
+"Project-Id-Version: YURORAY\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-31 14:20+0300\n"
 "PO-Revision-Date: 2026-10-31 14:20+0300\n"
@@ -62,11 +62,11 @@ msgstr "%s не отвечает"
 msgid "%s does not resolve"
 msgstr "%s не резолвится"
 
-msgid "%s holds a configuration of Forkop %s, which is brought to %s as an update would bring it."
-msgstr "В файле %s — конфигурация Forkop %s. Её переведут на %s, как при обновлении."
+msgid "%s holds a configuration of Yuroray %s, which is brought to %s as an update would bring it."
+msgstr "В файле %s — конфигурация Yuroray %s. Её переведут на %s, как при обновлении."
 
-msgid "%s holds a configuration of Forkop %s."
-msgstr "В файле %s — конфигурация Forkop %s."
+msgid "%s holds a configuration of Yuroray %s."
+msgstr "В файле %s — конфигурация Yuroray %s."
 
 msgid "%s intercepts traffic"
 msgstr "%s перехватывает трафик"
@@ -98,8 +98,8 @@ msgstr "%s ведёт на %s, а у роутера %s"
 msgid "%s of %s free"
 msgstr "свободно %s из %s"
 
-msgid "%s takes DNS queries before Forkop"
-msgstr "%s забирает DNS-запросы раньше Forkop"
+msgid "%s takes DNS queries before Yuroray"
+msgstr "%s забирает DNS-запросы раньше Yuroray"
 
 msgid "%s waiting for approval in the console"
 msgstr "%s ждёт одобрения в консоли"
@@ -698,8 +698,8 @@ msgstr "По умолчанию (Linux)"
 msgid "Default (SHA1)"
 msgstr "По умолчанию (SHA1)"
 
-msgid "Delay in milliseconds before reloading Forkop after interface UP"
-msgstr "Задержка в миллисекундах перед перезапуском Forkop после поднятия интерфейса"
+msgid "Delay in milliseconds before reloading Yuroray after interface UP"
+msgstr "Задержка в миллисекундах перед перезапуском Yuroray после поднятия интерфейса"
 
 msgid "Delete"
 msgstr "Удалить"
@@ -1004,29 +1004,29 @@ msgstr "Для сервера, который пускает только нек
 msgid "For example 30m, 12h or 1d"
 msgstr "Например: 30m, 12h или 1d"
 
-msgid "Forkop configuration"
-msgstr "Конфигурация Forkop"
+msgid "Yuroray configuration"
+msgstr "Конфигурация Yuroray"
 
-msgid "Forkop diagnostic report"
-msgstr "Отчёт диагностики Forkop"
+msgid "Yuroray diagnostic report"
+msgstr "Отчёт диагностики Yuroray"
 
-msgid "Forkop DNS"
-msgstr "DNS Forkop"
+msgid "Yuroray DNS"
+msgstr "DNS Yuroray"
 
-msgid "Forkop Error"
-msgstr "Ошибка Forkop"
+msgid "Yuroray Error"
+msgstr "Ошибка Yuroray"
 
-msgid "Forkop ignores these devices entirely: their traffic is not routed and their DNS is not captured"
-msgstr "Forkop полностью игнорирует эти устройства, их трафик не маршрутизируется, а DNS не перехватывается"
+msgid "Yuroray ignores these devices entirely: their traffic is not routed and their DNS is not captured"
+msgstr "Yuroray полностью игнорирует эти устройства, их трафик не маршрутизируется, а DNS не перехватывается"
 
-msgid "Forkop service proxy"
-msgstr "служебный прокси Forkop"
+msgid "Yuroray service proxy"
+msgstr "служебный прокси Yuroray"
 
-msgid "Forkop system logs"
-msgstr "Системные логи Forkop"
+msgid "Yuroray system logs"
+msgstr "Системные логи Yuroray"
 
-msgid "Forkop transparent proxy"
-msgstr "прозрачный прокси Forkop"
+msgid "Yuroray transparent proxy"
+msgstr "прозрачный прокси Yuroray"
 
 msgid "form-entry: format FORM:NAME=VALUE"
 msgstr "form-entry: формат ФОРМА:ИМЯ=ЗНАЧЕНИЕ"
@@ -1091,11 +1091,11 @@ msgstr "Сгенерировать профиль"
 msgid "Get report"
 msgstr "Получить отчёт"
 
-msgid "goes past Forkop"
-msgstr "идёт мимо Forkop"
+msgid "goes past Yuroray"
+msgstr "идёт мимо Yuroray"
 
-msgid "goes through Forkop"
-msgstr "идёт через Forkop"
+msgid "goes through Yuroray"
+msgstr "идёт через Yuroray"
 
 msgid "going to the LuCI home page"
 msgstr "переход на главную LuCI"
@@ -1346,8 +1346,8 @@ msgstr "Только IPv6"
 msgid "Issues detected"
 msgstr "Обнаружены проблемы"
 
-msgid "It replaces the current one through unsaved changes, as if you made them by hand. Forkop runs it once you apply them."
-msgstr "Она заменит текущую через непринятые изменения, будто вы внесли их сами. Forkop заработает с ней, когда вы их примените."
+msgid "It replaces the current one through unsaved changes, as if you made them by hand. Yuroray runs it once you apply them."
+msgstr "Она заменит текущую через непринятые изменения, будто вы внесли их сами. Yuroray заработает с ней, когда вы их примените."
 
 msgid "Jmin is greater than Jmax"
 msgstr "Jmin больше Jmax"
@@ -1619,8 +1619,8 @@ msgstr "Ни одно устройство сети не одобрено как
 msgid "No domain"
 msgstr "Нет домена"
 
-msgid "No Forkop release wrote configuration version %s"
-msgstr "Конфигурации версии %s нет ни в одном выпуске Forkop"
+msgid "No Yuroray release wrote configuration version %s"
+msgstr "Конфигурации версии %s нет ни в одном выпуске Yuroray"
 
 msgid "No gateway"
 msgstr "Не указан шлюз"
@@ -1988,11 +1988,11 @@ msgstr "remote: не указан сервер"
 msgid "Remove"
 msgstr "Удалить"
 
-msgid "Remove Forkop"
-msgstr "Удалить Forkop"
+msgid "Remove Yuroray"
+msgstr "Удалить Yuroray"
 
-msgid "Remove Forkop?"
-msgstr "Удалить Forkop?"
+msgid "Remove Yuroray?"
+msgstr "Удалить Yuroray?"
 
 msgid "Remove servers from the selection above"
 msgstr "Убрать серверы из выборки выше"
@@ -2042,8 +2042,8 @@ msgstr "Резолвят адреса основных DNS-серверов и �
 msgid "Resolves domains that match the section conditions. Several servers give automatic failover. The protocol is set by a prefix: %s"
 msgstr "Резолвит домены, совпавшие с условиями секции. Несколько серверов дают автоматическое переключение при сбоях. Протокол задаётся префиксом: %s"
 
-msgid "resolves past Forkop"
-msgstr "резолвит мимо Forkop"
+msgid "resolves past Yuroray"
+msgstr "резолвит мимо Yuroray"
 
 msgid "Restart"
 msgstr "Перезапустить"
@@ -2297,8 +2297,8 @@ msgstr "Войти"
 msgid "Sign in with a certificate, alone or together with the login"
 msgstr "Вход по сертификату, отдельно или вместе с логином"
 
-msgid "sing-box %s, not sing-box-forkop"
-msgstr "sing-box %s, а не sing-box-forkop"
+msgid "sing-box %s, not sing-box-yuroray"
+msgstr "sing-box %s, а не sing-box-yuroray"
 
 msgid "sing-box Clash API"
 msgstr "Clash API sing-box"
@@ -2309,20 +2309,20 @@ msgstr "sing-box собран без %s"
 msgid "sing-box log level"
 msgstr "Уровень логов sing-box"
 
-msgid "sing-box-forkop %s"
-msgstr "sing-box-forkop %s"
+msgid "sing-box-yuroray %s"
+msgstr "sing-box-yuroray %s"
 
-msgid "sing-box-forkop %s (%s)"
-msgstr "sing-box-forkop %s (%s)"
+msgid "sing-box-yuroray %s (%s)"
+msgstr "sing-box-yuroray %s (%s)"
 
-msgid "sing-box-forkop %s is outdated: %s or newer is needed"
-msgstr "sing-box-forkop %s устарел: нужен %s или новее"
+msgid "sing-box-yuroray %s is outdated: %s or newer is needed"
+msgstr "sing-box-yuroray %s устарел: нужен %s или новее"
 
-msgid "sing-box-forkop is not installed"
-msgstr "sing-box-forkop не установлен"
+msgid "sing-box-yuroray is not installed"
+msgstr "sing-box-yuroray не установлен"
 
-msgid "Skipped: Forkop is not running"
-msgstr "Пропущено: Forkop не запущен"
+msgid "Skipped: Yuroray is not running"
+msgstr "Пропущено: Yuroray не запущен"
 
 msgid "SNI"
 msgstr "SNI"
@@ -2348,8 +2348,8 @@ msgstr "SSO и SAML через панель sing-box: туннель будет 
 msgid "Start"
 msgstr "Запустить"
 
-msgid "Start Forkop: WARP is requested through a section"
-msgstr "Запустите Forkop: WARP запрашивается через секцию"
+msgid "Start Yuroray: WARP is requested through a section"
+msgstr "Запустите Yuroray: WARP запрашивается через секцию"
 
 msgid "Start of the common name (name-prefix)"
 msgstr "Начало имени CN (name-prefix)"
@@ -2474,29 +2474,29 @@ msgstr "Протокол Array Networks в sing-box не поддерживае�
 msgid "The authorities the router trusts are not used"
 msgstr "Центры сертификации, которым доверяет роутер, не используются"
 
-msgid "The configuration is from Forkop %s, and Forkop loads configurations from %s on"
-msgstr "Конфигурация от Forkop %s, а загрузить можно конфигурации от %s и новее"
+msgid "The configuration is from Yuroray %s, and Yuroray loads configurations from %s on"
+msgstr "Конфигурация от Yuroray %s, а загрузить можно конфигурации от %s и новее"
 
-msgid "The configuration is from Forkop %s, newer than this one: update Forkop first"
-msgstr "Конфигурация от Forkop %s, он новее установленного: сначала обновите Forkop"
+msgid "The configuration is from Yuroray %s, newer than this one: update Yuroray first"
+msgstr "Конфигурация от Yuroray %s, он новее установленного: сначала обновите Yuroray"
 
-msgid "The configuration of Forkop %s cannot be brought to %s: %s"
-msgstr "Конфигурацию Forkop %s не удаётся перевести на %s: %s"
+msgid "The configuration of Yuroray %s cannot be brought to %s: %s"
+msgstr "Конфигурацию Yuroray %s не удаётся перевести на %s: %s"
 
 msgid "The device internet traffic leaves through. Without one, only tailnet devices and the subnets they share are reachable"
 msgstr "Устройство, через которое трафик выходит в интернет. Без него доступны только устройства сети и подсети, которые они открывают"
 
-msgid "The file is not a Forkop configuration: it names no version"
-msgstr "Это не конфигурация Forkop: в ней не указана версия"
+msgid "The file is not a Yuroray configuration: it names no version"
+msgstr "Это не конфигурация Yuroray: в ней не указана версия"
 
-msgid "The file is not a Forkop configuration: its version is not a release number"
-msgstr "Это не конфигурация Forkop: её версия не номер выпуска"
+msgid "The file is not a Yuroray configuration: its version is not a release number"
+msgstr "Это не конфигурация Yuroray: её версия не номер выпуска"
 
 msgid "The file is not a UCI configuration"
 msgstr "Это не конфигурация UCI"
 
-msgid "The file is over 1 MB, far larger than a Forkop configuration"
-msgstr "Файл больше 1 МБ, а конфигурация Forkop намного меньше"
+msgid "The file is over 1 MB, far larger than a Yuroray configuration"
+msgstr "Файл больше 1 МБ, а конфигурация Yuroray намного меньше"
 
 msgid "The group joins as the single node it has selected"
 msgstr "Группа участвует как один выбранный узел"
@@ -2564,8 +2564,8 @@ msgstr "Остальные условия секции действуют тол
 msgid "The server is disabled."
 msgstr "Сервер выключен."
 
-msgid "The server is not running yet. Apply the settings, or start Forkop."
-msgstr "Сервер ещё не запущен. Примените настройки или запустите Forkop."
+msgid "The server is not running yet. Apply the settings, or start Yuroray."
+msgstr "Сервер ещё не запущен. Примените настройки или запустите Yuroray."
 
 msgid "The server's address in the subnet, such as %s"
 msgstr "Адрес сервера в подсети, например %s"
@@ -2588,8 +2588,8 @@ msgstr "Допустимые алгоритмы подписи и размеры
 msgid "The subnets that go through this peer"
 msgstr "Подсети, которые пойдут через этого пира"
 
-msgid "The tunnel is not running yet. Apply the settings, or start Forkop."
-msgstr "Туннель ещё не запущен. Примените настройки или запустите Forkop."
+msgid "The tunnel is not running yet. Apply the settings, or start Yuroray."
+msgstr "Туннель ещё не запущен. Примените настройки или запустите Yuroray."
 
 msgid "The username goes in its own field"
 msgstr "Имя пользователя — в отдельном поле"
@@ -2723,8 +2723,8 @@ msgstr "Неизвестный параметр %s"
 msgid "Unknown token mode %s"
 msgstr "Неизвестный режим токена %s"
 
-msgid "Unsaved changes to Forkop made earlier are replaced."
-msgstr "Непринятые изменения Forkop, сделанные раньше, будут заменены."
+msgid "Unsaved changes to Yuroray made earlier are replaced."
+msgstr "Непринятые изменения Yuroray, сделанные раньше, будут заменены."
 
 msgid "Unsupported link"
 msgstr "Ссылка не поддерживается"

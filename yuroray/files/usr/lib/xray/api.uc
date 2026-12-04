@@ -9,6 +9,7 @@ let uci = require("core.uci");
 let constants = require("core.constants");
 let xray_constants = require("xray.constants");
 let xray_features = require("xray.features");
+let xray_generator = require("xray.generator");
 
 const API_SERVER = xray_constants.XRAY_API_ADDRESS + ":" + xray_constants.XRAY_API_PORT;
 const STATS_CACHE_TTL_SEC = 3;
@@ -152,6 +153,14 @@ function select_node(section_id, node_tag) {
 
 function get_dashboard_data() {
     let meta = common.read_json_file(xray_constants.RUNTIME_META_PATH);
+    if (type(meta) != "object" || type(meta.sections) != "array" || length(meta.sections) == 0) {
+        try {
+            meta = xray_generator.build_preview_meta();
+        }
+        catch (e) {
+            meta = { sections: [] };
+        }
+    }
     let latencies = read_latencies();
     let stats = query_stats();
 

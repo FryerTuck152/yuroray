@@ -34,7 +34,7 @@ function createUciStub(sections = {}) {
   return {
     values,
     state: {
-      values: { forkop: values },
+      values: { yuroray: values },
       changes: {},
       deletes: {},
       creates: {},

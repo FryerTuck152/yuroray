@@ -1,4 +1,4 @@
-// Status & Diagnostics tab: authentic Forkop-style diagnostic tables + Provider Availability table + Autostart button.
+// Status & Diagnostics tab: authentic Yuroray-style diagnostic tables + Provider Availability table + Autostart button.
 import { YURORAY_UCI_PACKAGE } from '../../../constants';
 import { E } from '../../../helpers/element';
 import { onMount } from '../../../helpers/onMount';
@@ -267,7 +267,11 @@ export function render(): HTMLElement {
       E('button', { id: 'yr-btn-recheck', type: 'button', class: 'btn cbi-button cbi-button-neutral' }, _('Run Diagnostics')),
     ]),
     E('div', { id: 'yr-status-tables' }, [
-      E('div', { class: 'cbi-section-descr' }, _('Running diagnostics...')),
+      E(
+        'div',
+        { class: 'cbi-section-descr' },
+        _('Click "Run Diagnostics" to check service, DNS, traffic, and provider availability'),
+      ),
     ]),
     E('div', { class: 'cbi-section fkp_diag__section' }, [
       E('h3', {}, _('Updates (Yuroray & Xray-core)')),
@@ -284,30 +288,59 @@ export function render(): HTMLElement {
 export function initController() {
   onMount('yr-status-root').then((root) => {
     if (!root) return;
+    if (root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    const syncServiceState = async () => {
+      const state = await refreshYurorayServiceState();
+      if (state) {
+        updateAutostartButton(root, state.enabled);
+      }
+    };
 
     const loadDiagnostics = async () => {
       const btn = root.querySelector('#yr-btn-recheck');
+      const host = root.querySelector('#yr-status-tables');
       btn?.setAttribute('disabled', 'disabled');
+      if (host) {
+        host.replaceChildren(
+          E('div', { class: 'cbi-section-descr' }, _('Running diagnostics...')),
+        );
+      }
       try {
         const res = await fs.exec('/usr/bin/yuroray', ['diagnostics']);
         if (res.code !== 0 || !res.stdout) throw new Error(res.stderr || _('Diagnostics failed'));
         renderDiagTables(root, JSON.parse(res.stdout) as DiagResult);
         void refreshYurorayServiceState();
       } catch (err) {
+        if (host) {
+          host.replaceChildren(
+            E(
+              'div',
+              { class: 'cbi-section-descr fkp_diag__err' },
+              err instanceof Error ? err.message : _('Diagnostics failed'),
+            ),
+          );
+        }
         showToast(err instanceof Error ? err.message : _('Diagnostics failed'), 'error');
       } finally {
         btn?.removeAttribute('disabled');
       }
     };
 
-    const runServiceCmd = async (cmd: string, label: string) => {
+    const runServiceCmd = async (cmd: string, label: string, btnId: string) => {
+      const btn = root.querySelector(`#${btnId}`);
+      btn?.setAttribute('disabled', 'disabled');
       try {
         const res = await fs.exec('/usr/bin/yuroray', [cmd]);
         if (res.code !== 0) throw new Error(res.stderr || _('Command failed'));
         showToast(label, 'success');
-        await loadDiagnostics();
+        await syncServiceState();
       } catch (err) {
         showToast(err instanceof Error ? err.message : _('Command failed'), 'error');
+        await syncServiceState();
+      } finally {
+        btn?.removeAttribute('disabled');
       }
     };
 
@@ -322,7 +355,7 @@ export function initController() {
         const nextEnabled = typeof parsed.enabled === 'boolean' ? parsed.enabled : !currentAutostart;
         updateAutostartButton(root, nextEnabled);
         showToast(nextEnabled ? _('Autostart enabled') : _('Autostart disabled'), 'success');
-        await loadDiagnostics();
+        await syncServiceState();
       } catch (err) {
         showToast(err instanceof Error ? err.message : _('Command failed'), 'error');
       } finally {
@@ -354,7 +387,7 @@ export function initController() {
           throw new Error(parsed.error || res.stderr || _('Update failed'));
         }
         showToast(`${label}: ${parsed.version || 'OK'}`, 'success');
-        await loadDiagnostics();
+        await syncServiceState();
       } catch (err) {
         showToast(err instanceof Error ? err.message : _('Update failed'), 'error');
       } finally {
@@ -362,9 +395,9 @@ export function initController() {
       }
     };
 
-    root.querySelector('#yr-btn-start')?.addEventListener('click', () => runServiceCmd('start', _('Yuroray started')));
-    root.querySelector('#yr-btn-restart')?.addEventListener('click', () => runServiceCmd('restart', _('Yuroray restarted')));
-    root.querySelector('#yr-btn-stop')?.addEventListener('click', () => runServiceCmd('stop', _('Yuroray stopped')));
+    root.querySelector('#yr-btn-start')?.addEventListener('click', () => runServiceCmd('start', _('Yuroray started'), 'yr-btn-start'));
+    root.querySelector('#yr-btn-restart')?.addEventListener('click', () => runServiceCmd('restart', _('Yuroray restarted'), 'yr-btn-restart'));
+    root.querySelector('#yr-btn-stop')?.addEventListener('click', () => runServiceCmd('stop', _('Yuroray stopped'), 'yr-btn-stop'));
     root.querySelector('#yr-btn-autostart')?.addEventListener('click', () => toggleAutostart());
     root.querySelector('#yr-btn-recheck')?.addEventListener('click', () => loadDiagnostics());
     root.querySelector('#yr-btn-check-upd')?.addEventListener('click', () => checkUpdates());
@@ -375,7 +408,7 @@ export function initController() {
       runUpdate('update_app', 'yr-btn-upd-app', _('Yuroray updated')),
     );
 
-    loadDiagnostics();
+    void syncServiceState();
   });
 }
 

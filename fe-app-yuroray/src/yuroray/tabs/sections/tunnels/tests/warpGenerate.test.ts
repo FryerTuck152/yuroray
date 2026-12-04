@@ -14,16 +14,16 @@ const service = (singbox: boolean, state: 'read' | 'loading' | 'failed') => ({
   failed: state === 'failed',
   data: {
     singbox: Number(singbox),
-    forkopRunning: Number(singbox),
-    forkopEnabled: 1,
-    forkopBusy: null,
+    yurorayRunning: Number(singbox),
+    yurorayEnabled: 1,
+    yurorayBusy: null,
   },
 });
 
 describe('the WARP generate button', () => {
   it('is blocked only while profiles go through a section and the core is down', () => {
     expect(blockReason(true, service(false, 'read'))).toBe(
-      'Start Forkop: WARP is requested through a section',
+      'Start Yuroray: WARP is requested through a section',
     );
     expect(blockReason(true, service(true, 'read'))).toBe('');
     expect(blockReason(false, service(false, 'read'))).toBe('');
@@ -38,10 +38,10 @@ describe('the WARP generate button', () => {
     const button = { disabled: false, title: '' } as HTMLButtonElement;
     const hint = { textContent: '', style: { display: '' } } as HTMLElement;
 
-    showBlock(button, hint, false, 'Start Forkop');
-    expect(button).toEqual({ disabled: true, title: 'Start Forkop' });
+    showBlock(button, hint, false, 'Start Yuroray');
+    expect(button).toEqual({ disabled: true, title: 'Start Yuroray' });
     expect(hint).toEqual({
-      textContent: 'Start Forkop',
+      textContent: 'Start Yuroray',
       style: { display: '' },
     });
 

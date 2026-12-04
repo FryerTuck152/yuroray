@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../../constants';
 import {
   keepUnavailableSectionChoice,
   validateSectionChoice,
@@ -9,7 +9,7 @@ function isDownloadSectionAction(action: unknown) {
 }
 
 function refreshDownloadSectionChoices(option: CBIOption) {
-  const sections = option.map?.data?.state?.values?.[FORKOP_UCI_PACKAGE] ?? {};
+  const sections = option.map?.data?.state?.values?.[YURORAY_UCI_PACKAGE] ?? {};
 
   option.keylist = [];
   option.vallist = [];
@@ -33,7 +33,7 @@ export function configureDownloadSectionOption(
   option.default = '';
   option.rmempty = false;
   option.cfgvalue = function (section_id: string) {
-    return uci.get(FORKOP_UCI_PACKAGE, section_id, sectionOption) || '';
+    return uci.get(YURORAY_UCI_PACKAGE, section_id, sectionOption) || '';
   };
   option.load = function (section_id: string) {
     refreshDownloadSectionChoices(this);
@@ -45,13 +45,13 @@ export function configureDownloadSectionOption(
     const normalized = value ? `${value}`.trim() : '';
 
     if (normalized) {
-      uci.set(FORKOP_UCI_PACKAGE, section_id, sectionOption, normalized);
+      uci.set(YURORAY_UCI_PACKAGE, section_id, sectionOption, normalized);
     } else {
-      uci.unset(FORKOP_UCI_PACKAGE, section_id, sectionOption);
+      uci.unset(YURORAY_UCI_PACKAGE, section_id, sectionOption);
     }
   };
   option.remove = function (section_id: string) {
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, sectionOption);
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, sectionOption);
   };
   option.validate = function (_section_id: string, value: string) {
     return validateSectionChoice(this, value);
@@ -66,9 +66,9 @@ export function configureDownloadViaProxyFlag(
   option.rmempty = false;
   option.write = function (section_id: string, value: unknown) {
     const enabled = value === '1' || value === true;
-    uci.set(FORKOP_UCI_PACKAGE, section_id, this.option, enabled ? '1' : '0');
+    uci.set(YURORAY_UCI_PACKAGE, section_id, this.option, enabled ? '1' : '0');
     if (!enabled) {
-      uci.unset(FORKOP_UCI_PACKAGE, section_id, sectionOption);
+      uci.unset(YURORAY_UCI_PACKAGE, section_id, sectionOption);
     }
   };
 }

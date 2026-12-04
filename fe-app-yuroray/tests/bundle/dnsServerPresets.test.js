@@ -6,11 +6,11 @@ let harness;
 
 beforeEach(() => {
   harness = createHarness();
-  harness.uci.add('forkop', 'settings', 'settings');
+  harness.uci.add('yuroray', 'settings', 'settings');
 });
 
 function settingsOption(name) {
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const section = map.section(harness.form.TypedSection, 'settings');
   section.cfgsections = () => ['settings'];
   harness.bundle.createSettingsContent(section);

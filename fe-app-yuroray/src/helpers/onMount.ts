@@ -40,7 +40,7 @@ export async function onMount(
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['class', 'style', 'hidden'],
+      attributeFilter: ['class', 'style', 'hidden', 'data-tab-active'],
     });
   });
 }

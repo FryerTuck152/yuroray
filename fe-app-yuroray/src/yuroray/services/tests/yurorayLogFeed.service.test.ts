@@ -8,7 +8,7 @@ vi.mock('../../../helpers/callUbus', () => ({
 
 async function freshFeed() {
   vi.resetModules();
-  return import('../forkopLogFeed.service');
+  return import('../yurorayLogFeed.service');
 }
 
 const gone = { success: false, message: 'Object not found', unavailable: true };
@@ -23,22 +23,22 @@ describe('the log feed', () => {
     const feed = await freshFeed();
 
     const lines: string[] = [];
-    feed.startForkopLogFeed((line) => lines.push(line));
-    feed.takeForkopLogLines({ cursor: 3, lines: ['forkop: old'] });
-    await feed.placeForkopLogFeed();
-    feed.takeForkopLogLines({ cursor: 4, lines: ['forkop: new'] });
+    feed.startYurorayLogFeed((line) => lines.push(line));
+    feed.takeYurorayLogLines({ cursor: 3, lines: ['yuroray: old'] });
+    await feed.placeYurorayLogFeed();
+    feed.takeYurorayLogLines({ cursor: 4, lines: ['yuroray: new'] });
 
-    expect(lines).toEqual(['forkop: new']);
-    expect(feed.getForkopLogCursor()).toBe(4);
+    expect(lines).toEqual(['yuroray: new']);
+    expect(feed.getYurorayLogCursor()).toBe(4);
   });
 
   it('goes on from the cursor of the page it took over from', async () => {
     const feed = await freshFeed();
 
-    feed.startForkopLogFeed(() => {}, 7);
-    await feed.placeForkopLogFeed();
+    feed.startYurorayLogFeed(() => {}, 7);
+    await feed.placeYurorayLogFeed();
 
-    expect(feed.getForkopLogCursor()).toBe(7);
+    expect(feed.getYurorayLogCursor()).toBe(7);
     expect(mocks.callUbus).not.toHaveBeenCalled();
   });
 
@@ -48,11 +48,11 @@ describe('the log feed', () => {
       .mockResolvedValueOnce({ success: true, data: { cursor: 5 } });
     const feed = await freshFeed();
 
-    feed.startForkopLogFeed(() => {});
-    await feed.placeForkopLogFeed();
-    expect(feed.getForkopLogCursor()).toBeUndefined();
+    feed.startYurorayLogFeed(() => {});
+    await feed.placeYurorayLogFeed();
+    expect(feed.getYurorayLogCursor()).toBeUndefined();
 
-    await feed.placeForkopLogFeed();
-    expect(feed.getForkopLogCursor()).toBe(5);
+    await feed.placeYurorayLogFeed();
+    expect(feed.getYurorayLogCursor()).toBe(5);
   });
 });

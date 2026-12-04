@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { installLuciStubs } from './luciStubs';
-import { chooseDefaultPublicHost } from '../../forkop/tabs/servers/network';
+import { chooseDefaultPublicHost } from '../../yuroray/tabs/servers/network';
 import {
   validateInboundJson,
   validateListenAddress,
@@ -10,7 +10,7 @@ import {
   validateRealityKey,
   validateShadowsocksPassword,
   validateShortId,
-} from '../../forkop/tabs/servers/validators';
+} from '../../yuroray/tabs/servers/validators';
 
 function load(sections = {}) {
   return {
@@ -69,7 +69,7 @@ describe('listen port validation', () => {
     expect(validate.validateListenPort('first', '30000')).toBe(true);
   });
 
-  it('rejects the ports Forkop binds itself', () => {
+  it('rejects the ports Yuroray binds itself', () => {
     const { validate } = load();
 
     for (const port of ['53', '1602', '4536', '9090']) {
@@ -105,7 +105,7 @@ describe('raw inbound JSON validation', () => {
     ).toBe(true);
   });
 
-  it('accepts a tag, which Forkop overwrites with the server name', () => {
+  it('accepts a tag, which Yuroray overwrites with the server name', () => {
     expect(
       validate.validateInboundJson('srv', '{"type":"mixed","tag":"mine"}'),
     ).toBe(true);

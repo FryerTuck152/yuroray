@@ -1,5 +1,5 @@
 import {
-  FORKOP_UCI_PACKAGE,
+  YURORAY_UCI_PACKAGE,
   TAILSCALE_CONTROL_URL,
 } from '../../../../constants';
 import {
@@ -770,7 +770,7 @@ export function showTunnelSettingsModal(
       })
       .catch((error: unknown) =>
         ui.addNotification(
-          _('Forkop Error'),
+          _('Yuroray Error'),
           E('p', {}, error instanceof Error ? error.message : String(error)),
           'error',
         ),
@@ -896,7 +896,7 @@ export function showTunnelSettingsModal(
         materializeTunnelPeers(tunnelId, [], peersOption);
       }
       if (context.adding) {
-        uci.set(FORKOP_UCI_PACKAGE, itemId, 'section', section_id);
+        uci.set(YURORAY_UCI_PACKAGE, itemId, 'section', section_id);
         addDynamicListItem(
           widget,
           itemId,

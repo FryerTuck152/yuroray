@@ -17,7 +17,7 @@ let state: {
 beforeEach(() => {
   calls.length = 0;
   state = {
-    values: { forkop: { sec: { '.name': 'sec', '.index': 0 } } },
+    values: { yuroray: { sec: { '.name': 'sec', '.index': 0 } } },
     creates: {},
     changes: {},
     deletes: {},
@@ -86,8 +86,8 @@ function opening(result: Promise<void>) {
 }
 
 function nestedDialogWrites() {
-  state.creates.forkop = { tun_1: { '.type': 'tunnel', section: 'sec' } };
-  state.changes.forkop = { sec: { tunnels: ['tun_1'] } };
+  state.creates.yuroray = { tun_1: { '.type': 'tunnel', section: 'sec' } };
+  state.changes.yuroray = { sec: { tunnels: ['tun_1'] } };
 }
 
 describe('a section dialog', () => {
@@ -98,8 +98,8 @@ describe('a section dialog', () => {
 
     await sectionRef.handleModalCancel({}, {} as Event, false);
 
-    expect(state.creates.forkop).toBeUndefined();
-    expect(state.changes.forkop).toBeUndefined();
+    expect(state.creates.yuroray).toBeUndefined();
+    expect(state.changes.yuroray).toBeUndefined();
     expect(calls).toEqual([
       ['open', 'sec'],
       ['close', false],
@@ -109,7 +109,7 @@ describe('a section dialog', () => {
   it('opened by Add holds the new section until it is closed', async () => {
     opening(Promise.resolve());
     const { sections, data } = mapData();
-    const map = { config: 'forkop', data } as { addedSection?: string };
+    const map = { config: 'yuroray', data } as { addedSection?: string };
 
     await grid(map).handleAdd();
 
@@ -123,7 +123,7 @@ describe('a section dialog', () => {
     const failure = new Error('XHR request timed out');
     opening(Promise.reject(failure));
     const { sections, data } = mapData();
-    const map = { config: 'forkop', data } as { addedSection?: string };
+    const map = { config: 'yuroray', data } as { addedSection?: string };
 
     await expect(grid(map).handleAdd()).rejects.toBe(failure);
 
@@ -138,7 +138,7 @@ describe('a section dialog', () => {
 
     await sectionRef.handleModalCancel({}, {} as Event, true);
 
-    expect(state.creates.forkop).toEqual({
+    expect(state.creates.yuroray).toEqual({
       tun_1: { '.type': 'tunnel', section: 'sec' },
     });
     expect(calls).toEqual([

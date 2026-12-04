@@ -1,7 +1,7 @@
 // LuCI hands a list option back as a bare string for one value and an array for several; these
 // helpers take both and answer in one shape.
 
-import { FORKOP_UCI_PACKAGE } from '../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../constants';
 import { normalizeDynamicListItems, normalizeOptionValues } from './listValues';
 
 export function valuesToText(values: unknown): string {
@@ -31,7 +31,7 @@ export function plainObject(value: unknown): Record<string, unknown> {
 }
 
 export function getConfigListValues(section_id: string, key: string): string[] {
-  return normalizeOptionValues(uci.get(FORKOP_UCI_PACKAGE, section_id, key));
+  return normalizeOptionValues(uci.get(YURORAY_UCI_PACKAGE, section_id, key));
 }
 
 export function stringArraysEqual(left: unknown, right: unknown): boolean {
@@ -57,8 +57,8 @@ export function writeListOption(
   }
 
   if (normalized.length) {
-    uci.set(FORKOP_UCI_PACKAGE, section_id, key, normalized);
+    uci.set(YURORAY_UCI_PACKAGE, section_id, key, normalized);
   } else {
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, key);
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, key);
   }
 }

@@ -26,10 +26,10 @@ describe('mountTab', () => {
     const render = () => fakeNode('Loading logs');
 
     const node = mountTab('logs', render, () => undefined);
-    node.textContent = 'user.notice forkop: [info] Configuration applied';
+    node.textContent = 'user.notice yuroray: [info] Configuration applied';
 
     expect(mountTab('logs', render, () => undefined).textContent).toBe(
-      'user.notice forkop: [info] Configuration applied',
+      'user.notice yuroray: [info] Configuration applied',
     );
   });
 

@@ -13,7 +13,7 @@ let state: {
 beforeEach(() => {
   state = {
     values: {
-      forkop: {
+      yuroray: {
         sec_a: { '.name': 'sec_a', '.type': 'section', '.index': 0 },
         sec_b: { '.name': 'sec_b', '.type': 'section', '.index': 1 },
       },
@@ -29,35 +29,35 @@ beforeEach(() => {
 
 describe('what a dismissed dialog leaves in uci', () => {
   it('is taken back to what uci held when the dialog opened', () => {
-    state.changes.forkop = { sec_a: { label: 'kept' } };
+    state.changes.yuroray = { sec_a: { label: 'kept' } };
     const unsaved = captureUnsavedUci();
 
-    state.creates.forkop = {
+    state.creates.yuroray = {
       tun_1: { '.name': 'tun_1', '.type': 'tunnel', section: 'sec_a' },
     };
-    state.changes.forkop.sec_a.label = 'dismissed';
-    state.changes.forkop.sec_b = { enabled: '0' };
-    state.deletes.forkop = { sec_b: true };
+    state.changes.yuroray.sec_a.label = 'dismissed';
+    state.changes.yuroray.sec_b = { enabled: '0' };
+    state.deletes.yuroray = { sec_b: true };
     restoreUnsavedUci(unsaved);
 
-    expect(state.creates.forkop).toBeUndefined();
-    expect(state.changes.forkop).toEqual({ sec_a: { label: 'kept' } });
-    expect(state.deletes.forkop).toBeUndefined();
+    expect(state.creates.yuroray).toBeUndefined();
+    expect(state.changes.yuroray).toEqual({ sec_a: { label: 'kept' } });
+    expect(state.deletes.yuroray).toBeUndefined();
   });
 
   it('keeps the order the rows were dragged into before the dialog', () => {
-    state.values.forkop.sec_a['.index'] = 1;
-    state.values.forkop.sec_b['.index'] = 0;
-    state.reorder.forkop = true;
+    state.values.yuroray.sec_a['.index'] = 1;
+    state.values.yuroray.sec_b['.index'] = 0;
+    state.reorder.yuroray = true;
     const unsaved = captureUnsavedUci();
 
-    state.values.forkop.sec_a['.index'] = 0;
-    state.values.forkop.sec_b['.index'] = 1;
+    state.values.yuroray.sec_a['.index'] = 0;
+    state.values.yuroray.sec_b['.index'] = 1;
     restoreUnsavedUci(unsaved);
 
-    expect(state.reorder.forkop).toBe(true);
-    expect(state.values.forkop.sec_a['.index']).toBe(1);
-    expect(state.values.forkop.sec_b['.index']).toBe(0);
+    expect(state.reorder.yuroray).toBe(true);
+    expect(state.values.yuroray.sec_a['.index']).toBe(1);
+    expect(state.values.yuroray.sec_b['.index']).toBe(0);
   });
 
   it('touches no other package', () => {
@@ -71,12 +71,12 @@ describe('what a dismissed dialog leaves in uci', () => {
 
   it('is left alone once a save has reloaded the package', () => {
     const unsaved = captureUnsavedUci();
-    state.values.forkop = {
+    state.values.yuroray = {
       sec_a: { '.name': 'sec_a', '.type': 'section', '.index': 0 },
     };
-    state.changes.forkop = { sec_a: { label: 'new' } };
+    state.changes.yuroray = { sec_a: { label: 'new' } };
     restoreUnsavedUci(unsaved);
 
-    expect(state.changes.forkop).toEqual({ sec_a: { label: 'new' } });
+    expect(state.changes.yuroray).toEqual({ sec_a: { label: 'new' } });
   });
 });

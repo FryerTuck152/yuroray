@@ -3,22 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { installLuciStubs, installUciStub } from './luciStubs';
 import { analyzeStaticHosts } from '../../validators/validateStaticHosts';
 import { validateOutboundJson } from '../../validators/validateOutboundJson';
-import { JSON_ENDPOINT_PLACEHOLDER } from '../../forkop/tabs/sections/constants';
-import { validateTunnelSettings } from '../../forkop/tabs/sections/tunnels/validate';
+import { JSON_ENDPOINT_PLACEHOLDER } from '../../yuroray/tabs/sections/constants';
+import { validateTunnelSettings } from '../../yuroray/tabs/sections/tunnels/validate';
 import {
   DESTINATION_CONDITION_PLACEHOLDER,
   DOMAIN_CONDITION_PLACEHOLDER,
   analyzeDestinationText,
   analyzeDnsDestinationText,
-} from '../../forkop/tabs/sections/conditions';
-import { JSON_OUTBOUND_PLACEHOLDER } from '../../forkop/tabs/sections/outboundJson';
-import { JSON_INBOUND_PLACEHOLDER } from '../../forkop/tabs/servers/form/identity';
-import { validateInboundJson } from '../../forkop/tabs/servers/validators';
-import { STATIC_HOSTS_PLACEHOLDER } from '../../forkop/tabs/settings/staticHosts';
+} from '../../yuroray/tabs/sections/conditions';
+import { JSON_OUTBOUND_PLACEHOLDER } from '../../yuroray/tabs/sections/outboundJson';
+import { JSON_INBOUND_PLACEHOLDER } from '../../yuroray/tabs/servers/form/identity';
+import { validateInboundJson } from '../../yuroray/tabs/servers/validators';
+import { STATIC_HOSTS_PLACEHOLDER } from '../../yuroray/tabs/settings/staticHosts';
 import {
   OVERRIDE_PATCH_PLACEHOLDER,
   reservedOverridePatchPath,
-} from '../../forkop/tabs/sections/subscriptions/overrides';
+} from '../../yuroray/tabs/sections/subscriptions/overrides';
 
 function loadSection() {
   installUciStub();

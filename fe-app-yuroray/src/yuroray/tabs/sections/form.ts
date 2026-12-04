@@ -1,5 +1,5 @@
 import { renderChildItemLabel } from '../../cbi/listItems';
-import { FORKOP_UCI_PACKAGE, RESERVED_RUNTIME_TAGS } from '../../../constants';
+import { YURORAY_UCI_PACKAGE, RESERVED_RUNTIME_TAGS } from '../../../constants';
 import { validateOutboundJson } from '../../../validators/validateOutboundJson';
 import { message } from '../../../validators/messages';
 import {
@@ -147,15 +147,15 @@ export function createSectionContent(section: CBISection) {
   o = section.taboption('settings', form.Value, 'label', _('Section name'));
   o.modalonly = true;
   o.load = function (section_id: string) {
-    return uci.get(FORKOP_UCI_PACKAGE, section_id, 'label') || section_id;
+    return uci.get(YURORAY_UCI_PACKAGE, section_id, 'label') || section_id;
   };
   o.validate = required(function (section_id, value) {
     const normalized = value.trim();
     if (normalized.includes('/')) return message.slashInName();
     if (RESERVED_RUNTIME_TAGS.has(normalized)) return message.reservedName();
     return [
-      ...(uci.sections(FORKOP_UCI_PACKAGE, 'section') || []),
-      ...(uci.sections(FORKOP_UCI_PACKAGE, 'server') || []),
+      ...(uci.sections(YURORAY_UCI_PACKAGE, 'section') || []),
+      ...(uci.sections(YURORAY_UCI_PACKAGE, 'server') || []),
     ].some(
       (item) =>
         item['.name'] !== section_id &&
@@ -237,7 +237,7 @@ export function createSectionContent(section: CBISection) {
   o.load = function (section_id: string) {
     refreshDnsDetourSectionOptionValues(this, section_id);
     const value =
-      uci.get(FORKOP_UCI_PACKAGE, section_id, 'dns_detour_section') || '';
+      uci.get(YURORAY_UCI_PACKAGE, section_id, 'dns_detour_section') || '';
     keepUnavailableSectionChoice(this, value);
     return value;
   };
@@ -563,7 +563,7 @@ export function createSectionContent(section: CBISection) {
     'community_lists',
     _('Built-in lists'),
     _('Ready-made lists of domains and subnets from %s').format(
-      '<a href="https://github.com/ushan0v/forkop-lists" target="_blank">forkop-lists</a>',
+      '<a href="https://github.com/ushan0v/yuroray-lists" target="_blank">yuroray-lists</a>',
     ),
   );
   builtInRulesetOption.modalonly = true;
@@ -590,7 +590,7 @@ export function createSectionContent(section: CBISection) {
     writeBuiltInRulesetReferences(section_id, values);
   };
   builtInRulesetOption.remove = function (section_id: string) {
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, 'community_lists');
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, 'community_lists');
   };
 
   const dnsRuleSetOption = section.taboption(
@@ -639,9 +639,9 @@ export function createSectionContent(section: CBISection) {
     writeCustomRulesetReferences(section_id, value);
   };
   ruleSetOption.remove = function (section_id: string) {
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, 'rule_set');
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, 'rule_set_with_subnets');
-    uci.unset(FORKOP_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, 'rule_set');
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, 'rule_set_with_subnets');
+    uci.unset(YURORAY_UCI_PACKAGE, section_id, RULE_SET_ITEM_SETTINGS_KEY);
   };
   ruleSetOption.validate = function (_section_id: string, value: string) {
     return validateCustomRulesetReference(value);

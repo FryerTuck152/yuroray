@@ -67,7 +67,7 @@ async function render(
   const box = checkbox();
   vi.stubGlobal('document', { createElement: () => box.input });
   const { renderModal } = await import('../renderModal');
-  const body = renderModal('masked text', 'forkop-report', {
+  const body = renderModal('masked text', 'yuroray-report', {
     getText,
     showMaskValuesToggle: Boolean(getText),
   }) as unknown as FakeNode;
@@ -94,7 +94,7 @@ describe('a text dialog', () => {
     download.click();
     expect(mocks.downloadAsTxt).toHaveBeenCalledWith(
       'masked text',
-      'forkop-report',
+      'yuroray-report',
     );
   });
 
@@ -120,7 +120,7 @@ describe('a text dialog', () => {
     download.click();
     expect(mocks.downloadAsTxt).toHaveBeenCalledWith(
       'masked again',
-      'forkop-report',
+      'yuroray-report',
     );
   });
 

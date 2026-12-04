@@ -8,9 +8,9 @@ vi.mock('../../../../helpers/executeShellCommand', () => ({
   executeShellCommand: mocks.executeShellCommand,
 }));
 
-import { ForkopShellMethods } from '../index';
+import { YurorayShellMethods } from '../index';
 
-describe('ForkopShellMethods.serviceAction', () => {
+describe('YurorayShellMethods.serviceAction', () => {
   beforeEach(() => {
     mocks.executeShellCommand.mockReset();
   });
@@ -27,7 +27,7 @@ describe('ForkopShellMethods.serviceAction', () => {
     });
 
     await expect(
-      ForkopShellMethods.serviceActionStart('restart'),
+      YurorayShellMethods.serviceActionStart('restart'),
     ).resolves.toEqual({
       success: true,
       data: {
@@ -49,7 +49,7 @@ describe('ForkopShellMethods.serviceAction', () => {
     });
 
     await expect(
-      ForkopShellMethods.serviceActionStart('restart'),
+      YurorayShellMethods.serviceActionStart('restart'),
     ).resolves.toEqual({
       success: false,
       error: 'Another service action is already running',

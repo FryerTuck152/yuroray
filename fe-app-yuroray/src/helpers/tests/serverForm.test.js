@@ -5,8 +5,8 @@ import {
   addClientCredentialOptions,
   addClientOptions,
   addClientRoutingOptions,
-} from '../../forkop/tabs/servers/clientDialog';
-import { createServerContent } from '../../forkop/tabs/servers/form';
+} from '../../yuroray/tabs/servers/clientDialog';
+import { createServerContent } from '../../yuroray/tabs/servers/form';
 
 function build(server = {}) {
   const uci = installLuciStubs({
@@ -44,11 +44,11 @@ describe('server form', () => {
     ).toEqual([]);
 
     button.onclick(null, 'srv');
-    expect(uci.get('forkop', 'srv', 'amnezia_jc')).toMatch(/^[3-6]$/u);
-    expect(uci.get('forkop', 'srv', 'amnezia_header_protection_key')).toMatch(
+    expect(uci.get('yuroray', 'srv', 'amnezia_jc')).toMatch(/^[3-6]$/u);
+    expect(uci.get('yuroray', 'srv', 'amnezia_header_protection_key')).toMatch(
       /^[A-Za-z0-9+/]{43}=$/u,
     );
-    expect(uci.get('forkop', 'srv', 'amnezia_random_trailers')).toBe('1');
+    expect(uci.get('yuroray', 'srv', 'amnezia_random_trailers')).toBe('1');
   });
 
   it('draws a VLESS Encryption key pair of the chosen kind when it is turned on or the kind changes', async () => {
@@ -71,10 +71,10 @@ describe('server form', () => {
 
     find('vless_encryption').onchange(null, 'srv', 'native');
     await settle();
-    expect(uci.get('forkop', 'srv', 'vless_encryption_private_key')).toBe(
+    expect(uci.get('yuroray', 'srv', 'vless_encryption_private_key')).toBe(
       'x25519-private',
     );
-    expect(uci.get('forkop', 'srv', 'vless_encryption_public_key')).toBe(
+    expect(uci.get('yuroray', 'srv', 'vless_encryption_public_key')).toBe(
       'x25519-public',
     );
 
@@ -85,7 +85,7 @@ describe('server form', () => {
       ['generate_vless_encryption_keypair', 'x25519'],
       ['generate_vless_encryption_keypair', 'mlkem768'],
     ]);
-    expect(uci.get('forkop', 'srv', 'vless_encryption_public_key')).toBe(
+    expect(uci.get('yuroray', 'srv', 'vless_encryption_public_key')).toBe(
       'mlkem768-public',
     );
   });
@@ -115,10 +115,10 @@ describe('server form', () => {
 
     security.onchange(null, 'srv', 'reality');
     await settle();
-    expect(uci.get('forkop', 'srv', 'reality_private_key')).toBe(
+    expect(uci.get('yuroray', 'srv', 'reality_private_key')).toBe(
       'reality-private',
     );
-    expect(uci.get('forkop', 'srv', 'reality_public_key')).toBe(
+    expect(uci.get('yuroray', 'srv', 'reality_public_key')).toBe(
       'reality-public',
     );
 

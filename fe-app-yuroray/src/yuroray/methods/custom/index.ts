@@ -16,7 +16,7 @@ import {
 } from './clashApi';
 import { getDashboardSections } from './getDashboardSections';
 
-export const CustomForkopMethods = {
+export const CustomYurorayMethods = {
   getConfigSections,
   getDashboardSections,
   getClashApiConnections,

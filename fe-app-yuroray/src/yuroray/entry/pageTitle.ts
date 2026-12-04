@@ -6,10 +6,10 @@ import { normalizeCompiledVersion } from '../../helpers/normalizeCompiledVersion
 export function pageTitle(compiledVersion: string, status: HTMLElement) {
   const version = normalizeCompiledVersion(compiledVersion);
   if (version === 'dev') {
-    return ['Forkop ', status];
+    return ['Yuroray ', status];
   }
 
   const small = document.createElement('small');
   small.textContent = version;
-  return ['Forkop ', small, ' ', status];
+  return ['Yuroray ', small, ' ', status];
 }

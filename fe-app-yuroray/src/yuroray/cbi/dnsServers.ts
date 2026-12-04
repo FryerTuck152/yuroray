@@ -6,7 +6,7 @@ import { optionListValues, requiredList } from './required';
 
 // depends() compares an option to a literal, and "holds more than one entry" is none; the mode
 // depends on a sentinel no server can be, and checkDepends answers the real question.
-const MULTIPLE_DNS_SENTINEL = '__forkop_multiple_dns__';
+const MULTIPLE_DNS_SENTINEL = '__yuroray_multiple_dns__';
 
 // A LuCI modal is built from clones of the section's options, so a sibling is reached by name
 // through the rendered map.

@@ -26,7 +26,7 @@ function ensure_settings() {
     let settings = uci_core.get_all(CONFIG_NAME, "settings");
     let changed = false;
     if (settings == null) {
-        uci_core.set(CONFIG_NAME, "settings", "settings");
+        uci_core.set_section(CONFIG_NAME + ".settings", "settings");
         settings = {};
         changed = true;
     }
@@ -55,7 +55,7 @@ function ensure_settings() {
 
     for (let key, val in defaults) {
         if (settings[key] == null || settings[key] == "") {
-            uci_core.set(CONFIG_NAME, "settings", key, val);
+            uci_core.set(CONFIG_NAME + ".settings." + key, val);
             changed = true;
         }
     }
@@ -63,7 +63,7 @@ function ensure_settings() {
     // Remove legacy sing-box / YACD options if present.
     for (let legacy in [ "enable_yacd", "enable_yacd_wan_access", "yacd_secret_key", "cache_path", "unified_delay" ]) {
         if (settings[legacy] != null) {
-            uci_core.delete(CONFIG_NAME, "settings", legacy);
+            uci_core.delete(CONFIG_NAME + ".settings." + legacy);
             changed = true;
         }
     }

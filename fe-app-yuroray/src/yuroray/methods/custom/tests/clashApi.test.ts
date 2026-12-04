@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../getConfigSections', () => ({ getConfigSections: mocks.config }));
 vi.mock('../../shell', () => ({
-  ForkopShellMethods: { clashApi: mocks.clashApi },
+  YurorayShellMethods: { clashApi: mocks.clashApi },
 }));
 vi.mock('../../../../helpers/getClashApiUrl', () => ({
   canUseDirectClashApi: () => true,

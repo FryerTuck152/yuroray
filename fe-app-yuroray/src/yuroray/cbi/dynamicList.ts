@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../constants';
 import {
   adoptMaterializedChildItems,
   childItemInputValue,
@@ -551,7 +551,7 @@ export const SettingsDynamicList = form.DynamicList.extend({
       if (typeof this.afterMaterializeChildItems === 'function') {
         this.afterMaterializeChildItems(ownerId, itemIds);
       }
-      uci.unset(FORKOP_UCI_PACKAGE, section_id, this.option);
+      uci.unset(YURORAY_UCI_PACKAGE, section_id, this.option);
       this.clearStagedChildSettings!(ownerId);
       return;
     }
@@ -573,7 +573,7 @@ export const SettingsDynamicList = form.DynamicList.extend({
           this.removeNestedChildItems,
         );
       }
-      uci.unset(FORKOP_UCI_PACKAGE, section_id, this.option);
+      uci.unset(YURORAY_UCI_PACKAGE, section_id, this.option);
       return;
     }
 

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { installLuciStubs } from './luciStubs';
-import { visibleClientFields } from '../../forkop/tabs/servers/clients';
-import { SHADOWSOCKS_METHODS } from '../../forkop/tabs/servers/constants';
+import { visibleClientFields } from '../../yuroray/tabs/servers/clients';
+import { SHADOWSOCKS_METHODS } from '../../yuroray/tabs/servers/constants';
 import {
   generateCredential,
   generatePassword,
   generatePresharedKey,
-} from '../../forkop/tabs/servers/credentials';
-import { supportsVisionFlow } from '../../forkop/tabs/servers/protocols';
+} from '../../yuroray/tabs/servers/credentials';
+import { supportsVisionFlow } from '../../yuroray/tabs/servers/protocols';
 
 function load(sections = {}) {
   return {
@@ -43,7 +43,7 @@ describe('generated server credentials', () => {
   it('gives every Shadowsocks method a key of exactly the length it takes', () => {
     for (const method of spec.SHADOWSOCKS_METHODS) {
       if (!method.keyBytes) continue;
-      uci.set('forkop', 'srv', 'shadowsocks_method', method.id);
+      uci.set('yuroray', 'srv', 'shadowsocks_method', method.id);
       const key = spec.generateCredential('srv', 'shadowsocks', 'password');
       expect(key, method.id).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
       expect(Buffer.from(key, 'base64'), method.id).toHaveLength(

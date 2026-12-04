@@ -12,7 +12,7 @@ import {
   validateClientName,
   validateClientsOnSave,
   visibleClientFields,
-} from '../../forkop/tabs/servers/clients';
+} from '../../yuroray/tabs/servers/clients';
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 
@@ -188,9 +188,9 @@ describe('server client sections', () => {
 
     clients.pruneClientCredentials('srv');
 
-    expect(uci.get('forkop', 'one', 'password')).toBe('secret');
-    expect(uci.get('forkop', 'one', 'uuid')).toBe(null);
-    expect(uci.get('forkop', 'one', 'flow')).toBe(null);
+    expect(uci.get('yuroray', 'one', 'password')).toBe('secret');
+    expect(uci.get('yuroray', 'one', 'uuid')).toBe(null);
+    expect(uci.get('yuroray', 'one', 'flow')).toBe(null);
   });
 
   it('offers the flow where Vision runs: right over TLS, or over VLESS Encryption on any transport', () => {

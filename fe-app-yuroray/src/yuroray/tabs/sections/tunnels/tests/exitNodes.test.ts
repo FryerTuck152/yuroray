@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   getConfigSections: vi.fn(),
 }));
 vi.mock('../../../../methods', () => ({
-  CustomForkopMethods: {
+  CustomYurorayMethods: {
     getClashApiTailscale: mocks.getClashApiTailscale,
     getConfigSections: mocks.getConfigSections,
   },

@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../../constants';
 import {
   coreFeatureOfType,
   coreHas,
@@ -72,7 +72,7 @@ export function tunnelCoreFeature(kind: string, endpointJson: unknown) {
 // Subscriptions are not included: the core skips a server it cannot build and starts anyway.
 export function sectionMissingCoreFeatures(sectionId: string) {
   const missing = new Set<string>();
-  (uci.sections(FORKOP_UCI_PACKAGE, 'tunnel') || [])
+  (uci.sections(YURORAY_UCI_PACKAGE, 'tunnel') || [])
     .filter((tunnel) => tunnel.section === sectionId)
     .forEach((tunnel) => {
       const feature = tunnelCoreFeature(
@@ -83,7 +83,7 @@ export function sectionMissingCoreFeatures(sectionId: string) {
         missing.add(feature);
       }
     });
-  (uci.sections(FORKOP_UCI_PACKAGE, 'connection_link') || [])
+  (uci.sections(YURORAY_UCI_PACKAGE, 'connection_link') || [])
     .filter((link) => link.section === sectionId)
     .forEach((link) =>
       linkCoreFeatures(`${link.uri || ''}`)

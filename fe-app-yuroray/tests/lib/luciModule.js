@@ -44,7 +44,7 @@ export function createLoader(viewDir, globals = {}) {
       values.push(
         Object.prototype.hasOwnProperty.call(globals, local)
           ? globals[local]
-          : load(dep.replace(/^view\.forkop\./, '')),
+          : load(dep.replace(/^view\.yuroray\./, '')),
       );
     }
     for (const [key, value] of Object.entries(globals)) {

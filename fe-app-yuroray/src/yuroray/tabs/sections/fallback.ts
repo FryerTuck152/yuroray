@@ -2,7 +2,7 @@ import { message } from '../../../validators/messages';
 import { validateUrlField } from '../../../validators/validateUrl';
 import { nextNumberedName } from '../../../helpers/nextNumberedName';
 import {
-  FORKOP_UCI_PACKAGE,
+  YURORAY_UCI_PACKAGE,
   LATENCY_TEST_URL_OPTIONS,
 } from '../../../constants';
 import {
@@ -329,12 +329,12 @@ function createFallbackGroupItem(
   settings: ChildSettings,
 ) {
   const created =
-    uci.add(FORKOP_UCI_PACKAGE, 'fallback_group', groupId) || groupId;
+    uci.add(YURORAY_UCI_PACKAGE, 'fallback_group', groupId) || groupId;
 
-  uci.set(FORKOP_UCI_PACKAGE, created, 'section', section_id);
+  uci.set(YURORAY_UCI_PACKAGE, created, 'section', section_id);
   Object.entries(fallbackGroupChildDefaults()).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {
-      uci.set(FORKOP_UCI_PACKAGE, created, key, `${value}`);
+      uci.set(YURORAY_UCI_PACKAGE, created, key, `${value}`);
     }
   });
   applyChildItemSettings(created, settings);
@@ -418,7 +418,7 @@ export function validateFallbackGroupItemsBeforeSave(
 
     if (
       !isExistingChildItem(section_id, groupId, 'fallback_group') ||
-      !`${uci.get(FORKOP_UCI_PACKAGE, groupId, 'name') || ''}`.trim()
+      !`${uci.get(YURORAY_UCI_PACKAGE, groupId, 'name') || ''}`.trim()
     ) {
       return message.item(_('Fallback'), message.fixSettings());
     }

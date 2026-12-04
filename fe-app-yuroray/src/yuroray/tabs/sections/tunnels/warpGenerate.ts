@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../../../constants';
 import { E } from '../../../../helpers/element';
 import { store } from '../../../services/store.service';
 import type { StoreType } from '../../../services/store.service';
@@ -13,7 +13,7 @@ export function warpGenerateBlockReason(
     !service.loading &&
     !service.failed &&
     !service.data.singbox
-    ? _('Start Forkop: WARP is requested through a section')
+    ? _('Start Yuroray: WARP is requested through a section')
     : '';
 }
 
@@ -56,7 +56,7 @@ export function keepWarpGenerateButtonCurrent(option: CBIOption) {
         hint,
         readonly,
         warpGenerateBlockReason(
-          uci.get(FORKOP_UCI_PACKAGE, 'settings', 'warp_profiles_via_proxy') ===
+          uci.get(YURORAY_UCI_PACKAGE, 'settings', 'warp_profiles_via_proxy') ===
             '1',
           store.get().serviceState,
         ),

@@ -1,4 +1,4 @@
-import { DETOUR_TARGET_ACTIONS, FORKOP_UCI_PACKAGE } from '../../../constants';
+import { DETOUR_TARGET_ACTIONS, YURORAY_UCI_PACKAGE } from '../../../constants';
 import { parseCommentAwareListTokens } from '../../cbi/annotatedTextarea';
 import { normalizeDynamicListItems } from '../../cbi/listValues';
 import { modalOptionFormValue } from '../../cbi/modal';
@@ -55,7 +55,7 @@ function isDetourTargetSection(
 }
 
 function getOutboundDetourTargetSections(currentSectionId: string) {
-  return (uci.sections(FORKOP_UCI_PACKAGE, 'section') || []).filter((section) =>
+  return (uci.sections(YURORAY_UCI_PACKAGE, 'section') || []).filter((section) =>
     isDetourTargetSection(section, currentSectionId),
   );
 }
@@ -96,7 +96,7 @@ export function tailscaleDetourTag(sectionId: string) {
     return '';
   }
 
-  const target = (uci.sections(FORKOP_UCI_PACKAGE, 'section') || []).find(
+  const target = (uci.sections(YURORAY_UCI_PACKAGE, 'section') || []).find(
     (section) => getUciSectionName(section) === sectionId,
   );
   return target ? getUciSectionLabel(target) : sectionId;
@@ -109,7 +109,7 @@ export function refreshDnsDetourSectionOptionValues(
   option.keylist = [];
   option.vallist = [];
 
-  (uci.sections(FORKOP_UCI_PACKAGE, 'section') || [])
+  (uci.sections(YURORAY_UCI_PACKAGE, 'section') || [])
     .filter((section) => isDetourTargetSection(section, sectionId))
     .forEach((targetSection) => {
       option.value(
@@ -143,7 +143,7 @@ export function dependsOnRuleConditions(option: CBIOption) {
 }
 
 export function subscriptionDownloadTargetChoices(section_id: string) {
-  return (uci.sections(FORKOP_UCI_PACKAGE, 'section') || [])
+  return (uci.sections(YURORAY_UCI_PACKAGE, 'section') || [])
     .filter((section) => isDetourTargetSection(section, section_id))
     .map((section) => ({
       value: getUciSectionName(section),

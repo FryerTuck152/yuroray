@@ -1,6 +1,7 @@
 // Generates Xray-core config.json and runtime_meta.json (preserving strict per-subscription grouping).
 let fs = require("fs");
 let common = require("core.common");
+let core_ip = require("core.ip");
 let uci_core = require("core.uci");
 let constants = require("core.constants");
 let connections = require("config.connections");
@@ -9,6 +10,7 @@ let xray_dns = require("xray.dns");
 let link_parser = require("xray.link_parser");
 let subscriptions = require("xray.subscriptions");
 let rulesets = require("xray.rulesets");
+let nft_state = require("nft.state");
 
 let as_string = common.as_string;
 let option = common.option;
@@ -22,7 +24,35 @@ function read_selected_nodes() {
     return type(data) == "object" ? data : {};
 }
 
-function make_inbounds(settings) {
+function has_ipv6_loopback() {
+    let ifaces = nft_state.ipv6_interfaces() ?? [];
+    return index(ifaces, "lo") >= 0;
+}
+
+function outbound_host(ob) {
+    if (type(ob) != "object" || type(ob.settings) != "object")
+        return "";
+    let s = ob.settings;
+    if (type(s.vnext) == "array" && length(s.vnext) > 0 && s.vnext[0]?.address)
+        return as_string(s.vnext[0].address);
+    if (type(s.servers) == "array" && length(s.servers) > 0 && s.servers[0]?.address)
+        return as_string(s.servers[0].address);
+    if (s.address)
+        return as_string(s.address);
+    return "";
+}
+
+function make_inbounds(settings, use_fakedns, dns_fallback_ip) {
+    let ipv6_lo = has_ipv6_loopback();
+    let dest_override = use_fakedns
+        ? [ "http", "tls", "quic", "fakedns" ]
+        : [ "http", "tls", "quic" ];
+    let sniffing = {
+        enabled: true,
+        destOverride: dest_override,
+        routeOnly: !use_fakedns
+    };
+
     let inbounds = [
         {
             tag: xray_constants.XRAY_API_INBOUND_TAG,
@@ -40,16 +70,52 @@ function make_inbounds(settings) {
                 network: "tcp,udp",
                 followRedirect: true
             },
-            sniffing: {
-                enabled: true,
-                destOverride: [ "http", "tls", "quic" ],
-                routeOnly: true
-            },
+            sniffing,
             streamSettings: {
                 sockopt: { tproxy: "tproxy" }
             }
         },
         {
+            // Must bind 0.0.0.0 (not 127.0.0.1) so nft `tproxy ip to :1604` matches the socket.
+            tag: xray_constants.SYSTEM_TPROXY_INBOUND_TAG,
+            listen: "0.0.0.0",
+            port: xray_constants.SYSTEM_TPROXY_INBOUND_PORT,
+            protocol: "dokodemo-door",
+            settings: {
+                network: "tcp,udp",
+                followRedirect: true
+            },
+            sniffing,
+            streamSettings: {
+                sockopt: { tproxy: "tproxy" }
+            }
+        },
+        {
+            tag: xray_constants.SOURCE_DNS_INBOUND_TAG,
+            listen: ipv6_lo ? xray_constants.SOURCE_DNS_INBOUND_ADDRESS : "0.0.0.0",
+            port: xray_constants.SOURCE_DNS_INBOUND_PORT,
+            protocol: "dokodemo-door",
+            settings: {
+                address: dns_fallback_ip,
+                port: 53,
+                network: "tcp,udp"
+            }
+        },
+        {
+            tag: xray_constants.SYSTEM_DNS_INBOUND_TAG,
+            listen: ipv6_lo ? xray_constants.SYSTEM_DNS_INBOUND_ADDRESS : "0.0.0.0",
+            port: xray_constants.SYSTEM_DNS_INBOUND_PORT,
+            protocol: "dokodemo-door",
+            settings: {
+                address: dns_fallback_ip,
+                port: 53,
+                network: "tcp,udp"
+            }
+        }
+    ];
+
+    if (ipv6_lo) {
+        push(inbounds, {
             tag: xray_constants.TPROXY_INBOUND6_TAG,
             listen: xray_constants.TPROXY_INBOUND6_ADDRESS,
             port: xray_constants.TPROXY_INBOUND_PORT,
@@ -58,38 +124,26 @@ function make_inbounds(settings) {
                 network: "tcp,udp",
                 followRedirect: true
             },
-            sniffing: {
-                enabled: true,
-                destOverride: [ "http", "tls", "quic" ],
-                routeOnly: true
-            },
+            sniffing,
             streamSettings: {
                 sockopt: { tproxy: "tproxy" }
             }
-        },
-        {
-            tag: xray_constants.DNS_INBOUND_TAG,
-            listen: xray_constants.DNS_INBOUND_ADDRESS,
-            port: xray_constants.DNS_INBOUND_PORT,
+        });
+        push(inbounds, {
+            tag: xray_constants.SYSTEM_TPROXY_INBOUND6_TAG,
+            listen: xray_constants.TPROXY_INBOUND6_ADDRESS,
+            port: xray_constants.SYSTEM_TPROXY_INBOUND_PORT,
             protocol: "dokodemo-door",
             settings: {
-                address: "77.88.8.8",
-                port: 53,
-                network: "tcp,udp"
+                network: "tcp,udp",
+                followRedirect: true
+            },
+            sniffing,
+            streamSettings: {
+                sockopt: { tproxy: "tproxy" }
             }
-        },
-        {
-            tag: xray_constants.SOURCE_DNS_INBOUND_TAG,
-            listen: xray_constants.SOURCE_DNS_INBOUND_ADDRESS,
-            port: xray_constants.SOURCE_DNS_INBOUND_PORT,
-            protocol: "dokodemo-door",
-            settings: {
-                address: "77.88.8.8",
-                port: 53,
-                network: "tcp,udp"
-            }
-        }
-    ];
+        });
+    }
 
     // Optional SOCKS5 proxy on port 8080 (no HTTP/HTTPS proxy per user spec).
     if (bool_option(settings, "enable_socks_proxy", false)) {
@@ -118,7 +172,7 @@ function make_inbounds(settings) {
     return inbounds;
 }
 
-function build_section_outbounds(sec, settings, outbounds, observatory_tags, selected_map) {
+function build_section_outbounds(sec, settings, outbounds, selected_map, bootstrap_hosts) {
     let sec_id = sec[".name"];
     let sec_name = connections.section_display_name(sec);
     let sec_tag = xray_constants.outbound_tag(sec_name);
@@ -151,7 +205,11 @@ function build_section_outbounds(sec, settings, outbounds, observatory_tags, sel
                 let ob = { ...item.outbound, tag: node_tag };
                 push(outbounds, ob);
                 push(all_section_tags, node_tag);
-                push(observatory_tags, node_tag);
+                if (bootstrap_hosts) {
+                    let h = outbound_host(ob);
+                    if (h != "" && !core_ip.valid_ip(h))
+                        push(bootstrap_hosts, h);
+                }
                 push(group_nodes, {
                     tag: node_tag,
                     name: item.name,
@@ -177,7 +235,7 @@ function build_section_outbounds(sec, settings, outbounds, observatory_tags, sel
     let links = connections.connection_links(sec);
     for (let l_idx = 0; l_idx < length(links); l_idx++) {
         let item = links[l_idx];
-        let uri = trim(option(item, "link", ""));
+        let uri = trim(option(item, "uri", "")) || trim(option(item, "link", ""));
         if (uri == "")
             continue;
         let node_tag = sec_tag + "::manual::l" + l_idx;
@@ -187,7 +245,11 @@ function build_section_outbounds(sec, settings, outbounds, observatory_tags, sel
         let custom_name = trim(option(item, "name", ""));
         push(outbounds, parsed.outbound);
         push(all_section_tags, node_tag);
-        push(observatory_tags, node_tag);
+        if (bootstrap_hosts) {
+            let h = outbound_host(parsed.outbound);
+            if (h != "" && !core_ip.valid_ip(h))
+                push(bootstrap_hosts, h);
+        }
         push(manual_nodes, {
             tag: node_tag,
             name: custom_name != "" ? custom_name : parsed.name,
@@ -197,7 +259,9 @@ function build_section_outbounds(sec, settings, outbounds, observatory_tags, sel
     }
 
     // Custom JSON outbounds
-    let json_items = list_option(sec, "outbound_json");
+    let json_items = connections.outbound_jsons(sec);
+    if (length(json_items) == 0)
+        json_items = list_option(sec, "outbound_json");
     for (let j_idx = 0; j_idx < length(json_items); j_idx++) {
         let obj = common.parse_json(json_items[j_idx]);
         if (type(obj) != "object" || !obj.protocol)
@@ -213,7 +277,11 @@ function build_section_outbounds(sec, settings, outbounds, observatory_tags, sel
 
         push(outbounds, obj);
         push(all_section_tags, node_tag);
-        push(observatory_tags, node_tag);
+        if (bootstrap_hosts) {
+            let h = outbound_host(obj);
+            if (h != "" && !core_ip.valid_ip(h))
+                push(bootstrap_hosts, h);
+        }
         push(manual_nodes, {
             tag: node_tag,
             name: display,
@@ -243,21 +311,74 @@ function build_section_outbounds(sec, settings, outbounds, observatory_tags, sel
         id: sec_id,
         name: sec_name,
         tag: sec_tag,
-        action: option(sec, "action", "proxy"),
+        action: option(sec, "action", "connection"),
         selected_tag: selected,
         all_tags: all_section_tags,
         groups
     };
 }
 
+function add_scoped_rule(routing_rules, base_rule, sources, dst_ports) {
+    // LAN clients matched by source_ip_cidr (or all clients if unselected)
+    if (!sources.selected || length(sources.ips) > 0) {
+        let r = { ...base_rule };
+        if (length(sources.ips) > 0)
+            r.source = sources.ips;
+        if (dst_ports != "")
+            r.port = dst_ports;
+        push(routing_rules, r);
+    }
+    // Router's own traffic when @system is explicitly selected alongside specific LAN IPs
+    if (sources.selected && sources.system && length(sources.ips) > 0) {
+        let r = {
+            ...base_rule,
+            inboundTag: [ xray_constants.SYSTEM_TPROXY_INBOUND_TAG, xray_constants.SYSTEM_TPROXY_INBOUND6_TAG ]
+        };
+        if (dst_ports != "")
+            r.port = dst_ports;
+        push(routing_rules, r);
+    }
+    else if (sources.selected && sources.system && length(sources.ips) == 0) {
+        let r = {
+            ...base_rule,
+            inboundTag: [ xray_constants.SYSTEM_TPROXY_INBOUND_TAG, xray_constants.SYSTEM_TPROXY_INBOUND6_TAG ]
+        };
+        if (dst_ports != "")
+            r.port = dst_ports;
+        push(routing_rules, r);
+    }
+}
+
 function generate() {
+    connections.load();
     let settings = uci_core.get_all(CONFIG_NAME, "settings") ?? {};
     let sections = uci_core.section_objects(CONFIG_NAME, "section");
     let selected_map = read_selected_nodes();
 
-    let inbounds = make_inbounds(settings);
-    let outbounds = [];
-    let observatory_tags = [];
+    // Core system outbounds FIRST so default outbound is ALWAYS direct (with OUTBOUND_MARK to avoid TPROXY loop)
+    let outbounds = [
+        {
+            tag: xray_constants.DIRECT_OUTBOUND_TAG,
+            protocol: "freedom",
+            settings: { domainStrategy: "UseIP" },
+            streamSettings: {
+                sockopt: { mark: xray_constants.OUTBOUND_MARK }
+            }
+        },
+        {
+            tag: xray_constants.BLOCK_OUTBOUND_TAG,
+            protocol: "blackhole",
+            settings: { response: { type: "none" } }
+        },
+        {
+            tag: xray_constants.DNS_OUTBOUND_TAG,
+            protocol: "dns",
+            streamSettings: {
+                sockopt: { mark: xray_constants.OUTBOUND_MARK }
+            }
+        }
+    ];
+
     let routing_rules = [
         {
             type: "field",
@@ -266,12 +387,20 @@ function generate() {
         },
         {
             type: "field",
-            inboundTag: [ xray_constants.DNS_INBOUND_TAG, xray_constants.SOURCE_DNS_INBOUND_TAG ],
+            inboundTag: [ "dns-internal" ],
+            outboundTag: xray_constants.DIRECT_OUTBOUND_TAG
+        },
+        {
+            type: "field",
+            inboundTag: [ xray_constants.SOURCE_DNS_INBOUND_TAG, xray_constants.SYSTEM_DNS_INBOUND_TAG ],
             outboundTag: xray_constants.DNS_OUTBOUND_TAG
         }
     ];
-    let balancers = [];
+
     let meta_sections = [];
+    let fakedns_domains = [];
+    let seen_fake_domain = {};
+    let bootstrap_hosts = [];
 
     // Global traffic rules
     if (bool_option(settings, "disable_quic", false)) {
@@ -296,73 +425,115 @@ function generate() {
         if (!bool_option(sec, "enabled", true))
             continue;
 
-        let info = build_section_outbounds(sec, settings, outbounds, observatory_tags, selected_map);
+        let info = build_section_outbounds(sec, settings, outbounds, selected_map, bootstrap_hosts);
         push(meta_sections, info);
 
         let target_tag = xray_constants.DIRECT_OUTBOUND_TAG;
-        if (info.action == "block")
+        let is_capture = true;
+        if (info.action == "block") {
             target_tag = xray_constants.BLOCK_OUTBOUND_TAG;
-        else if (info.action == "direct")
+        }
+        else if (info.action == "direct" || info.action == "bypass") {
             target_tag = xray_constants.DIRECT_OUTBOUND_TAG;
-        else if (info.selected_tag != "")
+            is_capture = false;
+        }
+        else if (info.selected_tag != "") {
             target_tag = info.selected_tag;
-
-        if (length(info.all_tags) > 1) {
-            push(balancers, {
-                tag: info.tag + "-balancer",
-                selector: info.all_tags,
-                strategy: { type: "leastPing" }
-            });
+        }
+        else {
+            // Section has no valid proxy node configured — never blackhole traffic, leave direct
+            target_tag = xray_constants.DIRECT_OUTBOUND_TAG;
+            is_capture = false;
         }
 
         let collected = rulesets.collect_section_rules(sec);
-        let src_ips = list_option(sec, "source_ip_list");
-        let dst_ports = trim(option(sec, "destination_ports", ""));
+        let sources = connections.device_matchers(sec, "source_ip_cidr");
+        let legacy_src = list_option(sec, "source_ip_list");
+        if (!sources.selected && length(legacy_src) > 0) {
+            sources.selected = true;
+            sources.ips = legacy_src;
+        }
+        let fully = connections.device_matchers(sec, "fully_routed_ips");
+        let dst_ports = connections.rule_ports_csv(sec);
+        if (dst_ports == "")
+            dst_ports = trim(option(sec, "destination_ports", ""));
 
+        // Collect FakeDNS domains for captured sections so nftables 198.18.0.0/16 routes them to TPROXY
+        if (is_capture) {
+            for (let d in collected.domains) {
+                if (!seen_fake_domain[d]) {
+                    seen_fake_domain[d] = true;
+                    push(fakedns_domains, d);
+                }
+            }
+        }
+
+        // 1. Fully-routed devices (explicitly configured to route all traffic via this section)
+        if (fully.selected) {
+            if (length(fully.ips) > 0) {
+                push(routing_rules, {
+                    type: "field",
+                    network: "tcp,udp",
+                    source: fully.ips,
+                    outboundTag: target_tag
+                });
+            }
+            if (fully.system) {
+                push(routing_rules, {
+                    type: "field",
+                    network: "tcp,udp",
+                    inboundTag: [ xray_constants.SYSTEM_TPROXY_INBOUND_TAG, xray_constants.SYSTEM_TPROXY_INBOUND6_TAG ],
+                    outboundTag: target_tag
+                });
+            }
+        }
+
+        // 2. Domain rules
         if (length(collected.domains) > 0) {
-            let rule = { type: "field", domain: collected.domains, outboundTag: target_tag };
-            if (length(src_ips) > 0) rule.source = src_ips;
-            if (dst_ports != "") rule.port = dst_ports;
-            push(routing_rules, rule);
+            add_scoped_rule(routing_rules, {
+                type: "field",
+                domain: collected.domains,
+                outboundTag: target_tag
+            }, sources, dst_ports);
         }
 
+        // 3. IP / CIDR rules
         if (length(collected.ips) > 0) {
-            let rule = { type: "field", ip: collected.ips, outboundTag: target_tag };
-            if (length(src_ips) > 0) rule.source = src_ips;
-            if (dst_ports != "") rule.port = dst_ports;
-            push(routing_rules, rule);
+            add_scoped_rule(routing_rules, {
+                type: "field",
+                ip: collected.ips,
+                outboundTag: target_tag
+            }, sources, dst_ports);
         }
 
-        // Catch-all section (no domain/IP filter): routes matching source/ports or all traffic
-        if (length(collected.domains) == 0 && length(collected.ips) == 0 && info.selected_tag != "") {
-            let rule = { type: "field", network: "tcp,udp", outboundTag: target_tag };
-            if (length(src_ips) > 0) rule.source = src_ips;
-            if (dst_ports != "") rule.port = dst_ports;
-            push(routing_rules, rule);
+        // 4. Port-only or explicit source-only rule (only when no domain/IP filters are set)
+        let has_dest_filters = length(collected.domains) > 0 || length(collected.ips) > 0 ||
+            length(connections.community_lists(sec)) > 0 ||
+            length(connections.rule_sets(sec)) > 0 ||
+            length(connections.rule_sets_with_subnets(sec)) > 0;
+        if (!has_dest_filters && !fully.selected && (dst_ports != "" || sources.selected)) {
+            add_scoped_rule(routing_rules, {
+                type: "field",
+                network: "tcp,udp",
+                outboundTag: target_tag
+            }, sources, dst_ports);
         }
     }
 
-    // Core system outbounds (direct MUST carry OUTBOUND_MARK to avoid TPROXY loop)
-    push(outbounds, {
-        tag: xray_constants.DIRECT_OUTBOUND_TAG,
-        protocol: "freedom",
-        settings: { domainStrategy: "UseIP" },
-        streamSettings: {
-            sockopt: { mark: xray_constants.OUTBOUND_MARK }
-        }
-    });
-    push(outbounds, {
-        tag: xray_constants.BLOCK_OUTBOUND_TAG,
-        protocol: "blackhole",
-        settings: { response: { type: "none" } }
-    });
-    push(outbounds, {
-        tag: xray_constants.DNS_OUTBOUND_TAG,
-        protocol: "dns",
-        streamSettings: {
-            sockopt: { mark: xray_constants.OUTBOUND_MARK }
-        }
-    });
+    let use_fakedns = length(fakedns_domains) > 0;
+    if (use_fakedns) {
+        // Drop stale/unmapped FakeIPs instead of leaking them to WAN
+        push(routing_rules, {
+            type: "field",
+            ip: [ xray_constants.FAKEIP_INET4_RANGE, xray_constants.FAKEIP_INET6_RANGE ],
+            outboundTag: xray_constants.BLOCK_OUTBOUND_TAG
+        });
+    }
+
+    let dns_fallback_ip = xray_dns.first_plain_ipv4(list_option(settings, "bootstrap_dns_server")) ||
+                          xray_dns.first_plain_ipv4(list_option(settings, "dns_server")) ||
+                          "77.88.8.8";
+    let inbounds = make_inbounds(settings, use_fakedns, dns_fallback_ip);
 
     let log_level = option(settings, "log_level", "warning");
     let config = {
@@ -372,7 +543,7 @@ function generate() {
         },
         api: {
             tag: xray_constants.XRAY_API_TAG,
-            services: [ "HandlerService", "StatsService", "RoutingService", "ObservatoryService" ]
+            services: [ "HandlerService", "StatsService", "RoutingService" ]
         },
         stats: {},
         policy: {
@@ -383,23 +554,20 @@ function generate() {
                 statsOutboundDownlink: true
             }
         },
-        dns: xray_dns.build_dns_config(settings),
+        dns: xray_dns.build_dns_config(settings, fakedns_domains, bootstrap_hosts),
         inbounds,
         outbounds,
         routing: {
             domainStrategy: "IPIfNonMatch",
-            rules: routing_rules,
-            balancers
+            rules: routing_rules
         }
     };
 
-    if (length(observatory_tags) > 0) {
-        config.observatory = {
-            subjectSelector: observatory_tags,
-            probeUrl: option(settings, "latency_test_url", "https://www.gstatic.com/generate_204"),
-            probeInterval: "5m",
-            enableConcurrency: true
-        };
+    if (use_fakedns) {
+        config.fakedns = [
+            { ipPool: xray_constants.FAKEIP_INET4_RANGE, poolSize: 65535 },
+            { ipPool: xray_constants.FAKEIP_INET6_RANGE, poolSize: 65535 }
+        ];
     }
 
     let cfg_path = xray_constants.config_path(settings);
@@ -419,7 +587,23 @@ function generate() {
     };
 }
 
+function build_preview_meta() {
+    connections.load();
+    let settings = uci_core.get_all(CONFIG_NAME, "settings") ?? {};
+    let sections = uci_core.section_objects(CONFIG_NAME, "section");
+    let selected_map = read_selected_nodes();
+    let meta_sections = [];
+    for (let sec in sections) {
+        if (!bool_option(sec, "enabled", true))
+            continue;
+        let dummy_out = [];
+        push(meta_sections, build_section_outbounds(sec, settings, dummy_out, selected_map, null));
+    }
+    return { generated_at: time(), sections: meta_sections };
+}
+
 return {
     generate,
-    read_selected_nodes
+    read_selected_nodes,
+    build_preview_meta
 };

@@ -8,7 +8,7 @@ let harness;
 beforeEach(() => {
   harness = createHarness();
   harness.bundle.setCoreFeatures(coreFeatures({ add: ['with_openconnect'] }));
-  harness.uci.add('forkop', 'section', 'sec');
+  harness.uci.add('yuroray', 'section', 'sec');
   Object.assign(harness.store.get('sec'), {
     action: 'connection',
     enabled: '1',
@@ -22,7 +22,7 @@ const option = (section, name) =>
 const PIN = 'pin-sha256:svnty/laZqBAdkrdaiQxUb+x8kHPG7QJjSPRjA20WhU=';
 
 async function openTunnel(itemValue, context = {}) {
-  const map = new harness.form.Map('forkop');
+  const map = new harness.form.Map('yuroray');
   const sections = map.section(harness.form.GridSection, 'section');
   delete sections.load;
   harness.bundle.createSectionContent(sections);
@@ -58,7 +58,7 @@ async function openTunnel(itemValue, context = {}) {
 }
 
 function storedTunnels() {
-  return harness.uci.sections('forkop', 'tunnel').map((tunnel) => ({
+  return harness.uci.sections('yuroray', 'tunnel').map((tunnel) => ({
     kind: tunnel.kind,
     name: tunnel.name,
     endpoint: JSON.parse(tunnel.endpoint_json || 'null'),
@@ -132,7 +132,7 @@ describe('a stored OpenConnect tunnel', () => {
         device_unique_id: 'x',
       },
     };
-    harness.uci.add('forkop', 'tunnel', 'oc');
+    harness.uci.add('yuroray', 'tunnel', 'oc');
     Object.assign(harness.store.get('oc'), {
       section: 'sec',
       kind: 'openconnect',

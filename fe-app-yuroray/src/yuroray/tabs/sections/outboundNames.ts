@@ -1,4 +1,4 @@
-import { FORKOP_UCI_PACKAGE } from '../../../constants';
+import { YURORAY_UCI_PACKAGE } from '../../../constants';
 import { getProxyUrlName } from '../../../helpers/getProxyUrlName';
 import { nextNumberedName } from '../../../helpers/nextNumberedName';
 import { message } from '../../../validators/messages';
@@ -114,7 +114,7 @@ export function loadProviderServerNames(): Promise<void> {
 
 // The core runs a subscription as "<section label>/<subscription tag>" by the names uci.js loaded.
 function subscriptionProviderTag(section_id: string, itemId: string) {
-  const loaded = uci.state.values[FORKOP_UCI_PACKAGE] || {};
+  const loaded = uci.state.values[YURORAY_UCI_PACKAGE] || {};
   if (
     !loaded[itemId] ||
     !isExistingChildItem(section_id, itemId, 'subscription_url')
@@ -301,7 +301,7 @@ export function currentLiveDynamicListValues(
     widget = trackedWidget;
   } else {
     widget = document.getElementById(
-      `cbid.${FORKOP_UCI_PACKAGE}.${section_id}.${optionName}`,
+      `cbid.${YURORAY_UCI_PACKAGE}.${section_id}.${optionName}`,
     );
   }
 
@@ -397,7 +397,7 @@ export function sectionChildNames(section_id: string) {
       add(
         'link',
         (isExistingChildItem(section_id, value, 'connection_link')
-          ? uci.get(FORKOP_UCI_PACKAGE, value, 'name')
+          ? uci.get(YURORAY_UCI_PACKAGE, value, 'name')
           : '') ||
           getProxyUrlName(value) ||
           `Node #${index + 1}`,
@@ -419,7 +419,7 @@ export function sectionChildNames(section_id: string) {
         'interface',
         staged?.display_name ||
           (isExistingChildItem(section_id, itemId, 'section_interface')
-            ? uci.get(FORKOP_UCI_PACKAGE, itemId, 'display_name')
+            ? uci.get(YURORAY_UCI_PACKAGE, itemId, 'display_name')
             : '') ||
           interfaceName,
         true,
