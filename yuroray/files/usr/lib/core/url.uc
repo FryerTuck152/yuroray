@@ -162,6 +162,16 @@ function link_name(value) {
         : fragment(value);
 }
 
+function valid_http_url(value) {
+    value = trim(as_string(value));
+    if (value == "" || match(value, /\s/) != null)
+        return false;
+    let s = scheme(value);
+    if (s != "http" && s != "https")
+        return false;
+    return host(value) != "";
+}
+
 return {
     percent_decode,
     scheme,
@@ -169,5 +179,6 @@ return {
     link_name,
     host,
     port,
-    path
+    path,
+    valid_http_url
 };
