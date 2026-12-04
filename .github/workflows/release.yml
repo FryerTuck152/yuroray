@@ -20,10 +20,9 @@ jobs:
     name: Build IPK (24.10) & APK (25.x)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          fetch-depth: 0
+      - name: Checkout repository
+        run: |
+          git clone --depth=1 --branch "${GITHUB_REF_NAME}" "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
 
       - name: Determine release version
         id: ver
