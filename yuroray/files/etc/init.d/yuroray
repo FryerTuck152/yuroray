@@ -1,0 +1,95 @@
+#!/bin/sh /etc/rc.common
+# shellcheck disable=SC2034
+
+START=99
+USE_PROCD=1
+EXTRA_COMMANDS="retry_start_on_wan_up handle_wan_up"
+EXTRA_HELP="        retry_start_on_wan_up Retry failed cold start after WAN comes up\n        handle_wan_up Reload or retry after monitored WAN comes up\n"
+
+script=$(readlink "$initscript")
+NAME="$(basename ${script:-$initscript})"
+YURORAY_BIN="/usr/bin/yuroray"
+
+sync_service_triggers() {
+    _procd_call sync_service_triggers_payload
+}
+
+sync_service_triggers_payload() {
+    json_init
+    json_add_string name "$NAME"
+    service_triggers
+    _procd_ubus_call set >/dev/null 2>&1 || true
+}
+
+start_service() {
+    "$YURORAY_BIN" initd_start "$1"
+    YURORAY_LAST_START_STATUS="$?"
+    return "$YURORAY_LAST_START_STATUS"
+}
+
+service_started() {
+    return "${YURORAY_LAST_START_STATUS:-0}"
+}
+
+stop_service() {
+    "$YURORAY_BIN" initd_stop
+    YURORAY_LAST_STOP_STATUS="$?"
+    return "$YURORAY_LAST_STOP_STATUS"
+}
+
+service_stopped() {
+    return "${YURORAY_LAST_STOP_STATUS:-0}"
+}
+
+restart() {
+    "$YURORAY_BIN" initd_restart
+}
+
+reload_service() {
+    local result status
+
+    result="$("$YURORAY_BIN" initd_reload "$1")"
+    status="$?"
+    [ "$result" = "sync" ] && sync_service_triggers
+    return "$status"
+}
+
+status_service() {
+    "$YURORAY_BIN" initd_status
+}
+
+retry_start_on_wan_up() {
+    "$YURORAY_BIN" initd_retry_start
+}
+
+handle_wan_up() {
+    "$YURORAY_BIN" initd_wan_up
+}
+
+service_triggers() {
+    local plan kind event target init action reason
+
+    plan="$("$YURORAY_BIN" initd_triggers)" || return 0
+
+    procd_open_trigger
+    while IFS="$(printf '\t')" read -r kind event target init action reason; do
+        case "$kind" in
+        delay)
+            PROCD_RELOAD_DELAY="$event"
+            ;;
+        config)
+            procd_add_config_trigger "$event" "$target" "$init" "$action" "$reason"
+            ;;
+        interface)
+            if [ -n "$reason" ]; then
+                procd_add_interface_trigger "$event" "$target" "$init" "$action" "$reason"
+            else
+                procd_add_interface_trigger "$event" "$target" "$init" "$action"
+            fi
+            ;;
+        esac
+    done << EOF
+$plan
+EOF
+    procd_close_trigger
+}

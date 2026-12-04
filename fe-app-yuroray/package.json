@@ -1,0 +1,31 @@
+{
+  "name": "fe-app-yuroray",
+  "version": "1.0.0",
+  "license": "GPL-2.0-or-later",
+  "type": "module",
+  "scripts": {
+    "format": "prettier --write src tests",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "build": "tsc --noEmit && tsup src/main.ts",
+    "dev": "tsup src/main.ts --watch",
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "@babel/parser": "7.28.4",
+    "@babel/traverse": "7.28.4",
+    "@babel/types": "7.28.4",
+    "@eslint/js": "9.36.0",
+    "chokidar": "4.0.3",
+    "dotenv": "17.2.3",
+    "eslint": "9.36.0",
+    "eslint-config-prettier": "10.1.8",
+    "fast-glob": "3.3.3",
+    "glob": "11.0.3",
+    "prettier": "3.6.2",
+    "tsup": "8.5.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.45.0",
+    "vitest": "3.2.4"
+  }
+}

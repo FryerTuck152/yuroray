@@ -1,0 +1,1 @@
+export { YurorayView } from './view';

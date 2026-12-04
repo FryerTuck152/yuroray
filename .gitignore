@@ -1,0 +1,18 @@
+# Local reference repository (not committed)
+reference/
+
+# Node / frontend build artifacts
+fe-app-yuroray/node_modules/
+fe-app-yuroray/.env
+
+# Build outputs
+dist/
+*.apk
+*.ipk
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

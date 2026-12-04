@@ -1,0 +1,14 @@
+{
+  "admin/services/yuroray": {
+    "title": "Yuroray",
+    "order": 42,
+    "action": {
+      "type": "view",
+      "path": "yuroray/yuroray"
+    },
+    "depends": {
+      "acl": [ "luci-app-yuroray" ],
+      "uci": { "yuroray": true }
+    }
+  }
+}
