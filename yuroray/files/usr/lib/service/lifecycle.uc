@@ -21,13 +21,13 @@ function log_msg(level, msg) {
     exec.ok([ "logger", "-t", "yuroray", "[" + level + "] " + msg ]);
 }
 
-// Compute adaptive GOMEMLIMIT (~40% of total RAM, clamped to 24..128 MiB) so Xray never OOMs weak routers.
+// Compute adaptive GOMEMLIMIT (~25% of total RAM, clamped to 24..64 MiB) so Xray never OOMs weak routers.
 function compute_gomemlimit_mib() {
     let text = fs.readfile("/proc/meminfo") ?? "";
     let total_kb = int(match(text, /MemTotal:\s+([0-9]+)/)?.[1] ?? 131072);
-    let mib = int((total_kb / 1024) * 0.40);
+    let mib = int((total_kb / 1024) * 0.25);
     if (mib < 24) mib = 24;
-    if (mib > 128) mib = 128;
+    if (mib > 64) mib = 64;
     return mib + "MiB";
 }
 

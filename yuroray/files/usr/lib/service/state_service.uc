@@ -72,6 +72,19 @@ function run() {
         }
     });
 
+    let watchdog_timer = null;
+    watchdog_timer = uloop.timer(15000, function() {
+        try {
+            if (health.service_enabled() && !health.xray_running()) {
+                exec.ok([ "logger", "-t", "yuroray", "[warn] Xray-core is not running while enabled, restarting" ]);
+                exec.ok([ "/etc/init.d/yuroray", "start" ]);
+            }
+        }
+        catch (e) {
+        }
+        watchdog_timer.set(15000);
+    });
+
     uloop.run();
     conn.disconnect();
     uloop.done();
