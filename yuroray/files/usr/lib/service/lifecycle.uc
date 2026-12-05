@@ -5,6 +5,7 @@ let fs = require("fs");
 let common = require("core.common");
 let exec = require("core.exec");
 let constants = require("core.constants");
+let memory = require("core.memory");
 let uci = require("core.uci");
 let validator = require("config.validator");
 let xray_generator = require("xray.generator");
@@ -21,14 +22,9 @@ function log_msg(level, msg) {
     exec.ok([ "logger", "-t", "yuroray", "[" + level + "] " + msg ]);
 }
 
-// Compute adaptive GOMEMLIMIT (~25% of total RAM, clamped to 24..64 MiB) so Xray never OOMs weak routers.
+// Compute adaptive GOMEMLIMIT so Xray stays within router RAM budget.
 function compute_gomemlimit_mib() {
-    let text = fs.readfile("/proc/meminfo") ?? "";
-    let total_kb = int(match(text, /MemTotal:\s+([0-9]+)/)?.[1] ?? 131072);
-    let mib = int((total_kb / 1024) * 0.25);
-    if (mib < 24) mib = 24;
-    if (mib > 64) mib = 64;
-    return mib + "MiB";
+    return memory.compute_profile().gomemlimit;
 }
 
 function stop_xray() {
@@ -60,9 +56,10 @@ function start_service() {
 
     log_msg("info", "Generating Xray-core configuration");
     let gen = xray_generator.generate();
+    let mem_profile = memory.compute_profile();
 
     // Verify generated config with `xray run -test` before switching traffic
-    if (!exec.ok([ xray_features.paths.binary, "run", "-test", "-c", gen.config_path ])) {
+    if (!exec.ok_env(memory.helper_env(mem_profile.gomemlimit_mib), [ xray_features.paths.binary, "run", "-test", "-c", gen.config_path ])) {
         log_msg("error", "Xray config test failed for " + gen.config_path);
         return 1;
     }
@@ -70,11 +67,13 @@ function start_service() {
     stop_xray();
 
     common.ensure_dir(xray_constants.RUNTIME_DIR);
-    let memlimit = compute_gomemlimit_mib();
-    log_msg("info", "Starting Xray-core (GOGC=25, GOMEMLIMIT=" + memlimit + ")");
+    let env = memory.daemon_env(mem_profile);
+    let env_prefix = memory.env_shell_prefix(env);
+    log_msg("info", "Starting Xray-core (GOGC=" + env.GOGC + ", GOMEMLIMIT=" + env.GOMEMLIMIT +
+        (env.GOMAXPROCS ? ", GOMAXPROCS=" + env.GOMAXPROCS : "") + ", avail=" + mem_profile.available_mib + "MiB)");
 
     // Launch Xray in background detached from SIGHUP and procd's fd 1000 lock
-    let cmd = "trap '' HUP; GOGC=25 GOMEMLIMIT=" + memlimit + " " + xray_features.paths.binary +
+    let cmd = "trap '' HUP; " + env_prefix + " " + xray_features.paths.binary +
               " run -c '" + gen.config_path + "' </dev/null >'" + XRAY_LOG_FILE + "' 2>&1 1000>&- & echo $! > '" + PID_FILE + "'";
     if (!exec.ok([ "sh", "-c", cmd ])) {
         log_msg("error", "Failed to launch Xray-core process");

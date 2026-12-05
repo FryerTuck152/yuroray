@@ -1,14 +1,22 @@
 #!/usr/bin/env ucode
 // Lightweight ubus daemon (`yuroray`) providing fast read access for LuCI without spawning heavy processes.
 
+let fs = require("fs");
 let ubus = require("ubus");
 let uloop = require("uloop");
 let exec = require("core.exec");
 let constants = require("core.constants");
+let memory = require("core.memory");
 let checks = require("diagnostics.checks");
 let health = require("service.health");
 let xray_api = require("xray.api");
 let monitoring = require("service.monitoring");
+
+const XRAY_LOG_FILE = "/var/run/yuroray/xray.log";
+const XRAY_LOG_MAX_BYTES = 262144;
+const WATCHDOG_INTERVAL_MS = 15000;
+const DROP_CACHES_COOLDOWN_SEC = 60;
+const MEM_RESTART_COOLDOWN_SEC = 180;
 
 function run() {
     uloop.init();
@@ -72,17 +80,51 @@ function run() {
         }
     });
 
+    let last_drop_caches_at = 0;
+    let last_mem_restart_at = 0;
     let watchdog_timer = null;
-    watchdog_timer = uloop.timer(15000, function() {
+    watchdog_timer = uloop.timer(WATCHDOG_INTERVAL_MS, function() {
         try {
-            if (health.service_enabled() && !health.xray_running()) {
-                exec.ok([ "logger", "-t", "yuroray", "[warn] Xray-core is not running while enabled, restarting" ]);
-                exec.ok([ "/etc/init.d/yuroray", "start" ]);
+            let log_stat = fs.stat(XRAY_LOG_FILE);
+            if (log_stat && log_stat.size > XRAY_LOG_MAX_BYTES)
+                fs.writefile(XRAY_LOG_FILE, "");
+
+            if (health.service_enabled()) {
+                let pid = health.xray_pid();
+                if (pid <= 0) {
+                    exec.ok([ "logger", "-t", "yuroray", "[warn] Xray-core is not running while enabled, restarting" ]);
+                    exec.ok([ "/etc/init.d/yuroray", "start" ]);
+                }
+                else {
+                    let now = time();
+                    let profile = memory.compute_profile();
+                    let avail_kb = profile.available_kb;
+
+                    if (avail_kb > 0 && avail_kb <= profile.low_avail_kb &&
+                        now - last_drop_caches_at >= DROP_CACHES_COOLDOWN_SEC) {
+                        last_drop_caches_at = now;
+                        try { fs.writefile("/proc/sys/vm/drop_caches", "1\n"); } catch (de) {}
+                        avail_kb = memory.meminfo().available_kb;
+                    }
+
+                    let rss_kb = memory.xray_rss_kb(pid);
+                    let over_hard = rss_kb >= profile.rss_hard_kb;
+                    let under_pressure = avail_kb > 0 && avail_kb <= profile.critical_avail_kb && rss_kb >= profile.rss_soft_kb;
+
+                    if (rss_kb > 0 && (over_hard || under_pressure) &&
+                        now - last_mem_restart_at >= MEM_RESTART_COOLDOWN_SEC) {
+                        last_mem_restart_at = now;
+                        exec.ok([ "logger", "-t", "yuroray",
+                            "[warn] Xray-core RSS " + int(rss_kb / 1024) + "MiB (avail " + int(avail_kb / 1024) +
+                            "MiB), restarting to reclaim memory" ]);
+                        exec.ok([ "/etc/init.d/yuroray", "restart" ]);
+                    }
+                }
             }
         }
         catch (e) {
         }
-        watchdog_timer.set(15000);
+        watchdog_timer.set(WATCHDOG_INTERVAL_MS);
     });
 
     uloop.run();

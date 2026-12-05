@@ -5,8 +5,10 @@ let fs = require("fs");
 let socket = require("socket");
 let common = require("core.common");
 let exec = require("core.exec");
+let memory = require("core.memory");
 let uci = require("core.uci");
 let constants = require("core.constants");
+let health = require("service.health");
 let xray_constants = require("xray.constants");
 let xray_features = require("xray.features");
 let xray_generator = require("xray.generator");
@@ -22,10 +24,10 @@ function query_stats() {
     if (now - last_stats_at < STATS_CACHE_TTL_SEC)
         return last_stats_data;
 
-    if (!xray_features.installed())
+    if (!xray_features.installed() || !health.xray_running())
         return last_stats_data;
 
-    let raw = exec.output([ xray_features.paths.binary, "api", "statsquery", "--server=" + API_SERVER ]);
+    let raw = exec.output_env(memory.helper_env(16), [ xray_features.paths.binary, "api", "statsquery", "--server=" + API_SERVER ]);
     let parsed = common.parse_json(raw);
     if (type(parsed) != "object" || type(parsed.stat) != "array")
         return last_stats_data;

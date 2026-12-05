@@ -1,6 +1,7 @@
 // Xray-core binary detection and feature capability reporting.
 let fs = require("fs");
 let exec = require("core.exec");
+let memory = require("core.memory");
 let packages = require("core.packages");
 
 let paths = {
@@ -10,7 +11,7 @@ let paths = {
 function version() {
     if (fs.stat(paths.binary) == null)
         return "";
-    return packages.parse_xray_version(exec.output([ paths.binary, "version" ]));
+    return packages.parse_xray_version(exec.output_env(memory.helper_env(16), [ paths.binary, "version" ]));
 }
 
 function installed() {

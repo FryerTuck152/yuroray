@@ -2,6 +2,7 @@
 let fs = require("fs");
 let common = require("core.common");
 let core_ip = require("core.ip");
+let memory = require("core.memory");
 let uci_core = require("core.uci");
 let constants = require("core.constants");
 let connections = require("config.connections");
@@ -719,6 +720,7 @@ function generate() {
     let inbounds = make_inbounds(settings, use_fakedns, dns_fallback_ip);
 
     let log_level = option(settings, "log_level", "warning");
+    let mem_profile = memory.compute_profile();
     let config = {
         log: {
             loglevel: log_level,
@@ -726,13 +728,22 @@ function generate() {
         },
         api: {
             tag: xray_constants.XRAY_API_TAG,
-            services: [ "HandlerService", "StatsService", "RoutingService" ]
+            services: [ "StatsService" ]
         },
         stats: {},
         policy: {
+            levels: {
+                "0": {
+                    handshake: 4,
+                    connIdle: mem_profile.conn_idle_sec,
+                    uplinkOnly: 1,
+                    downlinkOnly: 1,
+                    bufferSize: mem_profile.buffer_size_kb
+                }
+            },
             system: {
-                statsInboundUplink: true,
-                statsInboundDownlink: true,
+                statsInboundUplink: false,
+                statsInboundDownlink: false,
                 statsOutboundUplink: true,
                 statsOutboundDownlink: true
             }
@@ -742,6 +753,7 @@ function generate() {
         outbounds,
         routing: {
             domainStrategy: "IPIfNonMatch",
+            ...(mem_profile.very_low_ram ? { domainMatcher: "linear" } : {}),
             ...(length(balancers) > 0 ? { balancers } : {}),
             rules: routing_rules
         }
@@ -751,15 +763,15 @@ function generate() {
         config.observatory = {
             subjectSelector: observatory_subjects,
             probeURL: option(settings, "latency_test_url", "https://www.gstatic.com/generate_204"),
-            probeInterval: "3m",
-            enableConcurrency: true
+            probeInterval: mem_profile.low_ram ? "5m" : "3m",
+            enableConcurrency: !mem_profile.low_ram
         };
     }
 
     if (use_fakedns) {
         config.fakedns = [
-            { ipPool: xray_constants.FAKEIP_INET4_RANGE, poolSize: 65535 },
-            { ipPool: xray_constants.FAKEIP_INET6_RANGE, poolSize: 65535 }
+            { ipPool: xray_constants.FAKEIP_INET4_RANGE, poolSize: mem_profile.fakedns_pool_v4 },
+            { ipPool: xray_constants.FAKEIP_INET6_RANGE, poolSize: mem_profile.fakedns_pool_v6 }
         ];
     }
 

@@ -11,6 +11,15 @@ function command_line(argv) {
     return join(" ", map(argv, quote));
 }
 
+function env_command_line(env, argv) {
+    let parts = [];
+    for (let k, v in (env ?? {}))
+        push(parts, k + "=" + quote(v));
+    if (length(parts) == 0)
+        return command_line(argv);
+    return join(" ", parts) + " exec " + command_line(argv);
+}
+
 // Exit status, with stdout and stderr left to the caller's.
 function run(argv) {
     return system(command_line(argv));
@@ -25,9 +34,21 @@ function ok(argv) {
     return status(argv) == 0;
 }
 
+function ok_env(env, argv) {
+    return system(env_command_line(env, argv) + " >/dev/null 2>&1") == 0;
+}
+
 // { status, stdout }, with stderr discarded.
 function capture(argv) {
     let pipe = fs.popen(command_line(argv) + " 2>/dev/null", "r");
+    if (!pipe)
+        return { status: 1, stdout: "" };
+    let stdout = pipe.read("all");
+    return { status: pipe.close(), stdout: stdout ?? "" };
+}
+
+function capture_env(env, argv) {
+    let pipe = fs.popen(env_command_line(env, argv) + " 2>/dev/null", "r");
     if (!pipe)
         return { status: 1, stdout: "" };
     let stdout = pipe.read("all");
@@ -67,6 +88,11 @@ function output(argv) {
     return result.status == 0 ? result.stdout : null;
 }
 
+function output_env(env, argv) {
+    let result = capture_env(env, argv);
+    return result.status == 0 ? result.stdout : null;
+}
+
 // Writes text to the command's stdin and returns { status, stderr }.
 function feed(argv, text) {
     let now = clock();
@@ -96,4 +122,4 @@ function log(level, message) {
     status([ "logger", "-t", "yuroray", "-p", "user." + (PRIORITIES[level] ?? "notice"), "[" + level + "] " + common.as_string(message) ]);
 }
 
-return { command_line, run, status, ok, capture, capture_parallel, combined, output, feed, background, log };
+return { command_line, env_command_line, run, status, ok, ok_env, capture, capture_env, capture_parallel, combined, output, output_env, feed, background, log };
