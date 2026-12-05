@@ -569,6 +569,7 @@ function generate() {
     let fakedns_domains = [];
     let seen_fake_domain = {};
     let bootstrap_hosts = [];
+    let socks_target_rule_field = null;
 
     // Global traffic rules
     if (bool_option(settings, "disable_quic", false)) {
@@ -618,6 +619,8 @@ function generate() {
         let target_rule_field = is_balancer
             ? { balancerTag: target_tag }
             : { outboundTag: target_tag };
+        if (socks_target_rule_field == null && is_capture && info.action != "block" && info.selected_tag != "")
+            socks_target_rule_field = target_rule_field;
 
         let collected = rulesets.collect_section_rules(sec);
         let sources = connections.device_matchers(sec, "source_ip_cidr");
@@ -694,6 +697,13 @@ function generate() {
     }
 
     let use_fakedns = length(fakedns_domains) > 0;
+    if (bool_option(settings, "enable_socks_proxy", false) && socks_target_rule_field != null) {
+        unshift(routing_rules, {
+            type: "field",
+            inboundTag: [ xray_constants.SOCKS_PROXY_INBOUND_TAG ],
+            ...socks_target_rule_field
+        });
+    }
     if (use_fakedns) {
         // Drop stale/unmapped FakeIPs instead of leaking them to WAN
         push(routing_rules, {
