@@ -107,15 +107,16 @@ function run() {
                         avail_kb = memory.meminfo().available_kb;
                     }
 
-                    let rss_kb = memory.xray_rss_kb(pid);
-                    let over_hard = rss_kb >= profile.rss_hard_kb;
-                    let under_pressure = avail_kb > 0 && avail_kb <= profile.critical_avail_kb && rss_kb >= profile.rss_soft_kb;
+                    let anon_kb = memory.xray_anon_rss_kb(pid);
+                    let over_hard = anon_kb >= profile.rss_hard_kb && (avail_kb <= 0 || avail_kb <= profile.low_avail_kb);
+                    let runaway = anon_kb >= profile.rss_hard_kb * 2;
+                    let under_pressure = avail_kb > 0 && avail_kb <= profile.critical_avail_kb && anon_kb >= profile.rss_soft_kb;
 
-                    if (rss_kb > 0 && (over_hard || under_pressure) &&
+                    if (anon_kb > 0 && (over_hard || runaway || under_pressure) &&
                         now - last_mem_restart_at >= MEM_RESTART_COOLDOWN_SEC) {
                         last_mem_restart_at = now;
                         exec.ok([ "logger", "-t", "yuroray",
-                            "[warn] Xray-core RSS " + int(rss_kb / 1024) + "MiB (avail " + int(avail_kb / 1024) +
+                            "[warn] Xray-core anon RSS " + int(anon_kb / 1024) + "MiB (avail " + int(avail_kb / 1024) +
                             "MiB), restarting to reclaim memory" ]);
                         exec.ok([ "/etc/init.d/yuroray", "restart" ]);
                     }

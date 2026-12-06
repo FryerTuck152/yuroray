@@ -28,6 +28,18 @@ function xray_rss_kb(pid) {
     return int(match(st, /VmRSS:\s+([0-9]+)/)?.[1] ?? 0);
 }
 
+// Measure anonymous (heap/stack) RSS, excluding file-backed binary pages (RssFile) that Linux
+// can evict on demand and that GOMEMLIMIT does not control. Falls back to VmRSS if unavailable.
+function xray_anon_rss_kb(pid) {
+    if (!pid || pid <= 0)
+        return 0;
+    let st = fs.readfile("/proc/" + pid + "/status") ?? "";
+    let anon = match(st, /RssAnon:\s+([0-9]+)/);
+    if (anon)
+        return int(anon[1]);
+    return int(match(st, /VmRSS:\s+([0-9]+)/)?.[1] ?? 0);
+}
+
 function cpu_count() {
     let text = fs.readfile("/proc/cpuinfo") ?? "";
     let count = 0;
@@ -116,7 +128,7 @@ function compute_profile() {
     if (critical_avail_kb > 40960) critical_avail_kb = 40960;
 
     let rss_soft_kb = limit_mib * 1024;
-    let rss_hard_kb = (limit_mib + (low_ram ? 12 : 24)) * 1024;
+    let rss_hard_kb = (limit_mib + (low_ram ? 20 : 32)) * 1024;
 
     return {
         total_kb: mem.total_kb,
@@ -175,6 +187,7 @@ function env_shell_prefix(env) {
 return {
     meminfo,
     xray_rss_kb,
+    xray_anon_rss_kb,
     cpu_count,
     compute_profile,
     daemon_env,
